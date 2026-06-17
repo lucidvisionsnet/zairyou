@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>材料</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="banner">
+    <a href="index.html" class="site-name">材料</a>
+  </header>
+
+  <main class="content">
+    <div class="controls">
+      <button id="btn-learn" class="control-btn">Learn</button>
+      <button id="btn-review" class="control-btn">Review <span id="review-count" class="badge">0</span></button>
+      <button id="btn-kanji" class="control-btn">Kanji &amp; Radicals</button>
+      <button id="btn-settings" class="control-btn">Settings</button>
+    </div>
+
+    <section class="progress-section">
+      <h2>Progress</h2>
+      <table id="progress-table" class="progress-table">
+        <thead>
+          <tr>
+            <th>Group</th>
+            <th>New</th>
+            <th>6 h</th>
+            <th>12 h</th>
+            <th>1 d</th>
+            <th>2 d</th>
+            <th>4 d</th>
+            <th>8 d</th>
+            <th>16 d</th>
+            <th>1 mo</th>
+            <th>2 mo</th>
+            <th>Done</th>
+          </tr>
+        </thead>
+        <tbody id="progress-body">
+          <!-- Populated by JS -->
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module" src="/scripts/main.js"></script>
+</body>
+</html>

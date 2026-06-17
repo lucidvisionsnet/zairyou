@@ -1,0 +1,92 @@
+/* Basic interface with IndexedDB. */
+
+export const Database = {
+  DB_NAME: "zairyou",
+  DB_VERSION: 1,
+  CURRICULUM_ID: "default",
+  
+  /**
+   * Open IndexedDB and set up object stores with schemas adapted from our various
+   * JSON schemas. See the project's DESIGN.md or JSON files in the "dbs" folder
+   * for JSON schemas.
+   */
+  async init() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(this.DB_NAME, this.DB_VERSION);
+  
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+  
+      request.onupgradeneeded = (event) => {
+        const db = event.target.result;
+        console.log(`database: upgrading database from v${event.oldVersion} to v${event.newVersion}`);
+  
+        // Kanji.
+        if (!db.objectStoreNames.contains("kanji")) {
+          db.createObjectStore("kanji", { keyPath: "literal" });
+        }
+  
+        // Radicals.
+        if (!db.objectStoreNames.contains("radicals")) {
+          db.createObjectStore("radicals", { keyPath: "number" });
+        }
+  
+        // Curriculum.
+        if (!db.objectStoreNames.contains("curriculum")) {
+          // We store a single curriculum; `id` will be, for example, `default`.
+          db.createObjectStore("curriculum", { keyPath: "id" });
+        }
+  
+        // User state.
+        if (!db.objectStoreNames.contains("user_kanji")) {
+          const user_kanji_store = db.createObjectStore("user_kanji", { keyPath: "literal" });
+          user_kanji_store.createIndex("interval_id", "interval_id", { unique: false });
+          user_kanji_store.createIndex("available_at", "available_at", { unique: false });
+        }
+  
+        // User settings.
+        if (!db.objectStoreNames.contains("settings")) {
+          // We will map various settings from the JSON UserState schema to
+          // objects that have a key called `key`, the value of which is the
+          // name of the setting we are storing.
+          db.createObjectStore("settings", { keyPath: "key" });
+        }
+      }
+    })
+  },
+  
+  /** A convenience function to transact with IndexedDB. */
+  get_transaction(db, store_names, mode = "readonly") {
+    return db.transaction(store_names, mode);
+  },
+
+  /**
+   * Returns a promise that provides all kanji states for the user on success
+   * or an error message on error.
+   */
+  async get_all_user_kanji_states(db) {
+    return new Promise((resolve, reject) => {
+      const tx = this.get_transaction(db, ["user_kanji"]);
+      const store = tx.objectStore("user_kanji");
+      const req = store.getAll();
+
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  },
+
+  /**
+   * Returns a promise that provides the stored curriculum on success or an
+   * error message on error.
+   */
+  async get_curriculum(db) {
+    return new Promise((resolve, reject) => {
+      const tx = this.get_transaction(db, ["curriculum"]);
+      const store = tx.objectStore("curriculum");
+      const req = store.get(this.CURRICULUM_ID);
+
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  },
+};
