@@ -1,12 +1,31 @@
-"""
-Generate a kanji curriculum by parsing the jouyou kanji JSON database. The
-curriculum is output as JSON on stdout.
+# __doc__ is written directly above `main`.
+
+JOUYOU_KANJI_JSON_FILENAME = "dbs/jouyou_kanji.json"
+CURRICULUM_OUTPUT_FILENAME = "curriculum.json"
+
+import argparse
+import json
+from pathlib import Path
+
+__doc__ = f"""
+Generate a kanji curriculum by parsing the jouyou kanji JSON database.
+
+This tool expects a JSON kanji database at
+    {JOUYOU_KANJI_JSON_FILENAME}
+relative to the current working directory.
+
+This tool emits the curriculum in a file named
+    {CURRICULUM_OUTPUT_FILENAME}
+in a directory of the user's choice or in the current working directory.
 """
 
-import json
 
 def main():
-    with open("dbs/jouyou_kanji.json", "r") as f:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--output-to", help="directory to write output file to")
+    args = p.parse_args()
+
+    with open(JOUYOU_KANJI_JSON_FILENAME, "r") as f:
         kanji = json.load(f)
 
     def get_group(kanji: dict, level: int) -> list[dict]:
@@ -51,7 +70,10 @@ def main():
         "group_8_6": get_literals(sort_by_freq(group_8_6)),
     }
 
-    print(json.dumps(curriculum, indent=2, ensure_ascii=False))
+    output_filename = Path(args.output_to) / CURRICULUM_OUTPUT_FILENAME if args.output_to \
+                      else CURRICULUM_OUTPUT_FILENAME
+    with open(output_filename, "w") as f:
+        json.dump(curriculum, f, indent=2, ensure_ascii=False)
 
 if __name__ == "__main__":
     main()
