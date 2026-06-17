@@ -328,11 +328,34 @@ def extract_jouyou_kanji(root: ET.Element) -> list[Kanji]:
         if reading_meaning is not None:
             for rmgroup in reading_meaning.findall("rmgroup"):
                 for reading in rmgroup.findall("reading"):
+                    # Filter the readings. Readings take three forms. Consider this
+                    # subset of readings for "連":
+                    #   onyomi: "レン"
+                    #   kunyomi: "つら.なる", "つら.ねる", "-づ.れ"
+                    # We want to keep readings formatted as shown in the onyomi (that
+                    # is, readings with no punctuation) as-is. We ignore readings
+                    # containing `-` since we consider those to be special
+                    # transformations for compound words, perhaps with rendaku.
+                    # (Readings with the "-" elsewhere, such as "いな-", for example
+                    # for "稲", also exist.) We split the readings that have "." on the
+                    # "." and take the first part, assuming the second is furigana. We
+                    # also skip duplicate readings.
+                    def filter_reading(r: str) -> str: # Return value can be empty.
+                        if "-" in r:
+                            return ""
+                        elif "." in r:
+                            return r.split(".")[0]
+                        return r
+
                     rtype = reading.get("r_type")
                     if rtype == "ja_on" and reading.text:
-                        onyomi.append(reading.text.strip())
+                        filtered_reading = filter_reading(reading.text.strip())
+                        if filtered_reading and filtered_reading not in onyomi:
+                            onyomi.append(filtered_reading)
                     elif rtype == "ja_kun" and reading.text:
-                        kunyomi.append(reading.text.strip())
+                        filtered_reading = filter_reading(reading.text.strip())
+                        if filtered_reading and filtered_reading not in kunyomi:
+                            kunyomi.append(filtered_reading)
 
                 for meaning_elem in rmgroup.findall("meaning"):
                     if meaning_elem.text:
