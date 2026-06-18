@@ -277,6 +277,9 @@ synchronization controls, one to push local user state to GitHub and one to
 fetch user state from GitHub and synchronize local user state with it.
 The UI reports whether either operation was successful.
 
+The settings page also provides an export control, allowing the user to export
+their user state as JSON to a file on local disk.
+
 The settings page also allows the user to configure the default learning batch
 size (the one used when learning kanji sequentially). The user can pick a number
 between 1 and the total number of jouyou kanji. The default is 5.
