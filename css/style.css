@@ -46,6 +46,9 @@ body {
 }
 
 .control-btn {
+  display: inline-block;
+  text-decoration: none;
+  text-align: center;
   flex: 1;
   min-width: 180px;
   padding: 1rem 1.5rem;

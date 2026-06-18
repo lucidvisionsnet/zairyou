@@ -18,28 +18,11 @@ export const App = {
       this.render_progress_table();
       this.update_review_count();
 
-      this.attach_event_listeners();
-
       console.log("main: application is fully initialized");
     } catch (err) {
       console.error("main: application initialization failed:", err);
       this.show_error("Failed to initialize the app. Try refreshing the page.");
     }
-  },
-
-  attach_event_listeners() {
-    document.getElementById("btn-learn").addEventListener("click", () => {
-      // @todo(orphen): Navigate to Learn page.
-    });
-    document.getElementById("btn-review").addEventListener("click", () => {
-      // @todo(orphen): Navigate to Review page.
-    });
-    document.getElementById("btn-kanji").addEventListener("click", () => {
-      // @todo(orphen): Navigate to Kanji page.
-    });
-    document.getElementById("btn-settings").addEventListener("click", ()  => {
-      // @todo(orphen): Navigate to Settings page.
-    });
   },
 
   async render_progress_table() {
