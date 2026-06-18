@@ -1,0 +1,84 @@
+/**
+ * This file containts constants for things like interval IDs and strings
+ * we would otherwise be passing around literally. We bundle all constants in
+ * an object for namespaceing's sake, so we need to do nested freezing at
+ * import time.
+ */
+
+function nested_freeze(obj) {
+  if (obj === null || typeof obj != "object" || Object.isFrozen(obj)) {
+    return obj;
+  }
+
+  Object.keys(obj).forEach(key => {
+    nested_freeze(obj[key]);
+  });
+
+  return Object.freeze(obj);
+}
+
+export const Constants = nested_freeze({
+  /** Interval IDs. */
+  Interval: {
+    NEW: 0,
+    HOURS_6: 1,
+    HOURS_12: 2,
+    DAYS_1: 3,
+    DAYS_2: 4,
+    DAYS_4: 5,
+    DAYS_8: 6,
+    DAYS_16: 7,
+    MONTHS_1: 8,
+    MONTHS_2: 9,
+    COMPLETE: 20,
+    SUSPENDED: 30,
+  },
+
+  /** Group names. */
+  Group: {
+    G1:   "group_1",
+    G2:   "group_2",
+    G3:   "group_3",
+    G4:   "group_4",
+    G5:   "group_5",
+    G6:   "group_6",
+    G8_1: "group_8_1",
+    G8_2: "group_8_2",
+    G8_3: "group_8_3",
+    G8_4: "group_8_4",
+    G8_5: "group_8_5",
+    G8_6: "group_8_6",
+  },
+
+  /** Group display names for the UI. */
+  GroupDisplay: {
+    group_1: "1",
+    group_2: "2",
+    group_3: "3",
+    group_4: "4",
+    group_5: "5",
+    group_6: "6",
+    group_8_1: "8.1",
+    group_8_2: "8.2",
+    group_8_3: "8.3",
+    group_8_4: "8.4",
+    group_8_5: "8.5",
+    group_8_6: "8.6",
+  },
+
+  /** Interval ID display names for the UI. */
+  IntervalDisplay: {
+    0: "New",
+    1: "6 h",
+    2: "12 h",
+    3: "1 d",
+    4: "2 d",
+    5: "4 d",
+    6: "8 d",
+    7: "16 d",
+    8: "1 mo",
+    9: "2 mo",
+    20: "Complete",
+    30: "Suspended",
+  },
+});

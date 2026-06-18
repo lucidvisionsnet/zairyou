@@ -1,5 +1,6 @@
-import { Database } from "./database.js";
-import { Loader   } from "./loader.js";
+import { Constants } from "./constants.js";
+import { Database  } from "./database.js";
+import { Loader    } from "./loader.js";
 
 export const App = {
   db: null,
@@ -48,47 +49,64 @@ export const App = {
       return;
     }
 
+    const header = document.getElementById("progress-header");
+    const header_row = document.createElement("tr");
+    header_row.innerHTML = `
+        <tr>
+          <th>Group</th>
+          <th>${Constants.IntervalDisplay[Constants.Interval.NEW]}</th>
+          <th>${Constants.IntervalDisplay[Constants.Interval.HOURS_6]}</th>
+          <th>${Constants.IntervalDisplay[Constants.Interval.HOURS_12]}</th>
+          <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_1]}</th>
+          <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_2]}</th>
+          <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_4]}</th>
+          <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_8]}</th>
+          <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_16]}</th>
+          <th>${Constants.IntervalDisplay[Constants.Interval.MONTHS_1]}</th>
+          <th>${Constants.IntervalDisplay[Constants.Interval.MONTHS_2]}</th>
+          <th>Done</th>
+        </tr>
+    `;
+    header.appendChild(header_row);
+
     const user_kanji_list = await Database.get_all_user_kanji_states(this.db);
     const user_map = new Map(user_kanji_list.map(u => [u.literal, u]));
 
     const tbody = document.getElementById("progress-body");
-    tbody.innerHTML = ""; // Clear any previous content.
+    tbody.innerHTML = "";
 
     const group_keys = Object.keys(curriculum).filter(k => k.startsWith("group_"));
     group_keys.forEach(group_key => {
       const kanji_list = curriculum[group_key];
       const total = kanji_list.length;
 
-      let new_count = 0;
-      let complete_count = 0;
-      let suspended_count = 0;
-
+      const interval_bucket = new Array(Constants.Interval.SUSPENDED + 1).fill(0);
       kanji_list.forEach(literal => {
         const state = user_map.get(literal);
-        if (!state || state.interval_id === 0) {
-          new_count++;
-        } else if (state.interval_id === 20) {
-          complete_count++;
-        } else if (state.interval_id === 30) {
-          suspended_count++;
+        if (!state) {
+          interval_bucket[Constants.Interval.NEW]++;
+        } else if (state.interval_id <= Constants.Interval.SUSPENDED) {
+          interval_bucket[state.interval_id]++;
+        } else {
+          console.error(`main: invalid interval ID ${state.interval_id} in state for kanji ${literal}`);
         }
       });
 
-      // @todo(orphen): Populate the other columns and compute the percentage complete.
+      // @todo(orphen): Compute the percentage complete.
       const row = document.createElement("tr");
       row.innerHTML = `
         <td><strong>${group_key.replace("group_", "").replace("_", ".")}</strong></td>
-        <td>${new_count}</td>
-        <td>0</td>
-        <td>0</td>
-        <td>0</td>
-        <td>0</td>
-        <td>0</td>
-        <td>0</td>
-        <td>0</td>
-        <td>0</td>
-        <td>0</td>
-        <td>${complete_count + suspended_count} (0%)</td>
+        <td>${interval_bucket[Constants.Interval.NEW]}</td>
+        <td>${interval_bucket[Constants.Interval.HOURS_6]}</td>
+        <td>${interval_bucket[Constants.Interval.HOURS_12]}</td>
+        <td>${interval_bucket[Constants.Interval.DAYS_1]}</td>
+        <td>${interval_bucket[Constants.Interval.DAYS_2]}</td>
+        <td>${interval_bucket[Constants.Interval.DAYS_4]}</td>
+        <td>${interval_bucket[Constants.Interval.DAYS_8]}</td>
+        <td>${interval_bucket[Constants.Interval.DAYS_16]}</td>
+        <td>${interval_bucket[Constants.Interval.MONTHS_1]}</td>
+        <td>${interval_bucket[Constants.Interval.MONTHS_2]}</td>
+        <td>${interval_bucket[Constants.Interval.COMPLETE] + interval_bucket[Constants.Interval.SUSPENDED]} (0%)</td>
       `;
       tbody.appendChild(row);
     });
