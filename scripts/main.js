@@ -117,9 +117,25 @@ export const App = {
   },
 
   async update_review_count() {
-    // @todo(orphen): Query the database for user kanji items with `available_at <= now`.
-    const count_element = document.getElementById("review-count");
-    count_element.textContent = "0";
+    try {
+      const count = await Database.get_num_items_reviewable(this.db);
+      const btn = document.querySelector('a[href="review.html"]');
+      const count_element = document.getElementById("review-count");
+
+      count_element.textContent = count;
+
+      if (count === 0) {
+        btn.classList.add("disabled");
+        btn.style.pointerEvents = "none";
+        btn.style.opacity = "0.6";
+      } else {
+        btn.classList.remove("disabled");
+        btn.style.pointerEvents = "auto";
+        btn.style.opacity = "1";
+      }
+    } catch (err) {
+      console.error(`main: failed to fetch number of items available for review: ${err}`);
+    }
   },
 
   show_error(msg) {

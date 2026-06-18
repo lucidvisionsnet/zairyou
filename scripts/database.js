@@ -89,4 +89,34 @@ export const Database = {
       req.onerror = () => reject(req.error);
     });
   },
+
+  async get_num_items_reviewable(db) {
+    return new Promise((resolve, reject) => {
+      const tx = this.get_transaction(db, ["user_kanji"]);
+      const store = tx.objectStore("user_kanji");
+      const index = store.index("available_at");
+      const now = new Date().toISOString();
+      const range = IDBKeyRange.upperBound(now); // available_at <= now.
+
+      let count = 0;
+      const req = index.openCursor(range);
+
+      req.onsuccess = (event) => {
+        const cursor = event.target.result;
+        if (cursor) {
+          const item = cursor.value;
+          if (item.interval_id > 0 &&
+              item.interval_id != Constants.Interval.COMPLETE &&
+              item.interval_id != Constants.Interval.SUSPENDED) {
+            count++;
+          }
+          cursor.continue(); // This triggers `onsuccess` again, so we loop.
+        } else {
+          resolve(count);
+        }
+      };
+
+      req.onerror = () => reject(req.error);
+    });
+  },
 };
