@@ -84,6 +84,7 @@ body {
   color: var(--primary);
 }
 
+.kanji-table,
 .progress-table {
   width: 100%;
   border-collapse: collapse;
@@ -93,6 +94,8 @@ body {
   overflow: hidden;
 }
 
+.kanji-table th,
+.kanji-table td,
 .progress-table th,
 .progress-table td {
   padding: 0.75rem 0.6rem;
@@ -100,6 +103,7 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
+.kanji-table th,
 .progress-table th {
   background: #f1f3f5;
   font-weight: 600;
@@ -107,6 +111,7 @@ body {
   color: #444;
 }
 
+.kanji-table tr:last-child td,
 .progress-table tr:last-child td {
   border-bottom: none;
 }

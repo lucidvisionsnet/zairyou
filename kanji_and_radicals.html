@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>材料</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .kanji-glyph {
+      font-size: 2.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      padding: 0.2rem 0.4rem;
+      border-radius: 6px;
+    }
+    
+    .kanji-glyph:hover {
+      background: #eef;
+    }
+    
+    .status-new { color: #888; }
+    .status-learning { color: #2c5aa0; }
+    .status-complete { color: #27ae60; }
+    .status-suspended { color: #e67e22; }
+    
+    .view-toggle button {
+      padding: 0.6rem 1.2rem;
+      margin-right: 0.5rem;
+      border: 2px solid #ddd;
+      background: white;
+      cursor: pointer;
+    }
+    
+    .view-toggle button.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <header class="banner">
+    <a href="index.html" class="site-name">材料</a>
+  </header>
+
+  <main class="content">
+    <h1>Kanji &amp; Radicals</h1>
+
+    <div class="view-toggle">
+      <button id="btn-show-kanji" class="active">Kanji</button>
+      <button id="btn-show-radicals">Radicals</button>
+    </div>
+
+    <!-- Kanji list. -->
+    <section id="kanji-list-section">
+      <div class="list-controls">
+        <input type="text" id="kanji-search" placeholder="Search kanji..." style="width: 300px; padding: 0.5rem;">
+      </div>
+      <table id="kanji-table" class="kanji-table">
+        <thead>
+          <tr>
+            <th>Kanji</th>
+            <th>Radical</th>
+            <th>Meanings</th>
+            <th>Onyomi</th>
+            <th>Kunyomi</th>
+            <th>Grade</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="kanji-body">
+          <!-- Populated by scripts. -->
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Radicals list. -->
+    <section id="radicals-list-section" style="display: none;">
+      <table id="radicals-table" class="kanji-table">
+        <thead>
+          <tr>
+            <th>Radical</th>
+            <th>Variants</th>
+            <th>Number</th>
+            <th>Meanings</th>
+          </tr>
+        </thead>
+        <tbody id="radicals-body">
+          <!-- Populated by scripts. -->
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module" src="scripts/kanji_and_radical_tables.js"></script>
+</body>
+</html>
