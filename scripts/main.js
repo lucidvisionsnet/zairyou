@@ -81,19 +81,40 @@ export const App = {
       const total = kanji_list.length;
 
       const interval_bucket = new Array(Constants.Interval.SUSPENDED + 1).fill(0);
+      let percent_complete = 0.0;
+      // Add 1 to count for both the complete and suspended interval. Since
+      // the new interval has value `0`, it is conveniently not counted here.
+      let effective_num_intervals = Constants.Interval.MONTHS_2 + 1;
       kanji_list.forEach(literal => {
+        // For a given group of kanji, percentage complete is computed as follows.
+        // Each item (kanji) contributes to the completion percentage as it moves
+        // through the review intervals. If there are 10 items in a group, each
+        // item is maximally worth 10% of the completion percentage for that
+        // group. Completion percentage per item is weighted by the item's current
+        // interval. "new" is weighted by 0.0, meaning no completion credit is
+        // given. "completed" and "suspended" are weighted by 1.0, meaning full
+        // credit.
+
         const state = user_map.get(literal);
         if (!state) {
           interval_bucket[Constants.Interval.NEW]++;
-        } else if (state.interval_id <= Constants.Interval.SUSPENDED) {
+        } else if (state.interval_id < Constants.Interval.SUSPENDED) {
           interval_bucket[state.interval_id]++;
+
+          if (state.interval_id === Constants.Interval.COMPLETE ||
+              state.interval_id === Constants.Interval.SUSPENDED) {
+            percent += (1.0 / total);
+          } else {
+            percent += (1.0 / total) * (state.interval_id / effective_num_intervals);
+          }
         } else {
           console.error(`main: invalid interval ID ${state.interval_id} in state for kanji ${literal}`);
         }
       });
 
-      // @todo(orphen): Compute the percentage complete.
       const row = document.createElement("tr");
+      const num_complete_suspended = interval_bucket[Constants.Interval.COMPLETE] +
+                                     interval_bucket[Constants.Interval.SUSPENDED];
       row.innerHTML = `
         <td><strong>${group_key.replace("group_", "").replace("_", ".")}</strong></td>
         <td>${interval_bucket[Constants.Interval.NEW]}</td>
@@ -106,7 +127,7 @@ export const App = {
         <td>${interval_bucket[Constants.Interval.DAYS_16]}</td>
         <td>${interval_bucket[Constants.Interval.MONTHS_1]}</td>
         <td>${interval_bucket[Constants.Interval.MONTHS_2]}</td>
-        <td>${interval_bucket[Constants.Interval.COMPLETE] + interval_bucket[Constants.Interval.SUSPENDED]} (0%)</td>
+        <td>${num_complete_suspended} (${percent_complete}%)</td>
       `;
       tbody.appendChild(row);
     });
