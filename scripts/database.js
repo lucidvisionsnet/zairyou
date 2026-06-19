@@ -51,6 +51,14 @@ export const Database = {
           // name of the setting we are storing.
           db.createObjectStore("settings", { keyPath: "key" });
         }
+
+        // User state metadata.
+        // Things like timestamps tracking the last time user state was updated
+        // live here.
+        if (!db.objectStoreNames.contains("metadata")) {
+          // Similiar to the `settings` store, this is a simple k:v store.
+          db.createObjectStore("metadata", { keyPath: "key" });
+        }
       }
     })
   },
@@ -117,6 +125,26 @@ export const Database = {
       };
 
       req.onerror = () => reject(req.error);
+    });
+  },
+
+  async get_user_state_last_update_time(db) {
+    return new Promise((resolve) => {
+      const tx = this.get_transaction(db, ["metadata"]);
+      const req = tx.objectStore("metadata").get("user_state_last_updated_at");
+      req.onsuccess = () => resolve(req.result ? req.result.value : null);
+    });
+  },
+
+  async update_user_state_last_update_time(db) {
+    const timestamp = new Date().toISOString();
+    return new Promise((resolve) => {
+      const tx = this.get_transaction(db, ["metadata"], "readwrite");
+      tx.objectStore("metadata").put({
+        key: "user_state_last_updated_at",
+        value: timestamp
+      });
+      tx.oncomplete = () => resolve(timestamp);
     });
   },
 };

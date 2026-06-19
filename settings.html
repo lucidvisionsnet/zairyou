@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>材料</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .settings-section {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 2rem;
+    }
+    
+    .settings-section h2 {
+      margin-top: 0;
+      color: var(--primary);
+      border-bottom: 2px solid #eee;
+      padding-bottom: 0.5rem;
+    }
+    
+    .form-group {
+      margin-bottom: 1.2rem;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 0.4rem;
+      font-weight: 500;
+      color: #444;
+    }
+    
+    .form-group input {
+      width: 100%;
+      max-width: 500px;
+      padding: 0.7rem 0.9rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    
+    .form-group small {
+      display: block;
+      margin-top: 0.4rem;
+      color: #666;
+      font-size: 0.9rem;
+    }
+    
+    .actions {
+      margin: 1.5rem 0;
+    }
+    
+    .actions button {
+      padding: 0.8rem 1.5rem;
+      margin-right: 1rem;
+      font-size: 1rem;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    
+    .actions button:hover {
+      background: #1e4a85;
+    }
+    
+    #btn-save-settings {
+      padding: 0.9rem 2rem;
+      font-size: 1.1rem;
+      background: #27ae60;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    
+    #btn-save-settings:hover {
+      background: #219653;
+    }
+
+    .status-message {
+      margin-top: 1rem;
+      padding: 0.8rem 1rem;
+      border-radius: 6px;
+      min-height: 1.2em;
+    }
+
+    .status-success { color: #27ae60; font-weight: 500; }
+    .status-error { color: #e74c3c; font-weight: 500; }
+    .status-info { color: #3498db; font-weight: 500; } 
+  </style>
+</head>
+<body>
+  <header class="banner">
+    <a href="index.html" class="site-name">材料</a>
+  </header>
+
+  <main class="content">
+    <h1>Settings</h1>
+
+    <section class="settings-section">
+      <h2>Learning Preferences</h2>
+      <div class="form-group">
+        <label>Default Learning Batch Size</label>
+        <input type="number" id="default-batch-size" min="1" max="2136" value="5">
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <h2>GitHub Synchronization</h2>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="remote-username" placeholder="your-github-username">
+      </div>
+      <div class="form-group">
+        <label>Repository Name</label>
+        <input type="text" id="remote-repo" placeholder="kanji-study-data">
+      </div>
+      <div class="form-group">
+        <label>Personal Access Token (API Key)</label>
+        <input type="password" id="remote-token" placeholder="ghp_xxxxxxxxxxxxxxxx">
+        <small>Token is only stored in memory while this page is open.</small>
+      </div>
+
+      <div class="actions">
+        <button id="btn-push">Push to GitHub</button>
+        <button id="btn-pull">Pull from GitHub</button>
+      </div>
+      <div id="remote-sync-status" class="status-message">
+        <!-- Populated by scripts. -->
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <h2>Local Synchronization</h2>
+      <div class="actions">
+        <button id="btn-export">Download</button>
+      </div>
+      <div id="local-sync-status" class="status-message">
+        <!-- Populated by scripts. -->
+      </div>
+    </section>
+
+    <button id="btn-save-settings">Save Settings</button>
+    <div id="save-status" class="status-message">
+      <!-- Populated by scripts. -->
+    </div>
+  </main>
+
+  <script type="module" src="scripts/settings.js"></script>
+</body>
+</html>
