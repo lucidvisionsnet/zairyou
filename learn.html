@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>材料</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .learn-options {
+      margin-bottom: 2rem;
+    }
+
+    #recommended-grid .kanji-item {
+      cursor: default;
+      border-color: #bbb;
+      background: #f1f3f5;
+      box-shadow: none;
+    }
+
+    #recommended-grid .kanji-item:hover {
+      transform: none;
+    }
+
+    #all-unlearned-grid .kanji-item {
+      cursor: pointer;
+    }
+
+    #all-unlearned-grid .kanji-item:hover {
+      border-color: var(--primary);
+      transform: scale(1.08);
+      background: #f0f7ff;
+    }
+
+    .recommended-section,
+    .manual-section {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 2rem;
+    }
+
+    .kanji-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+      gap: 12px;
+      margin: 1.5rem 0;
+    }
+
+    .kanji-grid.large-grid {
+      grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    }
+
+    .kanji-item {
+      aspect-ratio: 1/1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: bold;
+      background: #f8f9fa;
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .kanji-item:hover {
+      border-color: var(--primary);
+      transform: scale(1.08);
+    }
+
+    .kanji-item.selected {
+      background: #e3f2fd;
+      border-color: #2196f3;
+      box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.2);
+    }
+
+    .selection-controls {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .selection-controls button {
+      padding: 0.6rem 1.2rem;
+    }
+
+    .batch-desc {
+      font-size: 1.05rem;
+      color: #555;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 768px) {
+      .kanji-grid {
+        grid-template-columns: repeat(auto-fill, minmax(55px, 1fr));
+      }
+
+      .kanji-grid.large-grid {
+        grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="banner">
+    <a href="index.html" class="site-name">材料</a>
+  </header>
+
+  <main class="content">
+    <h1>Learn</h1>
+
+    <section class="recommended-section">
+      <h2>Next Curriculum Batch</h2>
+      <p id="batch-info" class="batch-desc"></p>
+      <div id="recommended-grid" class="kanji-grid"></div>
+      <button id="btn-start-recommended">Start Curriculum Batch</button>
+    </section>
+
+    <section class="manual-section">
+      <h2>Custom Batch</h2>
+      <p>Build a custom batch to learn immediately but selecting kanji below.</p>
+
+      <div class="selection-controls">
+        <span id="selected-count">0 selected</span>
+        <button id="btn-clear-selection">Clear Selection</button>
+        <button id="btn-start-custom" disabled>Start Custom Batch</button>
+      </div>
+
+      <div id="all-unlearned-grid" class="kanji-grid large-grid">
+        <!-- Populated by scripts. -->
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="scripts/learn.js"></script>
+</body>
+</html>
