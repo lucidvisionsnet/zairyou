@@ -86,9 +86,9 @@ export const App = {
 
           if (state.interval_id === Constants.Interval.COMPLETE ||
               state.interval_id === Constants.Interval.SUSPENDED) {
-            percent += (1.0 / total);
+            percent_complete += (1.0 / total) * 100;
           } else {
-            percent += (1.0 / total) * (state.interval_id / effective_num_intervals);
+            percent_complete += (1.0 / total) * (state.interval_id / effective_num_intervals) * 100;
           }
         } else {
           console.error(`main: invalid interval ID ${state.interval_id} in state for kanji ${literal}`);
@@ -110,7 +110,7 @@ export const App = {
         <td>${interval_bucket[Constants.Interval.DAYS_16]}</td>
         <td>${interval_bucket[Constants.Interval.MONTHS_1]}</td>
         <td>${interval_bucket[Constants.Interval.MONTHS_2]}</td>
-        <td>${num_complete_suspended} (${percent_complete}%)</td>
+        <td>${num_complete_suspended} (${Math.trunc(percent_complete)}%)</td>
       `;
       tbody.appendChild(row);
     });
