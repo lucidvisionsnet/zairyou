@@ -21,6 +21,15 @@
       margin-bottom: 2rem;
     }
 
+    .item-info {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: #f8f9fa;
+      border-radius: 8px;
+      text-align: left;
+      display: none; /* Hide, initially. */
+    }
+
     .huge-kanji {
       font-size: 7.5rem;
       font-weight: bold;
@@ -95,6 +104,7 @@
       <div id="prompt"></div>
 
       <input type="text" id="answer-input" autocomplete="off" placeholder="Type your answer...">
+      <div id="item-info" class="item-info"></div>
     </div>
 
     <div class="review-controls">

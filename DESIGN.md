@@ -196,23 +196,19 @@ The review flow is as follows.
    is marked correct or incorrect accordingly; the user is shown whether their
    answer was correct or incorrect; if the answer was incorrect, they are not
    immediately shown the correct answer
-1. the user can override the result with the `o` key; overriding toggles the
-   correct/incorrect state of the component, and the UI reflects this change to
-   the user
+1. the user can perform various actions with the kanji
+   1. the user can override the result with the `o` key; overriding toggles the
+      correct/incorrect state of the component, and the UI reflects this change
+      to the user
+   1. the user can view kanji info with the `i` key; kanji info shows various
+      information about the kanji being reviewed, such as the radical and then
+      also the readings or meanings, depending on which is currently being asked
+      for
+   1. the user can suspend the kanji with the `s` key; suspending the kanji
+      transitions the kanji to the suspended state and prevents it from being
+      shown again in the current review session
 1. when the user is satisfied with the result, the user can progress with the
-   Enter key; if the user's answer was wrong, the correct answer is shown, and
-   the user can press Enter again to advance to the next item in the queue; if
-   the user's answer was correct, Enter advances to the next item in the queue
-
-The user has the ability to override the success or failure of a review. If a
-user fails a review but decides that it was a mistake, they can mark the review
-as successful. If the user gets a review correct but decides they need to study
-more (for example, maybe they just guessed the answer), they can mark the review
-a failure.
-
-At any time, the user can select to suspend the item they are presented with,
-and that item will be put into the suspended state and removed from the review
-queue.
+   Enter key
 
 # General App Implementation
 

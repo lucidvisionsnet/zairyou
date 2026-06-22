@@ -8,6 +8,7 @@ const Review = {
   queue: [],
   current_item: null, // The item we are currently presenting to the user.
   current_item_is_graded: false,
+  show_item_info: false,
   /**
    * Which component we are asking for, one of {"reading" | "meaning"}. This
    * acts as a key into `this.item_states`.
@@ -28,10 +29,12 @@ const Review = {
    * meanings, etc.
    */
   all_kanji: new Map(),
+  radicals: [],
 
   async init() {
     this.db = await Database.init();
     await this.load_full_kanji_data();
+    await this.load_radical_data();
 
     const params = new URLSearchParams(window.location.search);
     this.mode = params.get("mode") || Constants.ReviewMode.NORMAL;
@@ -65,6 +68,19 @@ const Review = {
     });
   },
 
+  async load_radical_data() {
+    const radicals_list = await this.get_all_radicals();
+    this.radicals = radicals_list.sort((a, b) => a.number - b.number);
+  },
+
+  get_all_radicals() {
+    return new Promise((resolve) => {
+      const tx = Database.get_transaction(this.db, ["radicals"]);
+      const req = tx.objectStore("radicals").getAll();
+      req.onsuccess = () => resolve(req.result);
+    });
+  },
+
   attach_event_listeners() {
     const submit_button = document.getElementById("btn-submit");
 
@@ -83,6 +99,8 @@ const Review = {
     document.addEventListener("keydown", (e) => {
       if (e.key.toLowerCase() === "o" && this.current_item_is_graded) {
         this.toggle_override();
+      } else if (e.key.toLowerCase() === "i" && this.current_item_is_graded) {
+        this.toggle_item_info();
       }
     });
   },
@@ -132,6 +150,47 @@ const Review = {
 
     const input = document.getElementById("answer-input");
     input.style.borderColor = state.correct ? "#27ae60" : "#e74c3c";
+  },
+
+  toggle_item_info() {
+    if (!this.current_item_is_graded) { return; }
+
+    this.show_item_info = !this.show_item_info;
+    this.render_item_info();
+  },
+
+  render_item_info() {
+    let info_container = document.getElementById("item-info");
+
+    if (!this.show_item_info) {
+      info_container.style.display = "none";
+      return;
+    }
+
+    const full_kanji_data = this.all_kanji.get(this.current_item.literal);
+
+    const radical = this.radicals[full_kanji_data.radical - 1];
+    let radical_string = `${radical.glyph}`;
+    if (radical.variants.length) {
+      radical_string += ` (${radical.variants.join(", ")})`;
+    }
+    radical_string += ` (${radical.meanings.join(", ")})`;
+
+    let html = `<strong>Radical:</strong> ${radical_string}<br />`;
+
+    if (this.current_component === "reading") {
+      html += `
+        <strong>Onyomi:</strong> ${(full_kanji_data.onyomi || []).join(", ")}<br />
+        <strong>Kunyomi:</strong> ${(full_kanji_data.kunyomi || []).join(", ")}
+      `;
+    } else {
+      html += `
+        <strong>Meanings:</strong> ${full_kanji_data.meanings.join(", ")}
+      `;
+    }
+
+    info_container.innerHTML = html;
+    info_container.style.display = "block";
   },
 
   advance() {
@@ -247,10 +306,14 @@ const Review = {
 
   reset_for_next_item() {
     this.current_item_is_graded = false;
+    this.show_item_info = false;
     const input = document.getElementById("answer-input");
     input.disabled = false;
     input.style.borderColor = "";
     document.getElementById("btn-submit").textContent = "Submit (Enter)";
+
+    const info = document.getElementById("item-info");
+    if (info) { info.style.display = "none"; }
   },
 
   get_correct_answer() {
