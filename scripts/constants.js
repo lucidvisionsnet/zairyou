@@ -34,6 +34,11 @@ export const Constants = nested_freeze({
     SUSPENDED: 30,
   },
 
+  ReviewMode: {
+    LEARN: "learn",
+    NORMAL: "normal",
+  },
+
   /** Group names. */
   Group: {
     G1:   "group_1",

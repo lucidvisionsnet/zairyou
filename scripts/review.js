@@ -1,0 +1,410 @@
+/** This script handles content on review.html. */
+
+import { Database  } from "./database.js";
+import { Constants } from "./constants.js";
+
+const Review = {
+  db: null,
+  queue: [],
+  current_item: null, // The item we are currently presenting to the user.
+  current_item_is_graded: false,
+  /**
+   * Which component we are asking for, one of {"reading" | "meaning"}. This
+   * acts as a key into `this.item_states`.
+   */
+  current_component: null, // What we are asking for: reading or meaning.
+  mode: Constants.ReviewMode.NORMAL,
+  /**
+   * This tracks the correctness of user's answers for the components of an item
+   * and whether the user has accepted the grading.
+   * `literal -> {
+   *    meaning -> { correct: bool, accepted: bool },
+   *    reading -> { correct: bool, accepted: bool },
+   *  }
+   */
+  item_states: {},
+  /**
+   * All kanji from the backing database; we'll need this to look up readings,
+   * meanings, etc.
+   */
+  all_kanji: new Map(),
+
+  async init() {
+    this.db = await Database.init();
+    await this.load_full_kanji_data();
+
+    const params = new URLSearchParams(window.location.search);
+    this.mode = params.get("mode") || Constants.ReviewMode.NORMAL;
+
+    if (this.mode == Constants.ReviewMode.NORMAL) {
+      await this.load_due_items();
+    } else if (this.mode === Constants.ReviewMode.LEARN) {
+      await this.load_learn_batch();
+    }
+
+    if (this.queue.length === 0) {
+      document.getElementById("review-card").innerHTML =
+        "<p>No items to review at this time.</p>";
+      return;
+    }
+
+    this.attach_event_listeners();
+    this.start_session();
+  },
+
+  async load_full_kanji_data() {
+    const kanji_list = await this.get_all_kanji();
+    this.all_kanji = new Map(kanji_list.map(k => [k.literal, k]));
+  },
+
+  get_all_kanji() {
+    return new Promise((resolve) => {
+      const tx = Database.get_transaction(this.db, ["kanji"]);
+      const req = tx.objectStore("kanji").getAll();
+      req.onsuccess = () => resolve(req.result);
+    });
+  },
+
+  attach_event_listeners() {
+    const submit_button = document.getElementById("btn-submit");
+
+    submit_button.addEventListener("click", () => this.handle_submit_or_continue());
+
+    // Have to attach to `document`, not the user-facing `input`, here because
+    // we disable that `input` when presenting the answer correctness. Disabling
+    // stops the `keydown` event from triggering on the `input`.
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        this.handle_submit_or_continue();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() === "o" && this.current_item_is_graded) {
+        this.toggle_override();
+      }
+    });
+  },
+
+  handle_submit_or_continue() {
+    if (!this.current_item_is_graded) {
+      this.submit_answer();
+    } else {
+      this.advance();
+    }
+  },
+
+  submit_answer() {
+    const input = document.getElementById("answer-input");
+    const user_answer = input.value.trim();
+
+    if (!user_answer) return;
+
+    const correct_answer = this.get_correct_answer();
+    const is_correct = this.compare_answer(user_answer, correct_answer);
+
+    const item_key = this.current_item.literal;
+    if (!this.item_states[item_key]) {
+      this.item_states[item_key] = {};
+    }
+
+    this.item_states[item_key][this.current_component] = {
+      correct: is_correct,
+      accepted: false,
+    };
+
+    input.style.borderColor = is_correct ? "#27ae60" : "#e74c3c";
+    input.disabled = true;
+    this.current_item_is_graded = true;
+
+    document.getElementById("btn-submit").textContent = "Continue (Enter)";
+  },
+
+  toggle_override() {
+    if (!this.current_item_is_graded) { return; }
+
+    const item_key = this.current_item.literal;
+    const component = this.current_component;
+    const state = this.item_states[item_key][component];
+
+    state.correct = !state.correct;
+
+    const input = document.getElementById("answer-input");
+    input.style.borderColor = state.correct ? "#27ae60" : "#e74c3c";
+  },
+
+  advance() {
+    if (!this.current_item_is_graded) { return; }
+
+    const item_key = this.current_item.literal;
+    const state = this.item_states[item_key];
+
+    if (!state) {
+      console.error("review: in `advance` but current item has no state");
+    } else if (!state[this.current_component]) {
+      console.error("review: in `advance` but current item is missing component");
+    } else {
+      state[this.current_component].accepted = true;
+    }
+
+    if (state.reading?.accepted && state.meaning?.accepted) {
+      this.save_review_result(this.current_item, state);
+    }
+
+    // @perf(orphen): A bit inefficient to call this here. Track state globally
+    // instead?
+    if (this.get_next_item() === null) {
+      window.location.href = "index.html";
+      return;
+    }
+
+    this.reset_for_next_item();
+    this.show_current_item();
+  },
+
+  async save_review_result(item, result) {
+    const now = new Date().toISOString();
+    const user_state = await this.get_user_state_for_item(item.literal);
+
+    const was_correct = result.reading.correct && result.meaning.correct;
+
+    let new_interval = user_state.interval_id;
+
+    if (was_correct) {
+      new_interval = this.get_next_interval(user_state.interval_id, now, user_state.last_reviewed);
+    } else {
+      // @todo(orphen): Make interval adjustment behavior in the incorrect case
+      // user-configurable.
+      new_interval = Math.max(1, user_state.interval_id - 1);
+    }
+
+    const tx = Database.get_transaction(this.db, ["user_kanji"], "readwrite");
+    tx.objectStore("user_kanji").put({
+      literal: item.literal,
+      interval_id: new_interval,
+      // Recall that `previous_interval_id` is only used when dealing with the
+      // suspended status; just preserve its old value, although we technically
+      // could set it to `null`, or anything for that matter.
+      previous_interval_id: user_state.previous_interval_id,
+      last_reviewed: now,
+      available_at: this.get_next_available_at(new_interval, now)
+    });
+
+    await new Promise(resolve => tx.concomplete = resolve);
+    await Database.update_user_state_last_update_time(this.db);
+  },
+
+  get_user_state_for_item(literal) {
+    return new Promise((resolve) => {
+      const tx = Database.get_transaction(this.db, ["user_kanji"]);
+      const req = tx.objectStore("user_kanji").get(literal);
+      req.onsuccess = () => resolve(req.result);
+    });
+  },
+
+  get_next_interval(current_interval, now, last_reviewed) {
+    if (current_interval >= Constants.Interval.MONTHS_2) {
+      return Constants.Interval.COMPLETE;
+    }
+
+    let next = current_interval + 1;
+    // @todo(orphen): Implement multi-interval credit here.
+    return next;
+  },
+
+  get_next_available_at(interval_id, from_time_string) {
+    if (interval_id == Constants.Interval.COMPLETE ||
+        interval_id == Constants.Interval.SUSPENDED) {
+      return null;
+    }
+
+    let add_hours = 0;
+    switch (interval_id) {
+      case Constants.Interval.NEW     : add_hours = 0;    break;
+      case Constants.Interval.HOURS_6 : add_hours = 6;    break;
+      case Constants.Interval.HOURS_12: add_hours = 12;   break;
+      case Constants.Interval.DAYS_1  : add_hours = 24;   break;
+      case Constants.Interval.DAYS_2  : add_hours = 48;   break;
+      case Constants.Interval.DAYS_4  : add_hours = 96;   break;
+      case Constants.Interval.DAYS_8  : add_hours = 192;  break;
+      case Constants.Interval.DAYS_16 : add_hours = 384;  break;
+      case Constants.Interval.MONTHS_1: add_hours = 720;  break;
+      case Constants.Interval.MONTHS_2: add_hours = 1440; break;
+      default: {
+        console.error("review: out of range value in interval_id --> add-hours computation");
+        break;
+      }
+    }
+
+    const from_time = new Date(from_time_string);
+    const min_in_hour = 60;
+    const s_in_min = 60;
+    const ms_in_s = 1000;
+    const future_time = new Date(from_time.getTime() + add_hours * min_in_hour * s_in_min * ms_in_s);
+    return future_time.toISOString();
+  },
+
+  reset_for_next_item() {
+    this.current_item_is_graded = false;
+    const input = document.getElementById("answer-input");
+    input.disabled = false;
+    input.style.borderColor = "";
+    document.getElementById("btn-submit").textContent = "Submit (Enter)";
+  },
+
+  get_correct_answer() {
+    if (!this.current_item) { return; }
+
+    const kanji_data = this.all_kanji.get(this.current_item.literal);
+
+    if (this.current_component === "reading") {
+      const onyomi = (kanji_data.onyomi || []).map(r => wanakana.toHiragana(r));
+      const kunyomi = (kanji_data.kunyomi || []).map(r => wanakana.toHiragana(r));
+      return [...onyomi, ...kunyomi].join(",");
+    } else {
+      return (kanji_data.meanings || []).join(",");
+    }
+  },
+
+  compare_answer(user_answer, correct_answers) {
+    if (!user_answer || !correct_answers) { return false; }
+
+    const user_answer_lower = user_answer.toLowerCase().trim();
+    const possibilities = correct_answers.toLowerCase()
+      .split(",")
+      .map(a => a.trim())
+      .filter(a => a.length > 0);
+
+    return possibilities.some(correct => user_answer_lower === correct);
+  },
+
+  async load_due_items() {
+    const now = new Date().toISOString();
+    const user_kanji = await Database.get_all_user_kanji_states(this.db);
+
+    this.queue = user_kanji.filter(item => {
+      if (!item.available_at) {
+        console.error(`review: kanji ${item.literal} in review queue but has no 'available_at'`);
+        return false;
+      }
+
+      let interval_ok = item.interval_id > Constants.Interval.NEW &&
+                        item.interval_id !== Constants.Interval.COMPLETE &&
+                        item.interval_id !== Constants.Interval.SUSPENDED;
+
+      return interval_ok && new Date(item.available_at) <= new Date(now);
+    });
+  },
+  async load_learn_batch() {
+    const params = new URLSearchParams(window.location.search);
+    const literals_param = params.get("literals");
+
+    if (!literals_param) {
+      console.error("review: want to load learn batch but received no literals param");
+      this.queue = [];
+      return;
+    }
+
+    const literals = literals_param.split(",");
+
+    const user_kanji = await Database.get_all_user_kanji_states(this.db);
+    const user_map = new Map(user_kanji.map(item => [item.literal, item]));
+
+    this.queue = literals.map(lit => {
+      const existing = user_map.get(lit);
+      return existing ||
+        // @todo(orphen): Create a type for this object, since it needs to stay
+        // in sync with the kanji state in IndexedDB.
+        {
+          literal: lit,
+          interval_id: Constants.Interval.NEW,
+          previous_interval_id: null,
+          last_reviewed: null,
+          available_at: null
+        };
+    });
+  },
+
+  start_session() {
+    this.show_current_item();
+  },
+
+  get_next_item() {
+    const incomplete = this.queue.filter(item => {
+      const state = this.item_states[item.literal];
+      const reading_done = state?.reading?.accepted === true;
+      const meaning_done = state?.meaning?.accepted === true;
+      return !(reading_done && meaning_done);
+    });
+
+    if (incomplete.length === 0) return null;
+
+    const random_index = Math.floor(Math.random() * incomplete.length);
+    return incomplete[random_index];
+  },
+
+  show_current_item() {
+    this.current_item = this.get_next_item();
+    if (!this.current_item) {
+      console.error("review: wanted to show next item but queue is empty");
+      return;
+    }
+
+    document.getElementById("kanji-display").textContent = this.current_item.literal;
+    document.getElementById("progress").textContent =
+      `${this.get_completed_count()} / ${this.queue.length}`;
+
+    // Show a component that the user has not already completed.
+    const reading_done = this.item_states[this.current_item.literal]?.reading?.accepted === true;
+    const meaning_done = this.item_states[this.current_item.literal]?.meaning?.accepted === true;
+
+    if (!reading_done && !meaning_done) {
+      this.current_component = Math.random() < 0.5 ? "reading" : "meaning";
+    } else if (!reading_done) {
+      this.current_component = "reading";
+    } else if (!meaning_done) {
+      this.current_component = "meaning";
+    } else {
+      // Should be unreachable.
+      console.error("review: a review-complete item was still in the queue");
+      this.advance();
+      return;
+    }
+
+    this.show_prompt();
+  },
+
+  get_completed_count() {
+    return this.queue.filter(item => {
+      const state = this.item_states[item.literal];
+      return state?.reading?.accepted && state?.meaning?.accepted;
+    }).length;
+  },
+
+  show_prompt() {
+    const prompt_element = document.getElementById("prompt");
+    const input = document.getElementById("answer-input");
+
+    if (this.current_component === "reading") {
+      prompt_element.textContent = "Reading";
+      input.placeholder = "romaji → kana";
+      wanakana.bind(input);
+    } else {
+      prompt_element.textContent = "Meaning";
+      input.placeholder = "meaning";
+      try {
+        wanakana.unbind(input);
+      } catch (err) {
+        // We'll get an error if we try to unbind on an elmement that we never
+        // bound to. This can happen if we randomly select to quiz on meaning
+        // before reading. It's fine to do nothing here.
+      }
+    }
+
+    input.value = "";
+    input.focus();
+  },
+};
+
+Review.init();

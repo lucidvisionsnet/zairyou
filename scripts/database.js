@@ -1,5 +1,7 @@
 /* Basic interface with IndexedDB. */
 
+import { Constants } from "./constants.js";
+
 export const Database = {
   DB_NAME: "zairyou",
   DB_VERSION: 1,

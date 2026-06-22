@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>材料</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://unpkg.com/wanakana"></script>
+  <style>
+    .review-page {
+      max-width: 700px;
+    }
+
+    .review-card {
+      background: white;
+      padding: 2.5rem 2rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      text-align: center;
+      min-height: 380px;
+      margin-bottom: 2rem;
+    }
+
+    .huge-kanji {
+      font-size: 7.5rem;
+      font-weight: bold;
+      line-height: 1;
+      margin-bottom: 2rem;
+      user-select: none;
+    }
+
+    #prompt {
+      font-size: 1.4rem;
+      margin-bottom: 1.5rem;
+      color: #444;
+      font-weight: 500;
+    }
+
+    #answer-input {
+      width: 100%;
+      max-width: 420px;
+      padding: 1rem 1.2rem;
+      font-size: 1.3rem;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+
+    #answer-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(44, 90, 160, 0.2);
+    }
+
+    .review-controls {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .review-controls button {
+      padding: 1rem 2rem;
+      font-size: 1.1rem;
+    }
+
+    #review-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      font-size: 1.1rem;
+    }
+
+    #btn-suspend {
+      background: #e67e22;
+      color: white;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="banner">
+    <a href="index.html" class="site-name">材料</a>
+  </header>
+
+  <main class="content review-page">
+    <div id="review-header">
+      <span id="progress">0 / 0</span>
+      <button id="btn-suspend">Suspend Item</button>
+    </div>
+
+    <div id="review-card" class="review-card">
+      <div id="kanji-display" class="huge-kanji"></div>
+      <div id="prompt"></div>
+
+      <input type="text" id="answer-input" autocomplete="off" placeholder="Type your answer...">
+    </div>
+
+    <div class="review-controls">
+      <button id="btn-submit">Submit (Enter)</button>
+    </div>
+  </main>
+
+  <script type="module" src="scripts/review.js"></script>
+</body>
+</html>
