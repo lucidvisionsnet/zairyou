@@ -43,7 +43,7 @@ const Learn = {
     });
   },
 
-  // @todo(orphen): Load the user-configured value from the database.
+  // @todo(orphen): Load the user-configured batch value from the database.
   get_recommended_batch(curriculum, user_map, batch_size = 5) {
     if (!curriculum) { return; }
     const batch = [];
@@ -163,9 +163,8 @@ const Learn = {
     await new Promise(resolve => tx.oncomplete = resolve);
     await Database.update_user_state_last_update_time(this.db);
 
-
-    // @todo(orphen): Pass the batch to the review UI.
-    window.location.href = "review.html";
+    const encoded = literals.join(",");
+    window.location.href = `review.html?mode=${Constants.ReviewMode.LEARN}&literals=${encoded}`;
   },
 };
 
