@@ -235,9 +235,18 @@ of unlearned kanji when sorting the kanji by the grouping described in _Learning
 Order_. The batch size is described further in the explanation of the Settings
 control. The user can also select to learn a custom batch. The user builds a
 custom batch by selecting an arbitrary number of kanji from the entire list of
-unlearned kanji. After selecting a batch, the user is taken to the review UI,
+unlearned kanji.
+
+After selecting a batch, the user is taken to a special form of the review UI.
+This form presents kanji from the batch to the user one-by-one in the order the
+kanji exist in the batch. There is no input element for the user to type into.
+The user advances through the kanji by pressing Enter. When the user has
+advanced through the entire batch, the user is taken to the normal review UI,
 but only the batch selected is presented for "review," meaning the ordinary
-review queue is kept separate from the batch.
+review queue is kept separate from the learning batch. Unlike in ordinary
+review, the user must successfully answer all review prompts correctly to
+complete the review. Answering incorrectly simply keeps the item in the review
+queue with the corresponding component being treated as unanswered.
 
 If there are no candidate items to learn, the Learn control is greyed out.
 
