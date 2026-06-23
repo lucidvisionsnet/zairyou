@@ -1,5 +1,9 @@
 /** Functionality for kanji and radical tables in kanji_and_radicals.html. */
 
+// @todo(orphen): Allow filtering by reading.
+// @todo(orphen): Allow filtering by grade.
+// @todo(orphen): Allow filtering by interval.
+
 import { Database  } from "./database.js";
 import { Constants } from "./constants.js";
 
@@ -89,18 +93,9 @@ const KanjiAndRadicalTables = {
       const state = user_map.get(kanji.literal);
       const interval = state ? state.interval_id : 0;
 
-      let status_class = "status-new";
-      let status_text = "New";
-
-      if (interval === Constants.Interval.COMPLETE) {
-        status_class = "status-complete";
-        status_text = "Complete";
-      } else if (interval === Constants.Interval.SUSPENDED) {
-        status_class = "status-suspended";
-        status_text = "Suspended";
-      } else if (interval > Constants.Interval.NEW) {
-        status_class = "status-learning";
-        status_text = "Learning";
+      let interval_text = "Unknown";
+      if (interval >= Constants.Interval.NEW) {
+        interval_text = Constants.IntervalDisplay[interval];
       }
 
       const row = document.createElement("tr");
@@ -111,7 +106,7 @@ const KanjiAndRadicalTables = {
         <td>${kanji.onyomi.slice(0, 2).join(", ")}</td>
         <td>${kanji.kunyomi.slice(0, 2).join(", ")}</td>
         <td>${kanji.grade}</td>
-        <td class="${status_class}">${status_text}</td>
+        <td>${interval_text}</td>
         <td>
           <button class="action-btn" data-literal="${kanji.literal}" data-action="reschedule">Reschedule</button>
         </td>
