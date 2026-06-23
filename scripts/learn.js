@@ -31,7 +31,6 @@ const Learn = {
 
     const batch_size = await Database.get_user_configured_batch_size(this.db) ||
                        Constants.DEFAULT_BATCH_SIZE;
-    console.log(`batch size: ${batch_size}`);
     this.recommended_batch = this.get_recommended_batch(curriculum, user_map, batch_size);
     this.render_recommended_batch(this.recommended_batch);
 

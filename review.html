@@ -74,13 +74,23 @@
 
     .review-controls {
       display: flex;
+      gap: 0.8rem;
       justify-content: center;
-      gap: 1rem;
+      flex-wrap: nowrap;
+      margin-top: 1.5rem;
     }
 
     .review-controls button {
-      padding: 1rem 2rem;
-      font-size: 1.1rem;
+      padding: 0.8rem 0.8rem;
+      font-size: 1rem;
+      flex: 1 1 160px;
+      max-width: 220px;
+      min-width: 120px;
+    }
+
+    .review-controls button.disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
 
     #review-header {
@@ -89,12 +99,6 @@
       align-items: center;
       margin-bottom: 1rem;
       font-size: 1.1rem;
-    }
-
-    #btn-suspend {
-      background: #e67e22;
-      color: white;
-      border: none;
     }
   </style>
 </head>
@@ -105,8 +109,7 @@
 
   <main class="content review-page">
     <div id="review-header">
-      <span id="progress">0 / 0</span>
-      <button id="btn-suspend">Suspend Item</button>
+      <span id="progress"></span>
     </div>
 
     <div id="review-card" class="review-card">
@@ -114,11 +117,15 @@
       <div id="prompt"></div>
 
       <input type="text" id="answer-input" autocomplete="off" placeholder="Type your answer...">
-      <div id="item-info" class="item-info"></div>
-    </div>
 
-    <div class="review-controls">
-      <button id="btn-submit">Submit (Enter)</button>
+      <div class="review-controls">
+        <button id="btn-suspend">suspend</button>
+        <button id="btn-override">override</button>
+        <button id="btn-show-info">info</button>
+        <button id="btn-submit">submit</button>
+      </div>
+
+      <div id="item-info" class="item-info"></div>
     </div>
   </main>
 

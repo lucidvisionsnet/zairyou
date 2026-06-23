@@ -62,10 +62,12 @@ const Review = {
   learn_index: 0,
   /**
    * This tracks the correctness of user's answers for the components of an item
-   * and whether the user has accepted the grading.
+   * and whether the user has accepted the grading. It also tracks whether the
+   * user has suspended the item.
    * `literal -> {
    *    meaning -> { correct: bool, accepted: bool },
    *    reading -> { correct: bool, accepted: bool },
+   *    suspended: bool,
    *  }
    */
   item_states: {},
@@ -83,9 +85,9 @@ const Review = {
     await this.load_radical_data();
 
     const params = new URLSearchParams(window.location.search);
-    this.mode = params.get("mode") || Constants.ReviewMode.NORMAL;
+    this.mode = params.get("mode") === "learn" ? Constants.ReviewMode.LEARN : Constants.ReviewMode.NORMAL;
 
-    if (this.mode == Constants.ReviewMode.NORMAL) {
+    if (this.mode === Constants.ReviewMode.NORMAL) {
       await this.load_due_items();
     } else if (this.mode === Constants.ReviewMode.LEARN) {
       this.learn_phase = LearnPhase.STUDY;
@@ -130,8 +132,21 @@ const Review = {
   },
 
   attach_event_listeners() {
-    const submit_button = document.getElementById("btn-submit");
+    const suspend_button = document.getElementById("btn-suspend");
+    suspend_button.addEventListener("click", () => this.handle_suspend());
 
+    const override_button = document.getElementById("btn-override");
+    override_button.addEventListener("click", () => {
+      if (this.mode === Constants.ReviewMode.REVIEW &&
+          this.current_item_is_graded) {
+        this.toggle_override();
+      }
+    });
+
+    const show_info_button = document.getElementById("btn-show-info");
+    show_info_button.addEventListener("click", () => this.toggle_item_info());
+
+    const submit_button = document.getElementById("btn-submit");
     submit_button.addEventListener("click", () => this.handle_submit_or_continue());
 
     // Have to attach to `document`, not the user-facing `input`, here because
@@ -146,9 +161,16 @@ const Review = {
 
     document.addEventListener("keydown", (e) => {
       if (e.key.toLowerCase() === "o" &&
-          this.mode === Constants.ReviewMode.REVIEW &&
+          this.mode === Constants.ReviewMode.NORMAL &&
           this.current_item_is_graded) {
         this.toggle_override();
+      } else if (e.key.toLowerCase() === "s" &&
+                 this.current_item_is_graded) {
+        if (this.mode === Constants.ReviewMode.LEARN && this.learn_phase === LearnPhase.STUDY) {
+          return;
+        }
+        e.preventDefault();
+        this.handle_suspend();
       } else if (e.key.toLowerCase() === "i" && this.current_item_is_graded) {
         this.toggle_item_info();
       }
@@ -192,9 +214,33 @@ const Review = {
     input.classList.remove("correct", "incorrect");
     input.classList.add(is_correct ? "correct" : "incorrect");
     input.disabled = true;
+
+    const override_button = document.getElementById("btn-override");
+    const show_info_button = document.getElementById("btn-show-info");
+    if (this.mode === Constants.ReviewMode.LEARN) {
+      show_info_button.classList.remove("disabled");
+    } else {
+      override_button.classList.remove("disabled");
+      show_info_button.classList.remove("disabled");
+    }
+
     this.current_item_is_graded = true;
 
-    document.getElementById("btn-submit").textContent = "Continue (Enter)";
+    document.getElementById("btn-submit").textContent = "continue";
+  },
+
+  async handle_suspend() {
+    if (!this.current_item) {
+      console.error("review: wanted to suspend an item, but there is no current item");
+      return;
+    }
+
+    const item_key = this.current_item.literal;
+    if (!this.item_states[item_key]) {
+      this.item_states[item_key] = {};
+    }
+    this.item_states[item_key].suspended = true;
+    this.advance();
   },
 
   toggle_override() {
@@ -208,7 +254,7 @@ const Review = {
 
     const input = document.getElementById("answer-input");
     input.classList.remove("correct", "incorrect");
-    input.classList.add(is_correct ? "correct" : "incorrect");
+    input.classList.add(state.correct ? "correct" : "incorrect");
   },
 
   toggle_item_info() {
@@ -259,13 +305,17 @@ const Review = {
   },
 
   advance() {
-    if (!this.current_item_is_graded) { return; }
-
     const item_key = this.current_item.literal;
     const state = this.item_states[item_key];
-
     if (!state) {
       console.error("review: in `advance` but current item has no state");
+    }
+    const item_suspended = state.suspended === true;
+
+    if (!this.current_item_is_graded && !item_suspended) { return; }
+
+    if (item_suspended) {
+      // No special logic.
     } else if (!state[this.current_component]) {
       console.error("review: in `advance` but current item is missing component");
     } else {
@@ -278,7 +328,9 @@ const Review = {
       }
     }
 
-    if (state.reading?.accepted && state.meaning?.accepted) {
+    if (item_suspended) {
+      this.save_suspended_result(this.current_item);
+    } else if (state.reading?.accepted && state.meaning?.accepted) {
       this.save_review_result(this.current_item, state);
     }
 
@@ -291,6 +343,22 @@ const Review = {
 
     this.reset_for_next_item();
     this.show_current_item();
+  },
+
+  async save_suspended_result(item) {
+    const user_state = await this.get_user_state_for_item(item.literal);
+
+    const tx = Database.get_transaction(this.db, ["user_kanji"], "readwrite");
+    tx.objectStore("user_kanji").put({
+      literal: item.literal,
+      interval_id: Constants.Interval.SUSPENDED,
+      previous_interval_id: user_state.interval_id,
+      last_reviewed: user_state.last_reviewed,
+      available_at: user_state.available_at,
+    });
+
+    await new Promise(resolve => tx.concomplete = resolve);
+    await Database.update_user_state_last_update_time(this.db);
   },
 
   async save_review_result(item, result) {
@@ -381,7 +449,11 @@ const Review = {
     const input = document.getElementById("answer-input");
     input.disabled = false;
     input.classList.remove("correct", "incorrect");
-    document.getElementById("btn-submit").textContent = "Submit (Enter)";
+    document.getElementById("btn-submit").textContent = "submit";
+
+    document.getElementById("btn-suspend").style.display = "";
+    document.getElementById("btn-override").style.display = "";
+    document.getElementById("btn-show-info").style.display = "";
 
     const info = document.getElementById("item-info");
     info.style.display = "none";
@@ -419,7 +491,8 @@ const Review = {
 
     this.queue = user_kanji.filter(item => {
       if (!item.available_at) {
-        console.error(`review: kanji ${item.literal} in review queue but has no 'available_at'`);
+        // An item in this state is likely suspended before having ever been
+        // reviewed via SRS.
         return false;
       }
 
@@ -464,9 +537,10 @@ const Review = {
   get_next_item() {
     const incomplete = this.queue.filter(item => {
       const state = this.item_states[item.literal];
+      const suspended = state?.suspended === true;
       const reading_done = state?.reading?.accepted === true;
       const meaning_done = state?.meaning?.accepted === true;
-      return !(reading_done && meaning_done);
+      return !(reading_done && meaning_done) && !suspended;
     });
 
     if (incomplete.length === 0) return null;
@@ -481,13 +555,14 @@ const Review = {
 
       document.getElementById("kanji-display").textContent = this.current_item.literal;
       document.getElementById("progress").textContent = `Learn: ${this.learn_index + 1} / ${this.queue.length}`;
-      document.getElementById("btn-submit").textContent = "Next (Enter)";
+      document.getElementById("btn-submit").textContent = "next";
 
-      const prompt_element = document.getElementById("prompt");
-      const input = document.getElementById("answer-input");
+      document.getElementById("btn-suspend").style.display = "none";
+      document.getElementById("btn-override").style.display = "none";
+      document.getElementById("btn-show-info").style.display = "none";
 
-      prompt_element.style.display = "none";
-      input.style.display = "none";
+      document.getElementById("prompt").style.display = "none";
+      document.getElementById("answer-input").style.display = "none";
 
       this.render_item_info();
     } else {
@@ -497,6 +572,9 @@ const Review = {
         console.error("review: wanted to show next item but queue is empty");
         return;
       }
+
+      document.getElementById("btn-override").classList.add("disabled");
+      document.getElementById("btn-show-info").classList.add("disabled");
 
       document.getElementById("kanji-display").textContent = this.current_item.literal;
       document.getElementById("progress").textContent =
@@ -526,7 +604,7 @@ const Review = {
   get_completed_count() {
     return this.queue.filter(item => {
       const state = this.item_states[item.literal];
-      return state?.reading?.accepted && state?.meaning?.accepted;
+      return (state?.reading?.accepted && state?.meaning?.accepted) || state?.suspended;
     }).length;
   },
 
