@@ -18,6 +18,9 @@ function nested_freeze(obj) {
 }
 
 export const Constants = nested_freeze({
+  /** The default number of items to fill a learning batch with. */
+  DEFAULT_BATCH_SIZE: 5,
+
   /** Interval IDs. */
   Interval: {
     NEW: 0,

@@ -115,7 +115,7 @@ export const Database = {
         const cursor = event.target.result;
         if (cursor) {
           const item = cursor.value;
-          if (item.interval_id > 0 &&
+          if (item.interval_id > Constants.Interval.NEW &&
               item.interval_id != Constants.Interval.COMPLETE &&
               item.interval_id != Constants.Interval.SUSPENDED) {
             count++;
@@ -147,6 +147,18 @@ export const Database = {
         value: timestamp
       });
       tx.oncomplete = () => resolve(timestamp);
+    });
+  },
+
+  /**
+   * @returns {number} The user-configured learning batch size or a default
+   *   value if the user has never configured the batch size.
+   */
+  async get_user_configured_batch_size(db) {
+    return new Promise((resolve) => {
+      const tx = this.get_transaction(db, ["settings"]);
+      const req = tx.objectStore("settings").get("default_batch_size");
+      req.onsuccess = () => resolve(req.result ? req.result.value : Constants.DEFAULT_BATCH_SIZE);
     });
   },
 };
