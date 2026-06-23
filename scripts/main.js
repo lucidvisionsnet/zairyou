@@ -81,7 +81,7 @@ export const App = {
         const state = user_map.get(literal);
         if (!state) {
           interval_bucket[Constants.Interval.NEW]++;
-        } else if (state.interval_id < Constants.Interval.SUSPENDED) {
+        } else if (state.interval_id <= Constants.Interval.SUSPENDED) {
           interval_bucket[state.interval_id]++;
 
           if (state.interval_id === Constants.Interval.COMPLETE ||
