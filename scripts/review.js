@@ -1,20 +1,65 @@
-/** This script handles content on review.html. */
+/**
+ * This script handles content on review.html.
+ *
+ * `Review` is a state machine with 2 states (see `Review.mode`): normal and
+ * learning.
+ *
+ * In normal mode, we populate a queue with items that are available for review
+ * right now, determined by comparing the item's `available_at` property with
+ * the current time. Once the user has accepted the grading provided for all
+ * user answers given in review, the review is finished, and we navigate away.
+ *
+ * In learning mode, we assume the user has come from the Learn feature, and the
+ * items to "review" are provided to us as parameters encoded in the URL. This
+ * mode has two phases: study and review. In study, we present items in the
+ * queue in order to the user, and the user advances through the items at their
+ * leisure. After the user has advanced through all items, we switch to the
+ * review phase which is similar to normal mode except some features are
+ * limited (ex: the user cannot override an answer) and the user must eventually
+ * answer all prompts correctly to complete the review.
+ *
+ * In all forms of review, the user provides an answer, we determine its
+ * correctness, and then the user has a chance to inspect additional item
+ * information before accepting the grading.
+ */
 
 import { Database  } from "./database.js";
 import { Constants } from "./constants.js";
 
+const LearnPhase = {
+  STUDY: 0,
+  REVIEW: 1,
+}
+
+const PromptedComponent = {
+  READING: "reading",
+  MEANING: "meaning",
+}
+
 const Review = {
   db: null,
+  /** Holds items to review. */
   queue: [],
-  current_item: null, // The item we are currently presenting to the user.
+  /** The item we are currently presenting to the user. */
+  current_item: null,
+  /** Tracks whether we are in answer-not-yet-graded or answer-graded state. */
   current_item_is_graded: false,
+  /** If true, additional item information is rendered. */
   show_item_info: false,
+  /** A `PromptedComponent` tracking which component we're asking for. */
+  current_component: null,
+  /** A `Constants.ReviewMode` tracking the state machine state. */
+  mode: null,
   /**
-   * Which component we are asking for, one of {"reading" | "meaning"}. This
-   * acts as a key into `this.item_states`.
+   * A `LearnPhase` tracking which learning phase we're in, if we're in the
+   * learning state (mode). Should be ignored otherwise.
    */
-  current_component: null, // What we are asking for: reading or meaning.
-  mode: Constants.ReviewMode.NORMAL,
+  learn_phase: null,
+  /**
+   * The index into our queue, used only when in the study phase of the learning
+   * mode.
+   */
+  learn_index: 0,
   /**
    * This tracks the correctness of user's answers for the components of an item
    * and whether the user has accepted the grading.
@@ -29,6 +74,7 @@ const Review = {
    * meanings, etc.
    */
   all_kanji: new Map(),
+  /** The entire collection of radicals. Used when providing info about an item. */
   radicals: [],
 
   async init() {
@@ -42,6 +88,8 @@ const Review = {
     if (this.mode == Constants.ReviewMode.NORMAL) {
       await this.load_due_items();
     } else if (this.mode === Constants.ReviewMode.LEARN) {
+      this.learn_phase = LearnPhase.STUDY;
+      this.show_item_info = true;
       await this.load_learn_batch();
     }
 
@@ -52,7 +100,7 @@ const Review = {
     }
 
     this.attach_event_listeners();
-    this.start_session();
+    this.show_current_item();
   },
 
   async load_full_kanji_data() {
@@ -97,7 +145,9 @@ const Review = {
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key.toLowerCase() === "o" && this.current_item_is_graded) {
+      if (e.key.toLowerCase() === "o" &&
+          this.mode === Constants.ReviewMode.REVIEW &&
+          this.current_item_is_graded) {
         this.toggle_override();
       } else if (e.key.toLowerCase() === "i" && this.current_item_is_graded) {
         this.toggle_item_info();
@@ -106,7 +156,14 @@ const Review = {
   },
 
   handle_submit_or_continue() {
-    if (!this.current_item_is_graded) {
+    if (this.mode === Constants.ReviewMode.LEARN && this.learn_phase === LearnPhase.STUDY) {
+      this.learn_index++;
+      if (this.learn_index >= this.queue.length) {
+        this.learn_phase = LearnPhase.REVIEW;
+        this.reset_for_next_item();
+      }
+      this.show_current_item();
+    } else if (!this.current_item_is_graded) {
       this.submit_answer();
     } else {
       this.advance();
@@ -177,16 +234,22 @@ const Review = {
     radical_string += ` (${radical.meanings.join(", ")})`;
 
     let html = `<strong>Radical:</strong> ${radical_string}<br />`;
-
-    if (this.current_component === "reading") {
-      html += `
-        <strong>Onyomi:</strong> ${(full_kanji_data.onyomi || []).join(", ")}<br />
-        <strong>Kunyomi:</strong> ${(full_kanji_data.kunyomi || []).join(", ")}
-      `;
-    } else {
-      html += `
+    let readings = `
+      <strong>Onyomi:</strong> ${(full_kanji_data.onyomi || []).join(", ")}<br />
+      <strong>Kunyomi:</strong> ${(full_kanji_data.kunyomi || []).join(", ")}
+    `;
+    let meanings = `
         <strong>Meanings:</strong> ${full_kanji_data.meanings.join(", ")}
-      `;
+    `;
+
+    if (this.mode === Constants.ReviewMode.LEARN && this.learn_phase === LearnPhase.STUDY) {
+      html += readings;
+      html += "<br />";
+      html += meanings;
+    } else if (this.current_component === "reading") {
+      html += readings;
+    } else {
+      html += meanings;
     }
 
     info_container.innerHTML = html;
@@ -204,7 +267,13 @@ const Review = {
     } else if (!state[this.current_component]) {
       console.error("review: in `advance` but current item is missing component");
     } else {
-      state[this.current_component].accepted = true;
+      if (this.mode === Constants.ReviewMode.LEARN) {
+        if (state[this.current_component].correct) {
+          state[this.current_component].accepted = true;
+        }
+      } else {
+        state[this.current_component].accepted = true;
+      }
     }
 
     if (state.reading?.accepted && state.meaning?.accepted) {
@@ -359,6 +428,7 @@ const Review = {
       return interval_ok && new Date(item.available_at) <= new Date(now);
     });
   },
+
   async load_learn_batch() {
     const params = new URLSearchParams(window.location.search);
     const literals_param = params.get("literals");
@@ -389,10 +459,6 @@ const Review = {
     });
   },
 
-  start_session() {
-    this.show_current_item();
-  },
-
   get_next_item() {
     const incomplete = this.queue.filter(item => {
       const state = this.item_states[item.literal];
@@ -408,34 +474,51 @@ const Review = {
   },
 
   show_current_item() {
-    this.current_item = this.get_next_item();
-    if (!this.current_item) {
-      console.error("review: wanted to show next item but queue is empty");
-      return;
-    }
+    if (this.mode === Constants.ReviewMode.LEARN && this.learn_phase === LearnPhase.STUDY) {
+      this.current_item = this.queue[this.learn_index];
 
-    document.getElementById("kanji-display").textContent = this.current_item.literal;
-    document.getElementById("progress").textContent =
-      `${this.get_completed_count()} / ${this.queue.length}`;
+      document.getElementById("kanji-display").textContent = this.current_item.literal;
+      document.getElementById("progress").textContent = `Learn: ${this.learn_index + 1} / ${this.queue.length}`;
+      document.getElementById("btn-submit").textContent = "Next (Enter)";
 
-    // Show a component that the user has not already completed.
-    const reading_done = this.item_states[this.current_item.literal]?.reading?.accepted === true;
-    const meaning_done = this.item_states[this.current_item.literal]?.meaning?.accepted === true;
+      const prompt_element = document.getElementById("prompt");
+      const input = document.getElementById("answer-input");
 
-    if (!reading_done && !meaning_done) {
-      this.current_component = Math.random() < 0.5 ? "reading" : "meaning";
-    } else if (!reading_done) {
-      this.current_component = "reading";
-    } else if (!meaning_done) {
-      this.current_component = "meaning";
+      prompt_element.style.display = "none";
+      input.style.display = "none";
+
+      this.render_item_info();
     } else {
-      // Should be unreachable.
-      console.error("review: a review-complete item was still in the queue");
-      this.advance();
-      return;
-    }
+      this.current_item = this.get_next_item();
 
-    this.show_prompt();
+      if (!this.current_item) {
+        console.error("review: wanted to show next item but queue is empty");
+        return;
+      }
+
+      document.getElementById("kanji-display").textContent = this.current_item.literal;
+      document.getElementById("progress").textContent =
+        `${this.mode === Constants.ReviewMode.REVIEW ? "Reviewed" : "Learned"}: ${this.get_completed_count()} / ${this.queue.length}`;
+
+      // Show a component that the user has not already completed.
+      const reading_done = this.item_states[this.current_item.literal]?.reading?.accepted === true;
+      const meaning_done = this.item_states[this.current_item.literal]?.meaning?.accepted === true;
+
+      if (!reading_done && !meaning_done) {
+        this.current_component = Math.random() < 0.5 ? "reading" : "meaning";
+      } else if (!reading_done) {
+        this.current_component = "reading";
+      } else if (!meaning_done) {
+        this.current_component = "meaning";
+      } else {
+        // Should be unreachable.
+        console.error("review: a review-complete item was still in the queue");
+        this.advance();
+        return;
+      }
+
+      this.show_prompt();
+    }
   },
 
   get_completed_count() {
@@ -448,6 +531,9 @@ const Review = {
   show_prompt() {
     const prompt_element = document.getElementById("prompt");
     const input = document.getElementById("answer-input");
+
+    prompt_element.style.display = "";
+    input.style.display = "";
 
     if (this.current_component === "reading") {
       prompt_element.textContent = "Reading";
