@@ -29,6 +29,7 @@ const KanjiAndRadicalDetailView = {
   async render_kanji_detail(literal, container) {
     const db = await Database.init();
     const kanji = await this.get_kanji_by_literal(db, literal);
+    const radical = await this.get_radical_by_number(db, kanji.radical);
     if (!kanji) {
       container.innerHTML = `<p>No such kanji in the database: ${literal}</p>`;
       return;
@@ -37,6 +38,12 @@ const KanjiAndRadicalDetailView = {
     container.innerHTML = `
       <h1 style="font-size: 6rem; margin: 0;">${kanji.literal}</h1>
       <p><strong>Grade:</strong> ${kanji.grade} | <strong>Frequency:</strong> ${kanji.frequency ?? "N/A"}</p>
+
+      <h2>Radical</h2>
+      <p><strong>${radical.glyph}</strong>
+         ${radical.variants.length ? " (" + radical.variants.join(", ") + ")" : ""}
+         (${radical.meanings.join(", ")})
+      </p>
 
       <h2>Meanings</h2>
       <ul>${kanji.meanings.map(m => `<li>${m}</li>`).join("")}</ul>
