@@ -120,9 +120,9 @@ export const App = {
     try {
       const count = await Database.get_num_items_reviewable(this.db);
       const btn = document.querySelector('a[href="review.html"]');
-      const count_element = document.getElementById("review-count");
+      const review_button = document.getElementById("review-btn");
 
-      count_element.textContent = count;
+      review_button.textContent += ` (${count})`;
 
       if (count === 0) {
         btn.classList.add("disabled");

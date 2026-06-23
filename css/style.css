@@ -71,16 +71,6 @@ body {
   cursor: not-allowed;
 }
 
-.badge {
-  display: inline-block;
-  background: var(--accent);
-  color: white;
-  font-size: 0.85rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 9999px;
-  margin-left: 0.5rem;
-}
-
 .progress-section h2 {
   margin-bottom: 1rem;
   color: var(--primary);
