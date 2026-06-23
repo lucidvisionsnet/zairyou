@@ -66,6 +66,10 @@
       border-color: #e74c3c;
     }
 
+    #answer-input.suspended {
+      background-color: #8ccdff;
+    }
+
     #answer-input:focus {
       outline: none;
       border-color: var(--primary);
@@ -119,7 +123,7 @@
       <input type="text" id="answer-input" autocomplete="off" placeholder="Type your answer...">
 
       <div class="review-controls">
-        <button id="btn-suspend">suspend</button>
+        <button id="btn-suspend" data-state="unclicked">suspend</button>
         <button id="btn-override">override</button>
         <button id="btn-show-info">info</button>
         <button id="btn-submit">submit</button>

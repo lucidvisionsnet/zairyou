@@ -133,7 +133,7 @@ const Review = {
 
   attach_event_listeners() {
     const suspend_button = document.getElementById("btn-suspend");
-    suspend_button.addEventListener("click", () => this.handle_suspend());
+    suspend_button.addEventListener("click", () => this.toggle_suspend());
 
     const override_button = document.getElementById("btn-override");
     override_button.addEventListener("click", () => {
@@ -170,7 +170,7 @@ const Review = {
           return;
         }
         e.preventDefault();
-        this.handle_suspend();
+        this.toggle_suspend();
       } else if (e.key.toLowerCase() === "i" && this.current_item_is_graded) {
         this.toggle_item_info();
       }
@@ -185,7 +185,7 @@ const Review = {
         this.reset_for_next_item();
       }
       this.show_current_item();
-    } else if (!this.current_item_is_graded) {
+    } else if (!this.current_item_is_graded && this.item_states[this.current_item]?.suspended !== true) {
       this.submit_answer();
     } else {
       this.advance();
@@ -229,22 +229,34 @@ const Review = {
     document.getElementById("btn-submit").textContent = "continue";
   },
 
-  async handle_suspend() {
+  async toggle_suspend() {
     if (!this.current_item) {
-      console.error("review: wanted to suspend an item, but there is no current item");
+      console.error("review: tried to suspend an item, but there is no current item");
       return;
     }
 
     const item_key = this.current_item.literal;
     if (!this.item_states[item_key]) {
       this.item_states[item_key] = {};
+      this.item_states[item_key].suspended = true;
+    } else {
+      this.item_states[item_key].suspended = !this.item_states[item_key].suspended;
     }
-    this.item_states[item_key].suspended = true;
-    this.advance();
+
+    const suspend_button = document.getElementById("btn-suspend");
+    const answer_input = document.getElementById("answer-input");
+    if (this.item_states[item_key].suspended) {
+      suspend_button.innerHTML = "unsuspend";
+      answer_input.classList.add("suspended");
+    } else {
+      suspend_button.innerHTML = "suspend";
+      answer_input.classList.remove("suspended");
+    }
   },
 
   toggle_override() {
     if (!this.current_item_is_graded) { return; }
+    if (this.item_states[this.current_item]?.suspended) { return; }
 
     const item_key = this.current_item.literal;
     const component = this.current_component;
@@ -454,7 +466,9 @@ const Review = {
     input.classList.remove("correct", "incorrect");
     document.getElementById("btn-submit").textContent = "submit";
 
-    document.getElementById("btn-suspend").style.display = "";
+    const suspend_button = document.getElementById("btn-suspend");
+    suspend_button.style.display = "";
+    suspend_button.innerHTML = "suspend";
     document.getElementById("btn-override").style.display = "";
     document.getElementById("btn-show-info").style.display = "";
 
