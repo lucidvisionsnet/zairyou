@@ -366,15 +366,18 @@ const Review = {
     const user_state = await this.get_user_state_for_item(item.literal);
 
     const was_correct = result.reading.correct && result.meaning.correct;
+    const incorrect_behavior = await Database.get_user_configured_incorrect_behavior(this.db);
 
     let new_interval = user_state.interval_id;
 
     if (was_correct) {
       new_interval = this.get_next_interval(user_state.interval_id, now, user_state.last_reviewed);
     } else {
-      // @todo(orphen): Make interval adjustment behavior in the incorrect case
-      // user-configurable.
-      new_interval = Math.max(1, user_state.interval_id - 1);
+      if (incorrect_behavior === Constants.IncorrectBehavior.PREVIOUS) {
+        new_interval = Math.max(1, user_state.interval_id - 1);
+      } else {
+        new_interval = Constants.Interval.HOURS_6;
+      }
     }
 
     const tx = Database.get_transaction(this.db, ["user_kanji"], "readwrite");

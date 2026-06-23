@@ -287,7 +287,11 @@ their user state as JSON to a file on local disk.
 
 The settings page also allows the user to configure the default learning batch
 size (the one used when learning kanji sequentially). The user can pick a number
-between 1 and the total number of jouyou kanji. The default is 5.
+between 1 and the total number of jouyou kanji. The default is 5. The settings
+page also allows the user to choose what to do when they get a review wrong. The
+choices are to either move the item's interval down one level (with the lowest
+being 6 hours, so the item stays in review scheduling) or to reset the interval
+to 6 hours.
 
 Finally, the settings page provides a Save control which saves all of the
 content entered on the settings page to user storage except the API key. The

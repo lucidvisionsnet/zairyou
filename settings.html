@@ -47,6 +47,22 @@
       color: #666;
       font-size: 0.9rem;
     }
+
+    .form-group select {
+      width: 100%;
+      max-width: 500px;
+      padding: 0.7rem 0.9rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 1rem;
+      background-color: white;
+    }
+
+    .form-group select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(44, 90, 160, 0.2);
+    }
     
     .actions {
       margin: 1.5rem 0;
@@ -106,6 +122,12 @@
       <div class="form-group">
         <label>Default Learning Batch Size</label>
         <input type="number" id="default-batch-size" min="1" max="2136" value="5">
+
+        <label>On Incorrect Review</label>
+        <select id="incorrect-behavior">
+          <option value="previous">Move to previous interval</option>
+          <option value="reset">Reset to 6 hours</option>
+        </select>
       </div>
     </section>
 

@@ -6,7 +6,6 @@ import { Constants } from "./constants.js";
 const Settings = {
   db: null,
   remote_token: null,
-  DEFAULT_BATCH_SIZE: 5,
 
   async init() {
     this.db = await Database.init();
@@ -16,9 +15,13 @@ const Settings = {
 
   async load_saved_settings() {
     const settings = await this.get_all_settings();
-    if (settings.default_batch_size) {
-      document.getElementById("default-batch-size").value = settings.default_batch_size;
-    }
+
+    const batch_size = settings.default_batch_size || Constants.DEFAULT_BATCH_SIZE;
+    document.getElementById("default-batch-size").value = batch_size;
+
+    const incorrect_behavior = settings.incorrect_behavior || Constants.DEFAULT_INCORRECT_BEHAVIOR;
+    document.getElementById("incorrect-behavior").value = incorrect_behavior;
+
     if (settings.repo_username) {
       document.getElementById("remote-username").value = settings.repo_username;
     }
@@ -49,10 +52,12 @@ const Settings = {
 
   async save_settings() {
     const batch_size = parseInt(document.getElementById("default-batch-size").value);
+    const incorrect_behavior = document.getElementById("incorrect-behavior").value;
     const username = document.getElementById("remote-username").value.trim();
     const repo = document.getElementById("remote-repo").value.trim();
 
     await this.save_setting("default_batch_size", batch_size);
+    await this.save_setting("incorrect_behavior", incorrect_behavior);
     await this.save_setting("repo_username", username);
     await this.save_setting("repo_name", repo);
 
@@ -96,7 +101,7 @@ const Settings = {
         last_updated: last_updated,
         repo_username: settings_data.repo_username || "",
         repo_name: settings_data.repo_name || "",
-        default_batch_size: settings_data.default_batch_size || this.DEFAULT_BATCH_SIZE,
+        default_batch_size: settings_data.default_batch_size || Constants.DEFAULT_BATCH_SIZE,
         kanji: {}
       };
 

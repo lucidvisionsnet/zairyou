@@ -151,14 +151,27 @@ export const Database = {
   },
 
   /**
-   * @returns {number} The user-configured learning batch size or a default
-   *   value if the user has never configured the batch size.
+   * @returns {Promise<number>} The user-configured learning batch size or a
+   *   default value if the user has never configured the batch size.
    */
   async get_user_configured_batch_size(db) {
     return new Promise((resolve) => {
       const tx = this.get_transaction(db, ["settings"]);
       const req = tx.objectStore("settings").get("default_batch_size");
       req.onsuccess = () => resolve(req.result ? req.result.value : Constants.DEFAULT_BATCH_SIZE);
+    });
+  },
+
+  /**
+   * @returns {Promise<string>} The user-configured interval adjustment behavior
+   *   when the user gets a review incorrect, or a default value if the user has
+   *   never configured such.
+   */
+  async get_user_configured_incorrect_behavior(db) {
+    return new Promise((resolve) => {
+      const tx = this.get_transaction(db, ["settings"]);
+      const req = tx.objectStore("settings").get("incorrect_behavior");
+      req.onsuccess = () => resolve(req.result ? req.result.value : Constants.DEFAULT_INCORRECT_BEHAVIOR);
     });
   },
 };
