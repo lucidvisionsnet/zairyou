@@ -189,7 +189,8 @@ const Review = {
       accepted: false,
     };
 
-    input.style.borderColor = is_correct ? "#27ae60" : "#e74c3c";
+    input.classList.remove("correct", "incorrect");
+    input.classList.add(is_correct ? "correct" : "incorrect");
     input.disabled = true;
     this.current_item_is_graded = true;
 
@@ -206,7 +207,8 @@ const Review = {
     state.correct = !state.correct;
 
     const input = document.getElementById("answer-input");
-    input.style.borderColor = state.correct ? "#27ae60" : "#e74c3c";
+    input.classList.remove("correct", "incorrect");
+    input.classList.add(is_correct ? "correct" : "incorrect");
   },
 
   toggle_item_info() {
@@ -378,11 +380,11 @@ const Review = {
     this.show_item_info = false;
     const input = document.getElementById("answer-input");
     input.disabled = false;
-    input.style.borderColor = "";
+    input.classList.remove("correct", "incorrect");
     document.getElementById("btn-submit").textContent = "Submit (Enter)";
 
     const info = document.getElementById("item-info");
-    if (info) { info.style.display = "none"; }
+    info.style.display = "none";
   },
 
   get_correct_answer() {
