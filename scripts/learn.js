@@ -31,7 +31,7 @@ const Learn = {
 
     const batch_size = await Database.get_user_configured_batch_size(this.db) ||
                        Constants.DEFAULT_BATCH_SIZE;
-    this.recommended_batch = this.get_recommended_batch(curriculum, user_map, batch_size);
+    this.recommended_batch = Database.get_recommended_batch(curriculum, user_map, batch_size);
     this.render_recommended_batch(this.recommended_batch);
 
     this.render_unlearned_grid(unlearned, user_map);
@@ -43,29 +43,6 @@ const Learn = {
       const req = tx.objectStore("kanji").getAll();
       req.onsuccess = () => resolve(req.result);
     });
-  },
-
-  get_recommended_batch(curriculum, user_map, batch_size) {
-    if (!curriculum) { return; }
-    const batch = [];
-
-    for (const group_key of Object.keys(curriculum).filter(k => k.startsWith("group_"))) {
-      const group = curriculum[group_key];
-
-      for (const literal of group) {
-        const state = user_map.get(literal);
-        const is_unlearned = !state || state.interval_id === Constants.Interval.NEW;
-
-        if (is_unlearned) {
-          batch.push({ literal });
-          if (batch.length >= batch_size) {
-            return batch;
-          }
-        }
-      }
-    }
-
-    return batch;
   },
 
   render_recommended_batch(batch) {

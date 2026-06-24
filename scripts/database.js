@@ -174,4 +174,41 @@ export const Database = {
       req.onsuccess = () => resolve(req.result ? req.result.value : Constants.DEFAULT_INCORRECT_BEHAVIOR);
     });
   },
+
+
+  /**
+   * @param {string[]} curriculum - A list of kanji literals to filter for when
+   *   building the batch. Can provide the result of `this.get_curriculum()`.
+   * @param {Object} user_map - A map of {kanji_literal -> user_state}, where
+   *   user_state is an element of the array returned by
+   *   this.get_all_user_kanji_states.
+   * @param {number} batch_size - The maximum length of the batch we will build.
+   *   The batch will be smaller than this if there are not enough unlearned
+   *   items to fill the batch.
+   *
+   * @return {string[]} A list of kanji literals in curriculum order that the
+   *   user has not yet learned.
+   */
+  get_recommended_batch(curriculum, user_map, batch_size) {
+    if (!curriculum) { return; }
+    const batch = [];
+
+    for (const group_key of Object.keys(curriculum).filter(k => k.startsWith("group_"))) {
+      const group = curriculum[group_key];
+
+      for (const literal of group) {
+        const state = user_map.get(literal);
+        const is_unlearned = !state || state.interval_id === Constants.Interval.NEW;
+
+        if (is_unlearned) {
+          batch.push({ literal });
+          if (batch.length >= batch_size) {
+            return batch;
+          }
+        }
+      }
+    }
+
+    return batch;
+  },
 };
