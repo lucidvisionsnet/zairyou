@@ -165,10 +165,7 @@ const Review = {
           this.current_item_is_graded) {
         this.toggle_override();
       } else if (e.key.toLowerCase() === "s" &&
-                 this.current_item_is_graded) {
-        if (this.mode === Constants.ReviewMode.LEARN && this.learn_phase === LearnPhase.STUDY) {
-          return;
-        }
+                 (this.current_item_is_graded || this.mode === Constants.ReviewMode.LEARN)) {
         e.preventDefault();
         this.toggle_suspend();
       } else if (e.key.toLowerCase() === "i" && this.current_item_is_graded) {
@@ -179,7 +176,16 @@ const Review = {
 
   handle_submit_or_continue() {
     if (this.mode === Constants.ReviewMode.LEARN && this.learn_phase === LearnPhase.STUDY) {
-      this.learn_index++;
+      const item_suspended = this.item_states[this.current_item.literal]?.suspended === true;
+      if (item_suspended) {
+        // We need to adjust the queue. Save the state of the suspended item,
+        // remove it from the queue.
+        // @todo(orphen): Try and add a new item to the queue.
+        this.save_suspended_result(this.current_item);
+        this.queue.splice(this.learn_index, 1);
+      } else {
+        this.learn_index++;
+      }
       if (this.learn_index >= this.queue.length) {
         this.learn_phase = LearnPhase.REVIEW;
         this.reset_for_next_item();
@@ -359,6 +365,15 @@ const Review = {
 
   async save_suspended_result(item) {
     const user_state = await this.get_user_state_for_item(item.literal);
+    if (!user_state) {
+      user_state = {
+        literal: iteml.literal,
+        interval_id: Constants.Interval.NEW,
+        previous_interval_id: null,
+        last_reviewed: null,
+        available_at: null,
+      };
+    }
 
     const tx = Database.get_transaction(this.db, ["user_kanji"], "readwrite");
     tx.objectStore("user_kanji").put({
@@ -408,6 +423,9 @@ const Review = {
     await Database.update_user_state_last_update_time(this.db);
   },
 
+  // @todo(orphen): Move this into database.js and provide a factory function
+  // to create a default instance of a user state object so that we are not
+  // creating bespoke objects elsewhere.
   get_user_state_for_item(literal) {
     return new Promise((resolve) => {
       const tx = Database.get_transaction(this.db, ["user_kanji"]);
@@ -459,6 +477,7 @@ const Review = {
   },
 
   reset_for_next_item() {
+    this.item_states = [];
     this.current_item_is_graded = false;
     this.show_item_info = false;
     const input = document.getElementById("answer-input");
@@ -549,6 +568,11 @@ const Review = {
           available_at: null
         };
     });
+
+    // If the user suspends an item in Learn mode and then refreshes the page
+    // with items to learn embedded in the URL, we will present those items
+    // even though they are suspended. We need to remove such from the queue.
+    this.queue = this.queue.filter(i => i.interval_id !== Constants.Interval.SUSPENDED);
   },
 
   get_next_item() {
@@ -574,7 +598,9 @@ const Review = {
       document.getElementById("progress").textContent = `Learn: ${this.learn_index + 1} / ${this.queue.length}`;
       document.getElementById("btn-submit").textContent = "next";
 
-      document.getElementById("btn-suspend").style.display = "none";
+      const suspend_button = document.getElementById("btn-suspend");
+      suspend_button.innerHTML = "suspend";
+      suspend_button.classList.remove("suspended");
       document.getElementById("btn-override").style.display = "none";
       document.getElementById("btn-show-info").style.display = "none";
 
