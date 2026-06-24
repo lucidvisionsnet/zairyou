@@ -143,7 +143,7 @@
       </div>
       <div class="form-group">
         <label>Personal Access Token (API Key)</label>
-        <input type="password" id="remote-token" placeholder="ghp_xxxxxxxxxxxxxxxx">
+        <input type="password" id="remote-token" placeholder="">
         <small>Token is only stored in memory while this page is open.</small>
       </div>
 
@@ -151,6 +151,9 @@
         <button id="btn-push">Push to GitHub</button>
         <button id="btn-pull">Pull from GitHub</button>
       </div>
+      <label>
+        <input type="checkbox" id="force-import-remote" /> Allow importing state older than local state
+      </label>
       <div id="remote-sync-status" class="status-message">
         <!-- Populated by scripts. -->
       </div>
@@ -159,8 +162,12 @@
     <section class="settings-section">
       <h2>Local Synchronization</h2>
       <div class="actions">
-        <button id="btn-export">Download</button>
+        <button id="btn-import">Import</button>
+        <button id="btn-export">Export</button>
       </div>
+      <label>
+        <input type="checkbox" id="force-import-local" /> Allow importing state older than local state
+      </label>
       <div id="local-sync-status" class="status-message">
         <!-- Populated by scripts. -->
       </div>
