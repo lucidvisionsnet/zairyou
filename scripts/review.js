@@ -61,6 +61,12 @@ const Review = {
    */
   learn_index: 0,
   /**
+   * A list of additional items to add to the queue in the event we are in Learn
+   * mode and the user suspends an item. We populate the cache on demand and
+   * draw from it to replace suspended items.
+   */
+  learn_batch_cache: [],
+  /**
    * This tracks the correctness of user's answers for the components of an item
    * and whether the user has accepted the grading. It also tracks whether the
    * user has suspended the item.
@@ -165,7 +171,9 @@ const Review = {
           this.current_item_is_graded) {
         this.toggle_override();
       } else if (e.key.toLowerCase() === "s" &&
-                 (this.current_item_is_graded || this.mode === Constants.ReviewMode.LEARN)) {
+                 ((this.mode === Constants.ReviewMode.LEARN && this.learn_phase == LearnPhase.STUDY) ||
+                   this.current_item_is_graded
+                 )) {
         e.preventDefault();
         this.toggle_suspend();
       } else if (e.key.toLowerCase() === "i" && this.current_item_is_graded) {
@@ -174,15 +182,27 @@ const Review = {
     });
   },
 
-  handle_submit_or_continue() {
+  async handle_submit_or_continue() {
     if (this.mode === Constants.ReviewMode.LEARN && this.learn_phase === LearnPhase.STUDY) {
       const item_suspended = this.item_states[this.current_item.literal]?.suspended === true;
       if (item_suspended) {
         // We need to adjust the queue. Save the state of the suspended item,
         // remove it from the queue.
-        // @todo(orphen): Try and add a new item to the queue.
         this.save_suspended_result(this.current_item);
         this.queue.splice(this.learn_index, 1);
+        // We mutated item states to track suspended state. Have to clean up our
+        // tracking artifacts.
+        delete this.item_states[this.current_item.literal];
+
+        // Try and add an item to the queue to replace the suspended one.
+        if (!this.learn_batch_cache.length) {
+          const curriculum = await Database.get_curriculum(this.db);
+          const user_kanji_list = await Database.get_all_user_kanji_states(this.db);
+          const user_map = new Map(user_kanji_list.map(u => [u.literal, u]));
+          const batch_size = 5;
+          this.learn_batch_cache = Database.get_recommended_batch(curriculum, user_map, batch_size, this.queue);
+        }
+        this.queue.push(this.learn_batch_cache.shift());
       } else {
         this.learn_index++;
       }
@@ -191,7 +211,7 @@ const Review = {
         this.reset_for_next_item();
       }
       this.show_current_item();
-    } else if (!this.current_item_is_graded && this.item_states[this.current_item]?.suspended !== true) {
+    } else if (!this.current_item_is_graded && this.item_states[this.current_item.literal]?.suspended !== true) {
       this.submit_answer();
     } else {
       this.advance();
@@ -477,12 +497,11 @@ const Review = {
   },
 
   reset_for_next_item() {
-    this.item_states = [];
     this.current_item_is_graded = false;
     this.show_item_info = false;
     const input = document.getElementById("answer-input");
     input.disabled = false;
-    input.classList.remove("correct", "incorrect");
+    input.classList.remove("correct", "incorrect", "suspended");
     document.getElementById("btn-submit").textContent = "submit";
 
     const suspend_button = document.getElementById("btn-suspend");

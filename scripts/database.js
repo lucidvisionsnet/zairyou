@@ -185,11 +185,13 @@ export const Database = {
    * @param {number} batch_size - The maximum length of the batch we will build.
    *   The batch will be smaller than this if there are not enough unlearned
    *   items to fill the batch.
+   * @param {string[]} exclude - A list of literals to exclude from the
+   *   curriculum when building the batch.
    *
    * @return {string[]} A list of kanji literals in curriculum order that the
    *   user has not yet learned.
    */
-  get_recommended_batch(curriculum, user_map, batch_size) {
+  get_recommended_batch(curriculum, user_map, batch_size, exclude = []) {
     if (!curriculum) { return; }
     const batch = [];
 
@@ -197,6 +199,8 @@ export const Database = {
       const group = curriculum[group_key];
 
       for (const literal of group) {
+        if (exclude.some(o => o.literal === literal)) { continue; }
+
         const state = user_map.get(literal);
         const is_unlearned = !state || state.interval_id === Constants.Interval.NEW;
 
