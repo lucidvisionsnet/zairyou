@@ -47,7 +47,7 @@ export const App = {
           <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_16]}</th>
           <th>${Constants.IntervalDisplay[Constants.Interval.MONTHS_1]}</th>
           <th>${Constants.IntervalDisplay[Constants.Interval.MONTHS_2]}</th>
-          <th>Done</th>
+          <th>Completion</th>
         </tr>
     `;
     header.appendChild(header_row);
@@ -96,8 +96,6 @@ export const App = {
       });
 
       const row = document.createElement("tr");
-      const num_complete_suspended = interval_bucket[Constants.Interval.COMPLETE] +
-                                     interval_bucket[Constants.Interval.SUSPENDED];
       row.innerHTML = `
         <td><strong>${group_key.replace("group_", "").replace("_", ".")}</strong></td>
         <td>${interval_bucket[Constants.Interval.NEW]}</td>
@@ -110,7 +108,7 @@ export const App = {
         <td>${interval_bucket[Constants.Interval.DAYS_16]}</td>
         <td>${interval_bucket[Constants.Interval.MONTHS_1]}</td>
         <td>${interval_bucket[Constants.Interval.MONTHS_2]}</td>
-        <td>${num_complete_suspended} (${Math.trunc(percent_complete)}%)</td>
+        <td>${Math.trunc(percent_complete)}%</td>
       `;
       tbody.appendChild(row);
     });
