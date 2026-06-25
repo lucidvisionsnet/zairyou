@@ -35,6 +35,9 @@ const KanjiAndRadicalDetailView = {
       return;
     }
 
+    const svg_data = await Database.get_stroke_diagram_for(db, literal);
+    const svg = svg_data ? `<div class="stroke-diagram">${svg_data}</div>` : "<p>None.</p>";
+
     container.innerHTML = `
       <h1 style="font-size: 6rem; margin: 0;">${kanji.literal}</h1>
       <p><strong>Grade:</strong> ${kanji.grade} | <strong>Frequency:</strong> ${kanji.frequency ?? "N/A"}</p>
@@ -53,6 +56,9 @@ const KanjiAndRadicalDetailView = {
 
       <h2>Kunyomi</h2>
       <p>${kanji.kunyomi.join(", ")}</p>
+
+      <h2>Stroke Diagram</h2>
+      ${svg}
 
       <button onclick="history.back()">← Back</button>
     `;

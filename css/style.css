@@ -108,6 +108,16 @@ body {
   border-bottom: none;
 }
 
+.stroke-diagram {
+}
+
+.stroke-diagram svg {
+  width: 200px;
+  height: 200px;
+  max-width: 100%;
+  max-height: 100%;
+}
+
 /* Responsive adjustment */
 @media (max-width: 1100px) {
   .content {

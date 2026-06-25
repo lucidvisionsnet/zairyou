@@ -27,6 +27,11 @@ export const Database = {
         if (!db.objectStoreNames.contains("kanji")) {
           db.createObjectStore("kanji", { keyPath: "literal" });
         }
+
+        // Stroke diagrams.
+        if (!db.objectStoreNames.contains("stroke_diagrams")) {
+          db.createObjectStore("stroke_diagrams", { keyPath: "literal" });
+        }
   
         // Radicals.
         if (!db.objectStoreNames.contains("radicals")) {
@@ -214,5 +219,34 @@ export const Database = {
     }
 
     return batch;
+  },
+
+  /**
+   * @param {Object} db - A handle on the database, obtainable by calling
+   *   `this.init()`.
+   * @param {string} literal - The kanji literal to get the stroke diagram for.
+   * @return {Promise<string|null>} The SVG stroke diagram as a string; null on
+   *   error.
+   */
+  async get_stroke_diagram_for(db, literal) {
+    try {
+      const tx = Database.get_transaction(db, ["stroke_diagrams"]);
+      const req = tx.objectStore("stroke_diagrams").get(literal);
+
+      return new Promise((resolve) => {
+        req.onsuccess = () => {
+          const result = req.result;
+          if (result && result.svg) {
+            resolve(result.svg);
+          } else {
+            resolve(null);
+          }
+        };
+        req.onerror = () => resolve(null);
+      });
+    } catch (err) {
+      console.error(`review: failed to load stroke diagram for ${literal}: ${err}`);
+      return null;
+    }
   },
 };

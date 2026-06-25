@@ -304,7 +304,7 @@ const Review = {
     this.render_item_info();
   },
 
-  render_item_info() {
+  async render_item_info() {
     let info_container = document.getElementById("item-info");
 
     if (!this.show_item_info) {
@@ -340,6 +340,16 @@ const Review = {
     }
 
     html += `<p><strong>Radical:</strong> ${radical_string}</p>`;
+
+    const svg = await Database.get_stroke_diagram_for(this.db, this.current_item.literal);
+    if (svg) {
+      html += `
+        <p><strong>Stroke Diagram:</strong></p>
+        <div class="stroke-diagram">
+          ${svg}
+        </div>
+      `;
+    }
 
     info_container.innerHTML = html;
     info_container.style.display = "block";

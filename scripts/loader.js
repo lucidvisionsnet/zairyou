@@ -6,6 +6,7 @@ export const Loader = {
   STATIC_DATA: {
     curriculum: "/dbs/curriculum.json",
     kanji:      "/dbs/jouyou_kanji.json",
+    svgs:       "/dbs/jouyou_kanji_svgs.json",
     radicals:   "/dbs/kangxi_radicals.json"
   },
   
@@ -21,13 +22,15 @@ export const Loader = {
     console.log("loader: static data not in local database; loading static data");
 
     try {
-      const[curriculum_data, kanji_data, radicals_data] = await Promise.all([
+      const[curriculum_data, kanji_data, svg_data, radicals_data] = await Promise.all([
         this.fetch_json(this.STATIC_DATA.curriculum),
         this.fetch_json(this.STATIC_DATA.kanji),
+        this.fetch_json(this.STATIC_DATA.svgs),
         this.fetch_json(this.STATIC_DATA.radicals)
       ]);
 
-      const tx = Database.get_transaction(db, ["curriculum", "kanji", "radicals"], "readwrite");
+      const tx = Database.get_transaction(db,
+        ["curriculum", "kanji", "stroke_diagrams", "radicals"], "readwrite");
 
       // Save curriculum.
       const curriculum_store = tx.objectStore("curriculum");
@@ -40,6 +43,15 @@ export const Loader = {
       const kanji_store = tx.objectStore("kanji");
       for (const kanji of kanji_data) {
         kanji_store.put(kanji);
+      }
+
+      // Save stroke diagrams.
+      const stroke_diagrams_store = tx.objectStore("stroke_diagrams");
+      for (const [literal, svg] of Object.entries(svg_data)) {
+        stroke_diagrams_store.put({
+          literal: literal,
+          svg: svg
+        });
       }
 
       // Save radicals.
