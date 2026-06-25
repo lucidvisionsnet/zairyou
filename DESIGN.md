@@ -464,3 +464,14 @@ their answer for both meaning and reading during review (see _Review UI_).
 `available_at` is an ISO 8601-formatted string representing the time at and
 after which the item is next available for review. It can be `null` if the item
 is not participating in review scheduling.
+
+# Unimplemented Ideas
+
+1. Sprint: Answer as many items correctly as possible in a fixed time limit.
+1. Marathon: Review all kanji. Perhaps the entire set. Perhaps all kanji that
+   you have started learning. Have various modes: stop on first incorrect answer
+   or keep going and get a correctness score at the end. Maybe no overriding
+   allowed. Maybe a configurable number of how many times you can get an item
+   wrong before being forced to stop.
+1. Dailies: A review of a random subset of all kanji that you have started
+   learning.
