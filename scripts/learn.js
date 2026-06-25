@@ -29,6 +29,19 @@ const Learn = {
       }
     });
 
+    // Sort by grade then by frequency.
+    unlearned.sort((a, b) => {
+      if (a.grade !== b.grade) {
+        return a.grade - b.grade;
+      }
+
+      if (a.frequency != null && b.frequency != null) {
+        return a.frequency - b.frequency;
+      }
+
+      return 0;
+    });
+
     const batch_size = await Database.get_user_configured_batch_size(this.db) ||
                        Constants.DEFAULT_BATCH_SIZE;
     this.recommended_batch = Database.get_recommended_batch(curriculum, user_map, batch_size);
