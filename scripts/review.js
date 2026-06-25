@@ -385,8 +385,10 @@ const Review = {
   },
 
   async save_suspended_result(item) {
-    const user_state = await this.get_user_state_for_item(item.literal);
+    let user_state = await this.get_user_state_for_item(item.literal);
     if (!user_state) {
+      // @todo(orphen): Create this object with a factory function to avoid
+      // bespoke construction.
       user_state = {
         literal: item.literal,
         interval_id: Constants.Interval.NEW,
