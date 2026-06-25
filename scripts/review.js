@@ -319,24 +319,25 @@ const Review = {
     }
     radical_string += ` (${radical.meanings.join(", ")})`;
 
-    let html = `<strong>Radical:</strong> ${radical_string}<br />`;
+    let html = "";
     let readings = `
-      <strong>Onyomi:</strong> ${(full_kanji_data.onyomi || []).join(", ")}<br />
-      <strong>Kunyomi:</strong> ${(full_kanji_data.kunyomi || []).join(", ")}
+      <p><strong>Onyomi:</strong> ${(full_kanji_data.onyomi || []).join(", ")}</p>
+      <p><strong>Kunyomi:</strong> ${(full_kanji_data.kunyomi || []).join(", ")}</p>
     `;
     let meanings = `
-        <strong>Meanings:</strong> ${full_kanji_data.meanings.join(", ")}
+      <p><strong>Meanings:</strong> ${full_kanji_data.meanings.join(", ")}</p>
     `;
 
     if (this.mode === Constants.ReviewMode.LEARN && this.learn_phase === LearnPhase.STUDY) {
-      html += readings;
-      html += "<br />";
       html += meanings;
+      html += readings;
     } else if (this.current_component === "reading") {
       html += readings;
     } else {
       html += meanings;
     }
+
+    html += `<p><strong>Radical:</strong> ${radical_string}</p>`;
 
     info_container.innerHTML = html;
     info_container.style.display = "block";
