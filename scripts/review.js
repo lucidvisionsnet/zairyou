@@ -388,7 +388,7 @@ const Review = {
     const user_state = await this.get_user_state_for_item(item.literal);
     if (!user_state) {
       user_state = {
-        literal: iteml.literal,
+        literal: item.literal,
         interval_id: Constants.Interval.NEW,
         previous_interval_id: null,
         last_reviewed: null,
