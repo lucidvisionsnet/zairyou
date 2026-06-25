@@ -309,12 +309,13 @@ const Settings = {
   async delete_all_local_data() {
     try {
       const tx = Database.get_transaction(this.db,
-        ["kanji", "radicals", "curriculum", "user_kanji", "settings", "metadata"], "readwrite");
+        ["kanji", "radicals", "curriculum", "user_kanji", "stroke_diagrams", "settings", "metadata"], "readwrite");
 
       tx.objectStore("kanji").clear();
       tx.objectStore("radicals").clear();
       tx.objectStore("curriculum").clear();
       tx.objectStore("user_kanji").clear();
+      tx.objectStore("stroke_diagrams").clear();
       tx.objectStore("settings").clear();
       tx.objectStore("metadata").clear();
 
