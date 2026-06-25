@@ -4,7 +4,7 @@ import { Constants } from "./constants.js";
 
 export const Database = {
   DB_NAME: "zairyou",
-  DB_VERSION: 1,
+  DB_VERSION: 2,
   CURRICULUM_ID: "default",
   
   /**
