@@ -293,7 +293,7 @@ choices are to either move the item's interval down one level (with the lowest
 being 6 hours, so the item stays in review scheduling) or to reset the interval
 to 6 hours.
 
-Finally, the settings page provides a Save control which saves all of the
+The settings page provides a Save control which saves all of the
 content entered on the settings page to user storage except the API key. The
 API key is never persisted anywhere. It is only stored in memory while the settings
 page is loaded. While the API key is loaded in memory, it is viewable in the
@@ -303,6 +303,10 @@ we will advise the end user on how to scope their API key and store it safely.
 This is the cornerstone of the implementation's security model, not having to
 worry about safely managing user secrets. This comes at a slight inconvenience
 to the user but allows the implementation to avoid using a backend or proxy.
+
+Finally, the Settings page features a control that allows the user to delete all
+local user state and app data, including kanji, radicals, etc, from the backing
+database.
 
 The app will ship with JSON files containing the jouyou kanji and kangxi
 radicals used in the app. We assume clients' devices will cache these files.

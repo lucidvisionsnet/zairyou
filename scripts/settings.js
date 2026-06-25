@@ -48,6 +48,7 @@ const Settings = {
     document.getElementById("btn-pull").addEventListener("click", () => this.pull_from_remote());
     document.getElementById("btn-import").addEventListener("click", () => this.import_from_local_file());
     document.getElementById("btn-export").addEventListener("click", () => this.export_user_state());
+    document.getElementById("btn-delete").addEventListener("click", () => this.delete_all_local_data());
   },
 
   async save_settings() {
@@ -302,6 +303,22 @@ const Settings = {
     } catch (err) {
       console.error(`settings: failed to export user state: ${err}`);
       this.show_status("Failed to export user state.", "local-sync-status", "error");
+    }
+  },
+
+  async delete_all_local_data() {
+    try {
+      const tx = Database.get_transaction(this.db, ["user_kanji", "settings", "metadata"], "readwrite");
+
+      tx.objectStore("user_kanji").clear();
+      tx.objectStore("settings").clear();
+      tx.objectStore("metadata").clear();
+
+      await new Promise(resolve => tx.oncomplete = resolve);
+      this.show_status("All local data has been cleared.", "destructive-status", "success");
+    } catch (err) {
+      console.error(err);
+      this.show_status("Reset failed.", "destructive-status", "error");
     }
   },
 
