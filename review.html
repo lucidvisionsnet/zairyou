@@ -87,6 +87,7 @@
     .review-controls button {
       padding: 0.8rem 0.8rem;
       font-size: 1rem;
+      border-radius: 6px;
       flex: 1 1 160px;
       max-width: 220px;
       min-width: 120px;
@@ -95,6 +96,10 @@
     .review-controls button.disabled {
       opacity: 0.6;
       cursor: not-allowed;
+    }
+
+    .review-controls button.suspended {
+      background-color: #8ccdff;
     }
 
     #review-header {

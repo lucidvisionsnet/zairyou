@@ -273,9 +273,11 @@ const Review = {
     const answer_input = document.getElementById("answer-input");
     if (this.item_states[item_key].suspended) {
       suspend_button.innerHTML = "unsuspend";
+      suspend_button.classList.add("suspended");
       answer_input.classList.add("suspended");
     } else {
       suspend_button.innerHTML = "suspend";
+      suspend_button.classList.remove("suspended");
       answer_input.classList.remove("suspended");
     }
   },
@@ -510,6 +512,7 @@ const Review = {
     const suspend_button = document.getElementById("btn-suspend");
     suspend_button.style.display = "";
     suspend_button.innerHTML = "suspend";
+    suspend_button.classList.remove("suspended");
     document.getElementById("btn-override").style.display = "";
     document.getElementById("btn-show-info").style.display = "";
 
