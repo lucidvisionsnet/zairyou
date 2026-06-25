@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import sys
 from dataclasses import dataclass, asdict, fields, field
 from pathlib import Path
@@ -13,6 +14,7 @@ NUM_KANGXI_RADICALS = 214
 VALID_GRADES = (1, 2, 3, 4, 5, 6, 8)
 SUPPORTED_KANJIDIC2_FILE_VERSION = 4
 JOUYOU_KANJI_JSON_FILENAME = "jouyou_kanji.json"
+JOUYOU_KANJI_SVGS_JSON_FILENAME = "jouyou_kanji_svgs.json"
 KANGXI_RADICALS_JSON_FILENAME = "kangxi_radicals.json"
 
 @dataclass(frozen=True, order=True)
@@ -380,6 +382,21 @@ def extract_jouyou_kanji(root: ET.Element) -> list[Kanji]:
 
     return jouyou
 
+def get_svg(literal: str, svgdir_path: str) -> str:
+    """
+    Returns:
+    A string containing the raw SVG XML with comments stripped to save on
+    file size.
+    """
+    code = f"{ord(literal):05x}"
+    svg_filename = Path(svgdir_path) / f"{code}.svg"
+
+    with open(svg_filename, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    content = re.sub(r'\s*<!--.*?-->\s*', '', content, flags=re.DOTALL)
+    return content.strip()
+
 def dataclass_fields_and_types_to_str(dataclass_type: type) -> str:
     string = ""
     for field in fields(dataclass_type):
@@ -395,19 +412,28 @@ def dataclass_fields_and_types_to_str(dataclass_type: type) -> str:
     return string
 
 __doc__ = f"""
-Extracts jouyou kanji from the kanjidic2 database and emits jouyou kanji and
-radical databases as JSON files. Files are emitted in the current working
+Emits the following JSON files:
+
+- '{JOUYOU_KANJI_JSON_FILENAME}': the jouyou kanji database
+- '{JOUYOU_KANJI_SVGS_JSON_FILENAME}': SVG stroke diagrams for the jouyou kanji
+- '{KANGXI_RADICALS_JSON_FILENAME}': the Kangxi radical database
+
+Files are emitted in the current working directory or a user-designated output
 directory.
 
-The {NUM_JOUYOU_KANJI} jouyou kanji are written to `{JOUYOU_KANJI_JSON_FILENAME}`.
-The format of the file is `array[Kanji]`, where the structure of `Kanji` is:
+There are {NUM_JOUYOU_KANJI} jouyou kanji. The format of the jouyou kanji
+database is `array[Kanji]`, where the structure of `Kanji` is:
 
 ```
 {dataclass_fields_and_types_to_str(Kanji)}
 ```
 
-{NUM_KANGXI_RADICALS} Kangxi radicals are written to `{KANGXI_RADICALS_JSON_FILENAME}`.
-The format of the file is `array[Radical]`, where the structure of `Radical` is:
+The SVG stroke diagram file is formatted as an object containing
+`kanji_literal: svg_data` properties, where `svg_data` is a string containing
+the SVG encoded as base64.
+
+There are {NUM_KANGXI_RADICALS} Kangxi radicals. The format of the radical
+database is `array[Radical]`, where the structure of `Radical` is:
 
 ```
 {dataclass_fields_and_types_to_str(Radical)}
@@ -417,6 +443,7 @@ The format of the file is `array[Radical]`, where the structure of `Radical` is:
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("kanjidic2", help="path to the kanjidic2 XML file")
+    p.add_argument("kanjivg", help="path to KanjiVG SVG files")
     p.add_argument("--output-to", help="directory to write output files to")
     args = p.parse_args()
 
@@ -437,20 +464,28 @@ def main():
         sys.exit(1)
     print(f"parsing kanjidic2: {version}", file=sys.stderr)
 
+    output_base_path = Path(args.output_to) if args.output_to else Path("./")
+
     # Parse and dump kanji.
     jouyou = extract_jouyou_kanji(root)
     assert len(jouyou) == NUM_JOUYOU_KANJI, f"expected {NUM_JOUYOU_KANJI} results but only parsed {len(data)}"
     jouyou_dicts = [asdict(kanji) for kanji in jouyou]
-    output_path = Path(args.output_to) / JOUYOU_KANJI_JSON_FILENAME if args.output_to \
-                  else JOUYOU_KANJI_JSON_FILENAME
+    output_path = output_base_path / JOUYOU_KANJI_JSON_FILENAME
     with open(output_path, "w") as f:
         json.dump(jouyou_dicts, f, ensure_ascii=False, indent=2)
+
+    # Parse and dump SVGS.
+    svgs = {}
+    for kanji in jouyou:
+        svgs[kanji.literal] = get_svg(kanji.literal, args.kanjivg)
+    output_path = output_base_path / JOUYOU_KANJI_SVGS_JSON_FILENAME
+    with open(output_path, "w") as f:
+        json.dump(svgs, f, ensure_ascii=False, indent=2)
 
     # Dump radicals.
     assert len(KANGXI_RADICALS) == NUM_KANGXI_RADICALS
     radicals = [asdict(radical) for radical in KANGXI_RADICALS]
-    output_path = Path(args.output_to) / KANGXI_RADICALS_JSON_FILENAME if args.output_to \
-                  else KANGXI_RADICALS_JSON_FILENAME
+    output_path = output_base_path / KANGXI_RADICALS_JSON_FILENAME
     with open(output_path, "w") as f:
         json.dump(radicals, f, ensure_ascii=False, indent=2)
 
