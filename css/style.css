@@ -219,7 +219,6 @@ body {
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
-  user-select: none;
 }
 
 .kanji-item:hover {
@@ -291,7 +290,6 @@ body {
   font-weight: bold;
   line-height: 1;
   margin-bottom: 2rem;
-  user-select: none;
 }
 
 #prompt {
