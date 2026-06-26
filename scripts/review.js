@@ -667,7 +667,7 @@ const Review = {
 
       document.getElementById("kanji-display").textContent = this.current_item.literal;
       document.getElementById("progress").textContent =
-        `${this.mode === Constants.ReviewMode.REVIEW ? "Reviewed" : "Learned"}: ${this.get_completed_count()} / ${this.queue.length}`;
+        `${this.mode === Constants.ReviewMode.NORMAL ? "Reviewed" : "Learned"}: ${this.get_completed_count()} / ${this.queue.length}`;
 
       // Show a component that the user has not already completed.
       const reading_done = this.item_states[this.current_item.literal]?.reading?.accepted === true;
