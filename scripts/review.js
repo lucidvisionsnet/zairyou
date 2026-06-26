@@ -425,7 +425,18 @@ const Review = {
 
   async save_review_result(item, result) {
     const now = new Date().toISOString();
-    const user_state = await this.get_user_state_for_item(item.literal);
+    let user_state = await this.get_user_state_for_item(item.literal);
+    if (!user_state) {
+      // @todo(orphen): Create this object with a factory function to avoid
+      // bespoke construction.
+      user_state = {
+        literal: item.literal,
+        interval_id: Constants.Interval.NEW,
+        previous_interval_id: null,
+        last_reviewed: null,
+        available_at: null,
+      };
+    }
 
     const was_correct = result.reading.correct && result.meaning.correct;
     const incorrect_behavior = await Database.get_user_configured_incorrect_behavior(this.db);
