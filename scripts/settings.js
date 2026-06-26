@@ -49,6 +49,7 @@ const Settings = {
     document.getElementById("btn-import").addEventListener("click", () => this.import_from_local_file());
     document.getElementById("btn-export").addEventListener("click", () => this.export_user_state());
     document.getElementById("btn-delete").addEventListener("click", () => this.delete_all_local_data());
+    document.getElementById("status-close").addEventListener("click", () => this.hide_status());
   },
 
   async save_settings() {
@@ -62,7 +63,7 @@ const Settings = {
     await this.save_setting("repo_username", username);
     await this.save_setting("repo_name", repo);
 
-    this.show_status("Settings updated.", "save-status", "success");
+    this.show_status("Settings updated.", "success");
   },
 
   async save_setting(key, value) {
@@ -79,11 +80,11 @@ const Settings = {
     const repo = document.getElementById("remote-repo").value.trim();
 
     if (!token || !username || !repo) {
-      this.show_status("Token, username, and repo name are required to push remote state.", "remote-sync-status", "error");
+      this.show_status("Token, username, and repo name are required to push remote state.", "error");
       return;
     }
 
-    this.show_status("Pushing to remote...", "remote-sync-status", "info");
+    this.show_status("Pushing to remote...", "info");
 
     try {
       const user_state = await this.build_user_state();
@@ -109,14 +110,14 @@ const Settings = {
       });
 
       if (response.ok) {
-        this.show_status("Pushed state to remote.", "remote-sync-status", "success");
+        this.show_status("Pushed state to remote.", "success");
       } else {
         const error = await response.json();
         throw new Error(error.message || "Push to remote failed.");
       }
     } catch (err) {
       console.error(err);
-      this.show_status(`Pushing to remote failed: ${err.message}`, "remote-sync-status", "error");
+      this.show_status(`Pushing to remote failed: ${err.message}`, "error");
     }
   },
 
@@ -181,11 +182,11 @@ const Settings = {
     const repo = document.getElementById("remote-repo").value.trim();
 
     if (!token || !username || !repo) {
-      this.show_status("Token, username, and repo name are required to pull remote state.", "remote-sync-status", "error");
+      this.show_status("Token, username, and repo name are required to pull remote state.", "error");
       return;
     }
 
-    this.show_status("Pulling from remote...", "remote-sync-status", "info");
+    this.show_status("Pulling from remote...", "info");
 
     try {
       const URL = `https://api.github.com/repos/${username}/${repo}/contents/user_state.json`;
@@ -206,11 +207,11 @@ const Settings = {
       const force_import = document.getElementById("force-import-remote").checked;
       const ok = await this.import_user_state(content, force_import, "remote-sync-status");
       if (ok) {
-        this.show_status("Imported state from remote.", "remote-sync-status", "success");
+        this.show_status("Imported state from remote.", "success");
       }
     } catch (err) {
       console.error(err);
-      this.show_status(`Loading from remote failed: ${err.message}`, "remote-sync-status", "error");
+      this.show_status(`Loading from remote failed: ${err.message}`, "error");
     }
   },
 
@@ -228,11 +229,11 @@ const Settings = {
           const force_import = document.getElementById("force-import-local").checked;
           const ok = await this.import_user_state(user_state, force_import, "local-sync-status");
           if (ok) {
-            this.show_status("Imported state from local file.", "local-sync-status", "success");
+            this.show_status("Imported state from local file.", "success");
           }
         } catch (err) {
           console.error(`settings: failed to import state from file: ${err}`);
-          this.show_status("Invalid JSON file.", "local-sync-status", "error");
+          this.show_status("Invalid JSON file.", "error");
         }
       };
       reader.readAsText(file);
@@ -247,7 +248,7 @@ const Settings = {
 
     if (!force_import && local_last_updated && imported_last_updated) {
       if (new Date(imported_last_updated) <= new Date(local_last_updated)) {
-        this.show_status("Imported state is not newer than local state. Import halted.", status_id, "error");
+        this.show_status("Imported state is not newer than local state. Import halted.", "error");
         return false;
       }
     }
@@ -277,7 +278,7 @@ const Settings = {
     });
 
     await new Promise(resolve => tx.oncomplete = resolve);
-    this.show_status("State loaded successfully.", status_id, "success");
+    this.show_status("State loaded successfully.", "success");
 
     return true;
   },
@@ -299,10 +300,10 @@ const Settings = {
 
       URL.revokeObjectURL(url);
 
-      this.show_status("user_state.json downloaded successfully.", "local-sync-status", "success");
+      this.show_status("user_state.json downloaded successfully.", "success");
     } catch (err) {
       console.error(`settings: failed to export user state: ${err}`);
-      this.show_status("Failed to export user state.", "local-sync-status", "error");
+      this.show_status("Failed to export user state.", "error");
     }
   },
 
@@ -320,19 +321,24 @@ const Settings = {
       tx.objectStore("metadata").clear();
 
       await new Promise(resolve => tx.oncomplete = resolve);
-      this.show_status("All local data has been cleared.", "destructive-status", "success");
+      this.show_status("All local data has been cleared.", "success");
     } catch (err) {
       console.error(err);
-      this.show_status("Reset failed.", "destructive-status", "error");
+      this.show_status("Reset failed.", "error");
     }
   },
 
-  show_status(message, element_id, type = "info") {
-    const status_element = document.getElementById(element_id);
-    if (!status_element) { return; }
+  show_status(message, type = "info") {
+    const status_element = document.getElementById("global-status");
+    const message_element = document.getElementById("status-message");
 
-    status_element.textContent = message;
-    status_element.className = `status-message status-${type}`;
+    message_element.textContent = message;
+    status_element.className = `status-bar ${type} show`;
+  },
+
+  hide_status() {
+    const status_element = document.getElementById("global-status");
+    status_element.classList.remove("show");
   },
 };
 

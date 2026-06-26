@@ -6,6 +6,9 @@
   --text: #333;
   --light: #f8f9fa;
   --border: #ddd;
+  --success: #d4edda;
+  --error: #f8d7da;
+  --status-info: #3498db;
 }
 
 /***************************** Base styling. **********************************/
@@ -125,6 +128,52 @@ body {
 }
 
 /***************************** Components. ************************************/
+
+.status-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 0.9rem 1.2rem;
+  margin: 0 auto 1.5rem;
+  border-radius: 6px;
+  font-weight: 500;
+  display: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+}
+
+.status-bar.show {
+  display: flex;
+}
+
+.status-bar.success {
+  background-color: var(--success);
+}
+
+.status-bar.error {
+  background-color: var(--error);
+}
+
+.status-bar.info {
+  color: var(--status-info);
+}
+
+.status-bar-close {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 0 0.4rem;
+  opacity: 0.5;
+}
+
+.status-bar-close:hover {
+  opacity: 1;
+}
 
 /***************************** Page-specific. *********************************/
 
@@ -311,12 +360,12 @@ body {
 }
 
 #answer-input.correct {
-  background-color: #d4edda;
+  background-color: var(--success);
   border-color: #27ae60;
 }
 
 #answer-input.incorrect {
-  background-color: #f8d7da;
+  background-color: var(--error);
   border-color: #e74c3c;
 }
 
@@ -456,17 +505,6 @@ body {
 #btn-save-settings:hover {
   background: #219653;
 }
-
-.status-message {
-  margin-top: 1rem;
-  padding: 0.8rem 1rem;
-  border-radius: 6px;
-  min-height: 1.2em;
-}
-
-.status-success { color: #27ae60; font-weight: 500; }
-.status-error { color: #e74c3c; font-weight: 500; }
-.status-info { color: #3498db; font-weight: 500; } 
 
 /** Editor. */
 

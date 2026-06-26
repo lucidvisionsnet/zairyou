@@ -14,6 +14,11 @@
   <main class="content">
     <h1>Settings</h1>
 
+    <div id="global-status" class="status-bar">
+      <span id="status-message"></span>
+      <button id="status-close" class="status-bar-close">x</button>
+    </div>
+
     <section class="settings-section">
       <h2>Learning Preferences</h2>
       <div class="form-group">
@@ -51,9 +56,6 @@
       <label>
         <input type="checkbox" id="force-import-remote" /> Allow importing state older than local state
       </label>
-      <div id="remote-sync-status" class="status-message">
-        <!-- Populated by scripts. -->
-      </div>
     </section>
 
     <section class="settings-section">
@@ -65,9 +67,6 @@
       <label>
         <input type="checkbox" id="force-import-local" /> Allow importing state older than local state
       </label>
-      <div id="local-sync-status" class="status-message">
-        <!-- Populated by scripts. -->
-      </div>
     </section>
 
     <section class="settings-section">
@@ -79,15 +78,9 @@
         </p>
         <button id="btn-delete">Delete All Local State</button>
       </div>
-      <div id="destructive-status" class="status-message">
-        <!-- Populated by scripts. -->
-      </div>
     </section>
 
     <button id="btn-save-settings">Save Settings</button>
-    <div id="save-status" class="status-message">
-      <!-- Populated by scripts. -->
-    </div>
   </main>
 
   <script type="module" src="scripts/settings.js"></script>
