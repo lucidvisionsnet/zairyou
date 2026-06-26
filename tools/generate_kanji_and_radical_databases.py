@@ -386,7 +386,8 @@ def get_svg(literal: str, svgdir_path: str) -> str:
     """
     Returns:
     A string containing the raw SVG XML with comments stripped to save on
-    file size.
+    file size. Embedded view boxes are also padded with 10 px on each side to
+    avoid clipping issues when scaled in the browser.
     """
     code = f"{ord(literal):05x}"
     svg_filename = Path(svgdir_path) / f"{code}.svg"
@@ -394,7 +395,31 @@ def get_svg(literal: str, svgdir_path: str) -> str:
     with open(svg_filename, "r", encoding="utf-8") as f:
         content = f.read()
 
+    # Strip comment.
     content = re.sub(r'\s*<!--.*?-->\s*', '', content, flags=re.DOTALL)
+
+    # Pad view box.
+    def add_padding(match: re.Match) -> str:
+        viewbox = match.group(1)
+        parts = viewbox.strip().split()
+        if len(parts) != 4:
+            return match.group(0)
+
+        min_x = int(parts[0])
+        min_y = int(parts[1])
+        width = int(parts[2])
+        height = int(parts[3])
+        padding_px = 10;
+
+        new_min_x = min_x - padding_px
+        new_min_y = min_y - padding_px
+        new_width = width + padding_px * 2
+        new_height = height + padding_px * 2
+
+        return f'viewBox="{new_min_x} {new_min_y} {new_width} {new_height}"'
+
+    content = re.sub(r'viewBox=["\']([^"\']*)["\']', add_padding, content)
+
     return content.strip()
 
 def dataclass_fields_and_types_to_str(dataclass_type: type) -> str:
