@@ -85,11 +85,24 @@ body {
   color: var(--primary);
 }
 
+.stroke-diagram {
+}
+
+.stroke-diagram svg {
+  width: 200px;
+  height: 200px;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/***************************** Components. ************************************/
+
+/** Table. */
 .zairyou-table {
   width: 100%;
   border-collapse: collapse;
   background: white;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -112,18 +125,7 @@ body {
   border-bottom: none;
 }
 
-.stroke-diagram {
-}
-
-.stroke-diagram svg {
-  width: 200px;
-  height: 200px;
-  max-width: 100%;
-  max-height: 100%;
-}
-
-/***************************** Components. ************************************/
-
+/** Status bar. */
 .status-bar {
   position: sticky;
   top: 0;
