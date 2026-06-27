@@ -323,7 +323,7 @@ def extract_jouyou_kanji(root: ET.Element) -> list[Kanji]:
         radical_num = int(classical.text.strip())
         assert 0 < radical_num <= NUM_KANGXI_RADICALS
 
-        # Extract readings.
+        # Extract readings and meanings.
         onyomi: list[str] = []
         kunyomi: list[str] = []
         meanings: list[str] = []
@@ -364,7 +364,10 @@ def extract_jouyou_kanji(root: ET.Element) -> list[Kanji]:
                     if meaning_elem.text:
                         m_lang = meaning_elem.get("m_lang")
                         if m_lang is None or m_lang == "en": # Default is English.
-                            meanings.append(meaning_elem.text.strip())
+                            # Some meanings indicate being one part of a
+                            # compound word via a hyphen prefix/suffix. We drop
+                            # such punctuation.
+                            meanings.append(meaning_elem.text.strip().strip("-"))
 
         assert len(kunyomi) or len(onyomi)
         assert len(meanings)

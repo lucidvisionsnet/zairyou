@@ -12,7 +12,7 @@
       "Asia",
       "rank next",
       "come after",
-      "-ous"
+      "ous"
     ],
     "frequency": 1509,
     "grade": 8
@@ -2448,7 +2448,7 @@
       "influence",
       "enchant",
       "delude",
-      "-ization"
+      "ization"
     ],
     "frequency": 89,
     "grade": 3
@@ -3186,7 +3186,7 @@
       "か"
     ],
     "meanings": [
-      "-times",
+      "times",
       "round",
       "game",
       "revolve",
@@ -4878,7 +4878,7 @@
     ],
     "kunyomi": [],
     "meanings": [
-      "Sino-",
+      "Sino",
       "China"
     ],
     "frequency": 1487,
@@ -5256,7 +5256,7 @@
       "round",
       "full (month)",
       "perfection",
-      "-ship",
+      "ship",
       "pills",
       "make round",
       "roll up",
@@ -6783,7 +6783,7 @@
       "old things",
       "old friend",
       "former",
-      "ex-"
+      "ex"
     ],
     "frequency": 549,
     "grade": 5
@@ -7141,7 +7141,7 @@
     ],
     "kunyomi": [],
     "meanings": [
-      "co-",
+      "co",
       "cooperation"
     ],
     "frequency": 121,
@@ -16380,7 +16380,7 @@
       "heap up",
       "pile up",
       "nest of boxes",
-      "-fold"
+      "fold"
     ],
     "frequency": 193,
     "grade": 3
@@ -16659,8 +16659,8 @@
     ],
     "kunyomi": [],
     "meanings": [
-      "quasi-",
-      "semi-",
+      "quasi",
+      "semi",
       "associate"
     ],
     "frequency": 1441,
@@ -16724,7 +16724,7 @@
       "みずもり"
     ],
     "meanings": [
-      "semi-",
+      "semi",
       "correspond to",
       "proportionate to",
       "conform",
@@ -21579,7 +21579,7 @@
       "before",
       "ever",
       "never",
-      "ex-"
+      "ex"
     ],
     "frequency": 1320,
     "grade": 8
@@ -22179,7 +22179,7 @@
     ],
     "kunyomi": [],
     "meanings": [
-      "inter-",
+      "inter",
       "mutual",
       "together",
       "each other",
@@ -23220,7 +23220,7 @@
       "even",
       "equal",
       "versus",
-      "anti-",
+      "anti",
       "compare"
     ],
     "frequency": 34,
@@ -23236,7 +23236,7 @@
       "た"
     ],
     "meanings": [
-      "-proof",
+      "proof",
       "enduring"
     ],
     "frequency": 1295,
@@ -23344,7 +23344,7 @@
       "exchange",
       "spare",
       "substitute",
-      "per-"
+      "per"
     ],
     "frequency": 979,
     "grade": 8
@@ -25265,8 +25265,8 @@
     ],
     "meanings": [
       "transcend",
-      "super-",
-      "ultra-"
+      "super",
+      "ultra"
     ],
     "frequency": 597,
     "grade": 8
@@ -29707,8 +29707,8 @@
       "half",
       "middle",
       "odd number",
-      "semi-",
-      "part-"
+      "semi",
+      "part"
     ],
     "frequency": 224,
     "grade": 2
@@ -29727,7 +29727,7 @@
       "かえ"
     ],
     "meanings": [
-      "anti-"
+      "anti"
     ],
     "frequency": 191,
     "grade": 3
@@ -29831,7 +29831,7 @@
       "ひろ"
     ],
     "meanings": [
-      "pan-"
+      "pan"
     ],
     "frequency": 2014,
     "grade": 8
@@ -30467,11 +30467,11 @@
       "あら"
     ],
     "meanings": [
-      "un-",
+      "un",
       "mistake",
       "negative",
       "injustice",
-      "non-"
+      "non"
     ],
     "frequency": 472,
     "grade": 5
@@ -31063,7 +31063,7 @@
     "kunyomi": [],
     "meanings": [
       "negative",
-      "non-",
+      "non",
       "bad",
       "ugly",
       "clumsy"
@@ -31373,7 +31373,7 @@
     "meanings": [
       "defeat",
       "negative",
-      "-",
+      "",
       "minus",
       "bear",
       "owe",
@@ -31591,7 +31591,7 @@
     ],
     "kunyomi": [],
     "meanings": [
-      "vice-",
+      "vice",
       "assistant",
       "aide",
       "duplicate",
@@ -34199,7 +34199,7 @@
       "ひつじ"
     ],
     "meanings": [
-      "un-",
+      "un",
       "not yet",
       "hitherto",
       "still",
@@ -34931,7 +34931,7 @@
       "もど"
     ],
     "meanings": [
-      "re-",
+      "re",
       "return",
       "revert",
       "resume",
