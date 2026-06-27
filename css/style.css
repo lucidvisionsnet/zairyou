@@ -172,6 +172,15 @@ body {
   opacity: 1;
 }
 
+/** Reactive styling. */
+.table-wide-only { display: table; }
+.table-narrow-only { display: none; }
+
+@media (max-width: 720px) {
+  .table-wide-only { display: none; }
+  .table-narrow-only { display: table; }
+}
+
 /***************************** Page-specific. *********************************/
 
 /** Kanji and Radicals. */
@@ -355,7 +364,7 @@ body {
   margin-bottom: 1rem;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 720px) {
   .kanji-grid {
     grid-template-columns: repeat(auto-fill, minmax(55px, 1fr));
   }
@@ -621,7 +630,7 @@ body {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 720px) {
   .controls {
     flex-direction: column;
   }

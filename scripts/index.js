@@ -23,6 +23,23 @@ export const App = {
       console.error("main: application initialization failed:", err);
       this.show_error("Failed to initialize the app. Try refreshing the page.");
     }
+
+    this.add_event_listeners();
+  },
+
+  add_event_listeners() {
+    // If we don't re-render the table on page resize, the CSS media property
+    // will change the display style of the wide and narrow tables, but we won't
+    // build one or the other. So we react to window resize and re-render
+    // on demand. At the same time, we debounce rendering so that we don't
+    // react too aggressively.
+    let resize_timeout = 0;
+    window.addEventListener("resize", () => {
+      clearTimeout(resize_timeout);
+      resize_timeout = setTimeout(() => {
+        this.render_progress_table();
+      }, 150);
+    });
   },
 
   async render_progress_table() {
@@ -32,31 +49,50 @@ export const App = {
       return;
     }
 
-    const header = document.getElementById("progress-header");
-    const header_row = document.createElement("tr");
-    header_row.innerHTML = `
-        <tr>
-          <th>Group</th>
-          <th>${Constants.IntervalDisplay[Constants.Interval.NEW]}</th>
-          <th>${Constants.IntervalDisplay[Constants.Interval.HOURS_6]}</th>
-          <th>${Constants.IntervalDisplay[Constants.Interval.HOURS_12]}</th>
-          <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_1]}</th>
-          <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_2]}</th>
-          <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_4]}</th>
-          <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_8]}</th>
-          <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_16]}</th>
-          <th>${Constants.IntervalDisplay[Constants.Interval.MONTHS_1]}</th>
-          <th>${Constants.IntervalDisplay[Constants.Interval.MONTHS_2]}</th>
-          <th>Completion</th>
-        </tr>
-    `;
-    header.appendChild(header_row);
+    const is_narrow_display = window.innerWidth < Constants.MIN_WIDE_WINDOW_SIZE_PX;
+
+    let tbody = null;
+    if (is_narrow_display) {
+      const header = document.getElementById("progress-table-narrow-header");
+      header.innerHTML = "";
+      const header_row = document.createElement("tr");
+      header_row.innerHTML = `
+          <tr>
+            <th>Group</th>
+            <th>${Constants.IntervalDisplay[Constants.Interval.NEW]}</th>
+            <th>Scheduled</th>
+            <th>Completion</th>
+          </tr>
+      `;
+      header.appendChild(header_row);
+      tbody = document.getElementById("progress-table-narrow-body");
+    } else {
+      const header = document.getElementById("progress-table-wide-header");
+      header.innerHTML = "";
+      const header_row = document.createElement("tr");
+      header_row.innerHTML = `
+          <tr>
+            <th>Group</th>
+            <th>${Constants.IntervalDisplay[Constants.Interval.NEW]}</th>
+            <th>${Constants.IntervalDisplay[Constants.Interval.HOURS_6]}</th>
+            <th>${Constants.IntervalDisplay[Constants.Interval.HOURS_12]}</th>
+            <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_1]}</th>
+            <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_2]}</th>
+            <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_4]}</th>
+            <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_8]}</th>
+            <th>${Constants.IntervalDisplay[Constants.Interval.DAYS_16]}</th>
+            <th>${Constants.IntervalDisplay[Constants.Interval.MONTHS_1]}</th>
+            <th>${Constants.IntervalDisplay[Constants.Interval.MONTHS_2]}</th>
+            <th>Completion</th>
+          </tr>
+      `;
+      header.appendChild(header_row);
+      tbody = document.getElementById("progress-table-wide-body");
+    }
+    tbody.innerHTML = "";
 
     const user_kanji_list = await Database.get_all_user_kanji_states(this.db);
     const user_map = new Map(user_kanji_list.map(u => [u.literal, u]));
-
-    const tbody = document.getElementById("progress-body");
-    tbody.innerHTML = "";
 
     const group_keys = Object.keys(curriculum).filter(k => k.startsWith("group_"));
     group_keys.forEach(group_key => {
@@ -96,20 +132,34 @@ export const App = {
       });
 
       const row = document.createElement("tr");
-      row.innerHTML = `
-        <td><strong>${group_key.replace("group_", "").replace("_", ".")}</strong></td>
-        <td>${interval_bucket[Constants.Interval.NEW]}</td>
-        <td>${interval_bucket[Constants.Interval.HOURS_6]}</td>
-        <td>${interval_bucket[Constants.Interval.HOURS_12]}</td>
-        <td>${interval_bucket[Constants.Interval.DAYS_1]}</td>
-        <td>${interval_bucket[Constants.Interval.DAYS_2]}</td>
-        <td>${interval_bucket[Constants.Interval.DAYS_4]}</td>
-        <td>${interval_bucket[Constants.Interval.DAYS_8]}</td>
-        <td>${interval_bucket[Constants.Interval.DAYS_16]}</td>
-        <td>${interval_bucket[Constants.Interval.MONTHS_1]}</td>
-        <td>${interval_bucket[Constants.Interval.MONTHS_2]}</td>
-        <td>${Math.trunc(percent_complete)}%</td>
-      `;
+      if (is_narrow_display) {
+        const learning_count = total -
+          interval_bucket[Constants.Interval.NEW] -
+          interval_bucket[Constants.Interval.COMPLETE] -
+          interval_bucket[Constants.Interval.SUSPENDED];
+
+        row.innerHTML = `
+          <td><strong>${group_key.replace("group_", "").replace("_", ".")}</strong></td>
+          <td>${interval_bucket[Constants.Interval.NEW]}</td>
+          <td>${learning_count}</td>
+          <td>${Math.trunc(percent_complete)}%</td>
+        `;
+      } else {
+        row.innerHTML = `
+          <td><strong>${group_key.replace("group_", "").replace("_", ".")}</strong></td>
+          <td>${interval_bucket[Constants.Interval.NEW]}</td>
+          <td>${interval_bucket[Constants.Interval.HOURS_6]}</td>
+          <td>${interval_bucket[Constants.Interval.HOURS_12]}</td>
+          <td>${interval_bucket[Constants.Interval.DAYS_1]}</td>
+          <td>${interval_bucket[Constants.Interval.DAYS_2]}</td>
+          <td>${interval_bucket[Constants.Interval.DAYS_4]}</td>
+          <td>${interval_bucket[Constants.Interval.DAYS_8]}</td>
+          <td>${interval_bucket[Constants.Interval.DAYS_16]}</td>
+          <td>${interval_bucket[Constants.Interval.MONTHS_1]}</td>
+          <td>${interval_bucket[Constants.Interval.MONTHS_2]}</td>
+          <td>${Math.trunc(percent_complete)}%</td>
+        `;
+      }
       tbody.appendChild(row);
     });
   },

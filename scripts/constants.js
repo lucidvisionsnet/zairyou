@@ -36,6 +36,13 @@ function create_constants() {
     },
 
     /**
+     * The minimum window width required for the view area to be considered
+     * wide. Narrow layouts will be rendered if the view area is smaller than
+     * this.
+     */
+    MIN_WIDE_WINDOW_SIZE_PX: 720,
+
+    /**
      * The default action to take if the user answers an item incorrectly in
      * a review.
      */
