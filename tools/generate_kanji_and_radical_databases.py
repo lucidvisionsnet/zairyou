@@ -366,8 +366,11 @@ def extract_jouyou_kanji(root: ET.Element) -> list[Kanji]:
                         if m_lang is None or m_lang == "en": # Default is English.
                             # Some meanings indicate being one part of a
                             # compound word via a hyphen prefix/suffix. We drop
-                            # such punctuation.
-                            meanings.append(meaning_elem.text.strip().strip("-"))
+                            # such punctuation. Some meanings are "-" exactly, so
+                            # also need to drop those entirely.
+                            normalized_meaning = meaning_elem.text.strip().strip("-")
+                            if normalized_meaning:
+                                meanings.append(normalized_meaning)
 
         assert len(kunyomi) or len(onyomi)
         assert len(meanings)
