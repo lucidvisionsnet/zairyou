@@ -706,7 +706,7 @@ const Review = {
 
     if (this.current_component === "reading") {
       prompt_element.textContent = "Reading";
-      input.placeholder = "romaji → kana";
+      input.placeholder = "読み方";
       wanakana.bind(input);
     } else {
       prompt_element.textContent = "Meaning";
