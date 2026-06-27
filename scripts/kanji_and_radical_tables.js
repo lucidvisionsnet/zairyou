@@ -27,7 +27,13 @@ const KanjiAndRadicalTables = {
     });
 
     const search_input = document.getElementById("kanji-search");
-    search_input.addEventListener("input", () => this.filter_kanji_table(search_input.value));
+    search_input.addEventListener("input", () => this.filter_kanji_table());
+
+    const filter_field = document.getElementById("filter-field");
+    filter_field.addEventListener("change", () => this.filter_kanji_table());
+
+    const exact_reading = document.getElementById("exact-reading");
+    exact_reading.addEventListener("change", () => this.filter_kanji_table());
   },
 
   async load_material_and_render_tables() {
@@ -165,13 +171,78 @@ const KanjiAndRadicalTables = {
     }
   },
 
-  filter_kanji_table(query) {
+  filter_kanji_table() {
+    const query = document.getElementById("kanji-search").value;
+    const field = document.getElementById("filter-field").value;
+    const exact_reading = document.getElementById("exact-reading").checked;
     const rows = document.querySelectorAll("#kanji-body tr");
+    // `toLowerCase` is also important when searching for kana, as WanaKana will
+    // convert romaji entered in all caps to katakana.
     const q = query.toLowerCase().trim();
 
     rows.forEach(row => {
-      const kanji_cell = row.cells[0].textContent;
-      row.style.display = kanji_cell.includes(q) ? "" : "none";
+      const cells = row.cells;
+
+      const normalize_kana = (text) => {
+        return wanakana.toHiragana(text);
+      }
+
+      let match = false;
+      let normalized_text = "";
+      let normalized_query = normalize_kana(q);
+      switch (field) {
+        case "literal":
+          match = cells[0].textContent.toLowerCase().includes(q);
+          break;
+        case "radical":
+          match = cells[1].textContent.toLowerCase().includes(q);
+          break;
+        case "meanings":
+          match = cells[2].textContent.toLowerCase().includes(q);
+          break;
+        case "onyomi":
+          // WanaKana will convert ASCII commas to Japanese commas, and we don't
+          // want to have to anticipate that, so we replace our
+          // ASCII-comma-and-space separator with just a space.
+          normalized_text = normalize_kana(cells[3].textContent.replace(", ", " "));
+          if (exact_reading) {
+            match = normalized_text.split(" ").includes(normalized_query);
+          } else {
+            match = normalized_text.includes(normalized_query);
+          }
+          break;
+        case "kunyomi":
+          normalized_text = normalize_kana(cells[4].textContent.replace(", ", " "));
+          if (exact_reading) {
+            match = normalized_text.split(" ").includes(normalized_query);
+          } else {
+            match = normalized_text.includes(normalized_query);
+          }
+          break;
+        case "readings":
+          if (cells[3].textContent.length && cells[4].textContent.length) {
+            normalized_text = normalize_kana((cells[3].textContent + ", " + cells[4].textContent).replace(", ", " "));
+          } else {
+            normalized_text = normalize_kana((cells[3].textContent + cells[4].textContent).replace(", ", " "));
+          }
+          if (exact_reading) {
+            match = normalized_text.split(" ").includes(normalized_query);
+          } else {
+            match = normalized_text.includes(normalized_query);
+          }
+          break;
+        case "grade":
+          match = cells[5].textContent.toLowerCase().includes(q);
+          break;
+        case "all":
+        default:
+          match = Array.from(cells).some(cell =>
+            cell.textContent.toLowerCase().includes(q)
+          );
+          break;
+      }
+
+      row.style.display = match ? "" : "none";
     });
   },
 };

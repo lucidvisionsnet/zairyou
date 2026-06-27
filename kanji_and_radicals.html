@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>材料</title>
   <link rel="stylesheet" href="css/style.css">
+  <script src="https://unpkg.com/wanakana"></script>
 </head>
 <body>
   <header class="banner">
@@ -21,8 +22,23 @@
 
     <!-- Kanji list. -->
     <section id="kanji-list-section">
-      <div class="list-controls">
-        <input type="text" id="kanji-search" placeholder="Search kanji..." style="width: 300px; padding: 0.5rem;">
+      <div class="filter-controls">
+        <input type="text" id="kanji-search" placeholder="Filter kanji...">
+
+        <select id="filter-field">
+          <option value="all">All Fields</option>
+          <option value="literal">Kanji</option>
+          <option value="radical">Radical</option>
+          <option value="meanings">Meanings</option>
+          <option value="readings">All Readings</option>
+          <option value="onyomi">Onyomi</option>
+          <option value="kunyomi">Kunyomi</option>
+          <option value="grade">Grade</option>
+        </select>
+
+        <label>
+          <input type="checkbox" id="exact-reading"> Exact Reading
+        </label>
       </div>
       <table id="kanji-table" class="zairyou-table">
         <thead>
