@@ -30,7 +30,7 @@ body {
 .banner {
   background: var(--primary);
   color: white;
-  padding: 1rem 2rem;
+  padding: 0.5rem 1rem;
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
@@ -48,19 +48,18 @@ body {
 }
 
 .controls {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 2rem;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
 .control-btn {
-  display: inline-block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.5rem;
   text-decoration: none;
-  text-align: center;
-  flex: 1;
-  min-width: 180px;
-  padding: 1rem 1.5rem;
   font-size: 1.1rem;
   font-weight: 600;
   background: white;
@@ -68,6 +67,7 @@ body {
   color: var(--primary);
   border-radius: 8px;
   transition: all 0.2s;
+  min-height: 20px;
 }
 
 .control-btn:hover {
