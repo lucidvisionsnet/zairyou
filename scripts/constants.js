@@ -64,9 +64,10 @@ function create_constants() {
       SUSPENDED: 30,
     },
 
-    ReviewMode: {
+    ReviewModeUrlParam: {
       LEARN: "learn",
       NORMAL: "normal",
+      CHALLENGE: "challenge",
     },
 
     /** Group names. */

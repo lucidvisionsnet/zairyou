@@ -155,7 +155,7 @@ const Learn = {
     await Database.update_user_state_last_update_time(this.db);
 
     const encoded = literals.join(",");
-    window.location.href = `review.html?mode=${Constants.ReviewMode.LEARN}&literals=${encoded}`;
+    window.location.href = `review.html?mode=${Constants.ReviewModeUrlParam.LEARN}&literals=${encoded}`;
   },
 };
 

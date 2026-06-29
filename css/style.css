@@ -185,6 +185,31 @@ body {
   opacity: 1;
 }
 
+/** Checkbox group. */
+.checkbox-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 1.2rem 2rem;
+  padding: 0.5rem 0;
+}
+
+.checkbox-group label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: normal;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.checkbox-group input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+}
+
 /** Reactive styling. */
 .table-wide-only { display: table; }
 .table-narrow-only { display: none; }
@@ -507,7 +532,7 @@ body {
 
 .settings-section {
   background: white;
-  padding: 1.5rem;
+  padding: 1.5rem 1.5rem 0.15rem;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.08);
   margin-bottom: 2rem;

@@ -29,6 +29,7 @@ const State = {
   LEARN_STATE_STUDY_PHASE: 0,
   LEARN_STATE_REVIEW_PHASE: 1,
   REVIEW_STATE: 2,
+  CHALLENGE_STATE: 3,
 }
 
 const PromptedComponent = {
@@ -77,6 +78,11 @@ const Review = {
   all_kanji: new Map(),
   /** The entire collection of radicals. Used when providing info about an item. */
   radicals: [],
+  /**
+   * The number of times a user can accept an incorrect answer in challenge mode
+   * before the session is ended.
+   */
+  challenge_misses_remaining: 0,
 
   async init() {
     this.db = await Database.init();
@@ -84,13 +90,26 @@ const Review = {
     await this.load_radical_data();
 
     const params = new URLSearchParams(window.location.search);
-    this.mode = params.get("mode") === Constants.ReviewModeUrlParam.LEARN ? State.LEARN_STATE_STUDY_PHASE : State.REVIEW_STATE;
+    const mode = params.get("mode");
+    if (mode === Constants.ReviewModeUrlParam.LEARN) {
+      this.state = State.LEARN_STATE_STUDY_PHASE;
+    } else if (mode === Constants.ReviewModeUrlParam.CHALLENGE) {
+      this.state = State.CHALLENGE_STATE;
+    } else {
+      this.state = State.REVIEW_STATE;
+    }
 
-    if (this.mode === State.REVIEW_STATE) {
+    if (this.state === State.REVIEW_STATE) {
       await this.load_due_items();
-    } else if (this.mode === State.LEARN_STATE_STUDY_PHASE) {
+    } else if (this.state === State.LEARN_STATE_STUDY_PHASE) {
       this.show_item_info = true;
       await this.load_learn_batch();
+    } else if (this.state === State.CHALLENGE_STATE) {
+      await this.load_challenge_batch();
+      this.challenge_misses_remaining = Number(params.get("max_incorrect")) - 1;
+      document.getElementById("btn-suspend").style.display = "none";
+    } else {
+      console.error(`review: invalid state: ${this.state}`);
     }
 
     if (this.queue.length === 0) {
@@ -135,7 +154,8 @@ const Review = {
 
     const override_button = document.getElementById("btn-override");
     override_button.addEventListener("click", () => {
-      if (this.mode === State.REVIEW_STATE && this.current_item_is_graded) {
+      if ((this.state === State.REVIEW_STATE || this.state === State.CHALLENGE_STATE)
+          && this.current_item_is_graded) {
         this.toggle_override();
       }
     });
@@ -150,6 +170,7 @@ const Review = {
     // we disable that `input` when presenting the answer correctness. Disabling
     // stops the `keydown` event from triggering on the `input`.
     document.addEventListener("keydown", (e) => {
+      // @todo(orphen): Combine this with the keydown listener below.
       if (e.key === "Enter") {
         e.preventDefault();
         this.handle_submit_or_continue();
@@ -158,12 +179,11 @@ const Review = {
 
     document.addEventListener("keydown", (e) => {
       if (e.key.toLowerCase() === "o" &&
-          this.mode === State.REVIEW_STATE && this.current_item_is_graded) {
+          (this.state === State.REVIEW_STATE || this.state === State.CHALLENGE_STATE)
+           && this.current_item_is_graded) {
         this.toggle_override();
       } else if (e.key.toLowerCase() === "s" &&
-                 (this.mode === State.LEARN_STATE_STUDY_PHASE ||
-                   this.current_item_is_graded
-                 )) {
+                 (this.state === State.LEARN_STATE_STUDY_PHASE || this.current_item_is_graded)) {
         e.preventDefault();
         this.toggle_suspend();
       } else if (e.key.toLowerCase() === "i" && this.current_item_is_graded) {
@@ -173,7 +193,7 @@ const Review = {
   },
 
   async handle_submit_or_continue() {
-    if (this.mode === State.LEARN_STATE_STUDY_PHASE) {
+    if (this.state === State.LEARN_STATE_STUDY_PHASE) {
       const item_suspended = this.review_states[this.current_item.literal]?.suspended === true;
       if (item_suspended) {
         // We need to adjust the queue. Save the state of the suspended item,
@@ -197,7 +217,7 @@ const Review = {
         this.learn_state_study_index++;
       }
       if (this.learn_state_study_index >= this.queue.length) {
-        this.mode = State.LEARN_STATE_REVIEW_PHASE;
+        this.state = State.LEARN_STATE_REVIEW_PHASE;
         this.reset_for_next_item();
       }
       this.show_current_item();
@@ -235,7 +255,7 @@ const Review = {
 
     const override_button = document.getElementById("btn-override");
     const show_info_button = document.getElementById("btn-show-info");
-    if (this.mode === State.LEARN_STATE_STUDY_PHASE || this.mode === State.LEARN_STATE_REVIEW_PHASE) {
+    if (this.state === State.LEARN_STATE_STUDY_PHASE || this.state === State.LEARN_STATE_REVIEW_PHASE) {
       show_info_button.classList.remove("disabled");
     } else {
       override_button.classList.remove("disabled");
@@ -250,6 +270,10 @@ const Review = {
   async toggle_suspend() {
     if (!this.current_item) {
       console.error("review: tried to suspend an item, but there is no current item");
+      return;
+    }
+
+    if (this.state === State.CHALLENGE_STATE) {
       return;
     }
 
@@ -322,7 +346,7 @@ const Review = {
       <p><strong>Meanings:</strong> ${full_kanji_data.meanings.join(", ")}</p>
     `;
 
-    if (this.mode === State.LEARN_STATE_STUDY_PHASE) {
+    if (this.state === State.LEARN_STATE_STUDY_PHASE) {
       html += meanings;
       html += readings;
     } else if (this.current_component === PromptedComponent.READING) {
@@ -361,19 +385,30 @@ const Review = {
       // No special logic.
     } else if (!state[this.current_component]) {
       console.error(`review: in "advance" but current item is missing component "${this.current_component}"`);
-    } else {
-      if (this.mode === State.LEARN_STATE_STUDY_PHASE || this.mode === State.LEARN_STATE_REVIEW_PHASE) {
-        // When learning, only mark an answer as accepted if the answer was
-        // correct. In other words, require the user to get the answer correct.
-        if (state[this.current_component].correct) {
-          state[this.current_component].accepted = true;
-        }
-      } else {
+    } else if (this.state === State.LEARN_STATE_STUDY_PHASE || this.state === State.LEARN_STATE_REVIEW_PHASE) {
+      // When learning, only mark an answer as accepted if the answer was
+      // correct. In other words, require the user to get the answer correct.
+      if (state[this.current_component].correct) {
         state[this.current_component].accepted = true;
       }
+    } else {
+      state[this.current_component].accepted = true;
     }
 
-    if (item_suspended) {
+    if (this.state === State.CHALLENGE_STATE) {
+      // @todo(orphen): Consolidate exit routine with the exit handling below,
+      // likely by addressing the todo about not calling `get_next_item` to
+      // check if we should finish.
+      if (!state[this.current_component].correct) {
+        this.challenge_misses_remaining -= 1;
+        if (this.challenge_misses_remaining < 0) {
+          // @todo(orphen): Implement a challenge results/statistics page?
+          window.location.href = "index.html";
+          return;
+        }
+      }
+      // Don't touch any user progress when in challenge mode.
+    } else if (item_suspended) {
       this.save_suspended_result(this.current_item);
     } else if (state.reading?.accepted && state.meaning?.accepted) {
       this.save_review_result(this.current_item, state);
@@ -524,10 +559,12 @@ const Review = {
     input.classList.remove("correct", "incorrect", "suspended");
     document.getElementById("btn-submit").textContent = "submit";
 
-    const suspend_button = document.getElementById("btn-suspend");
-    suspend_button.style.display = "";
-    suspend_button.innerHTML = "suspend";
-    suspend_button.classList.remove("suspended");
+    if (this.state !== State.CHALLENGE_STATE) {
+      const suspend_button = document.getElementById("btn-suspend");
+      suspend_button.style.display = "";
+      suspend_button.innerHTML = "suspend";
+      suspend_button.classList.remove("suspended");
+    }
     document.getElementById("btn-override").style.display = "";
     document.getElementById("btn-show-info").style.display = "";
 
@@ -615,6 +652,73 @@ const Review = {
     this.queue = this.queue.filter(i => i.interval_id !== Constants.Interval.SUSPENDED);
   },
 
+  async load_challenge_batch() {
+    const params = new URLSearchParams(window.location.search);
+    const content = params.get("content");
+    const components = params.get("component");
+    const grades_str = params.get("grades")
+
+    let literals = [];
+
+    const user_kanji = await Database.get_all_user_kanji_states(this.db);
+    const user_map = new Map(user_kanji.map(item => [item.literal, item]));
+
+    if (content === "all") {
+      literals = Array.from(this.all_kanji.keys());
+    } else if (content === "learned") {
+      literals = user_kanji
+        .filter(u => u.interval_id > Constants.Interval.NEW &&
+                     u.interval_id < Constants.Interval.COMPLETE)
+        .map(u => u.literal);
+    } else if (content === "specific-grades" && grades_str) {
+      const grades = grades_str.split(",");
+      const curriculum = await Database.get_curriculum(this.db);
+      grades.forEach(group_key => {
+        if (curriculum[group_key]) {
+          literals = literals.concat(curriculum[group_key]);
+        } else {
+          console.log(`review: invalid curriculum group key: ${group_key}`);
+        }
+      });
+    } else {
+      console.error(`review: unexpected content state: ${content}`);
+    }
+
+    // Deduplicate the literals. We should never need to do this, but maybe the
+    // end user provides their own curriculum or some other configuration that
+    // results in duplicates.
+    literals = [...new Set(literals)];
+
+    this.queue = literals.map(lit => {
+      // @todo(orphen): Replace bespoke object creation with a factory function.
+      const user_state = user_map.get(lit) || {
+        literal: lit,
+        interval_id: Constants.Interval.NEW,
+        previous_interval_id: null,
+        last_reviewed: null,
+        available_at: null
+      };
+      return user_state;
+    });
+
+    // If the user is quizzing on a specific component, preset correct/accepted
+    // to `true` for the component they are not quizzing on.
+    if (components !== "both") {
+      const skip_component = components === "reading"? "meaning" : "reading";
+      this.queue.forEach(item => {
+        this.review_states[item.literal] = {};
+        const state = this.review_states[item.literal];
+        state[skip_component] = {};
+        state[skip_component] = {
+          "correct": true,
+          "accepted": true
+        };
+      });
+    }
+
+    console.log(`review: loaded challenge batch of ${this.queue.length} items`);
+  },
+
   get_next_item() {
     const incomplete = this.queue.filter(item => {
       const state = this.review_states[item.literal];
@@ -631,7 +735,7 @@ const Review = {
   },
 
   show_current_item() {
-    if (this.mode === State.LEARN_STATE_STUDY_PHASE) {
+    if (this.state === State.LEARN_STATE_STUDY_PHASE) {
       this.current_item = this.queue[this.learn_state_study_index];
 
       document.getElementById("kanji-display").textContent = this.current_item.literal;
@@ -660,8 +764,22 @@ const Review = {
       document.getElementById("btn-show-info").classList.add("disabled");
 
       document.getElementById("kanji-display").textContent = this.current_item.literal;
-      document.getElementById("progress").textContent =
-        `${this.mode === State.REVIEW_STATE ? "Reviewed" : "Learned"}: ${this.get_completed_count()} / ${this.queue.length}`;
+
+      let status_verb = "";
+      if (this.state === State.REVIEW_STATE) {
+        status_verb = "Reviewed";
+      } else if (this.state === State.CHALLENGE_STATE) {
+        status_verb = "Completed";
+      } else {
+        status_verb = "Learned";
+      }
+
+      const progress_label = document.getElementById("progress");
+      progress_label.textContent = `${status_verb}: ${this.get_completed_count()} / ${this.queue.length}`;
+
+      if (this.state === State.CHALLENGE_STATE) {
+        progress_label.textContent += `; Misses remaining: ${this.challenge_misses_remaining}`;
+      }
 
       // Show a component that the user has not already completed.
       const reading_done = this.review_states[this.current_item.literal]?.reading?.accepted === true;
