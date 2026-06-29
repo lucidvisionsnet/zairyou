@@ -1,10 +1,9 @@
-/**
+/*
  * This script handles content on review.html.
  *
- * `Review` is a state machine with 2 states (see `Review.mode`): normal and
- * learning.
+ * `Review` is a state machine with discrete states in `State`.
  *
- * In normal mode, we populate a queue with items that are available for review
+ * In review mode, we populate a queue with items that are available for review
  * right now, determined by comparing the item's `available_at` property with
  * the current time. Once the user has accepted the grading provided for all
  * user answers given in review, the review is finished, and we navigate away.
@@ -14,7 +13,7 @@
  * mode has two phases: study and review. In study, we present items in the
  * queue in order to the user, and the user advances through the items at their
  * leisure. After the user has advanced through all items, we switch to the
- * review phase which is similar to normal mode except some features are
+ * review phase which is similar to review mode except some features are
  * limited (ex: the user cannot override an answer) and the user must eventually
  * answer all prompts correctly to complete the review.
  *
@@ -26,9 +25,10 @@
 import { Database  } from "./database.js";
 import { Constants } from "./constants.js";
 
-const LearnPhase = {
-  STUDY: 0,
-  REVIEW: 1,
+const State = {
+  LEARN_STATE_STUDY_PHASE: 0,
+  LEARN_STATE_REVIEW_PHASE: 1,
+  REVIEW_STATE: 2,
 }
 
 const PromptedComponent = {
@@ -48,38 +48,31 @@ const Review = {
   show_item_info: false,
   /** A `PromptedComponent` tracking which component we're asking for. */
   current_component: null,
-  /** A `Constants.ReviewMode` tracking the state machine state. */
-  mode: null,
-  /**
-   * A `LearnPhase` tracking which learning phase we're in, if we're in the
-   * learning state (mode). Should be ignored otherwise.
-   */
-  learn_phase: null,
+  /** A `State` value representing the current state of the state machine. */
+  state: null,
   /**
    * The index into our queue, used only when in the study phase of the learning
    * mode.
    */
-  learn_index: 0,
+  learn_state_study_index: 0,
   /**
-   * A list of additional items to add to the queue in the event we are in Learn
-   * mode and the user suspends an item. We populate the cache on demand and
-   * draw from it to replace suspended items.
+   * A list of additional items that can be added to the queue in the event the
+   * user suspends an item. This is only used in the learning state.
    */
   learn_batch_cache: [],
   /**
-   * This tracks the correctness of user's answers for the components of an item
-   * and whether the user has accepted the grading. It also tracks whether the
-   * user has suspended the item.
-   * `literal -> {
-   *    meaning -> { correct: bool, accepted: bool },
-   *    reading -> { correct: bool, accepted: bool },
-   *    suspended: bool,
+   * This tracks the review state of an item.
+   * kanji_literal: {
+   *    "meaning": { "correct": bool, "accepted": bool },
+   *    "reading": { "correct": bool, "accepted": bool },
+   *    "suspended": bool,
    *  }
    */
-  item_states: {},
+  review_states: {},
   /**
    * All kanji from the backing database; we'll need this to look up readings,
-   * meanings, etc.
+   * meanings, etc. We keep the entire collection around in case the user
+   * suspends many items, causing us to frequently repopulate our queue.
    */
   all_kanji: new Map(),
   /** The entire collection of radicals. Used when providing info about an item. */
@@ -91,12 +84,11 @@ const Review = {
     await this.load_radical_data();
 
     const params = new URLSearchParams(window.location.search);
-    this.mode = params.get("mode") === "learn" ? Constants.ReviewMode.LEARN : Constants.ReviewMode.NORMAL;
+    this.mode = params.get("mode") === Constants.ReviewModeUrlParam.LEARN ? State.LEARN_STATE_STUDY_PHASE : State.REVIEW_STATE;
 
-    if (this.mode === Constants.ReviewMode.NORMAL) {
+    if (this.mode === State.REVIEW_STATE) {
       await this.load_due_items();
-    } else if (this.mode === Constants.ReviewMode.LEARN) {
-      this.learn_phase = LearnPhase.STUDY;
+    } else if (this.mode === State.LEARN_STATE_STUDY_PHASE) {
       this.show_item_info = true;
       await this.load_learn_batch();
     }
@@ -143,8 +135,7 @@ const Review = {
 
     const override_button = document.getElementById("btn-override");
     override_button.addEventListener("click", () => {
-      if (this.mode === Constants.ReviewMode.REVIEW &&
-          this.current_item_is_graded) {
+      if (this.mode === State.REVIEW_STATE && this.current_item_is_graded) {
         this.toggle_override();
       }
     });
@@ -167,11 +158,10 @@ const Review = {
 
     document.addEventListener("keydown", (e) => {
       if (e.key.toLowerCase() === "o" &&
-          this.mode === Constants.ReviewMode.NORMAL &&
-          this.current_item_is_graded) {
+          this.mode === State.REVIEW_STATE && this.current_item_is_graded) {
         this.toggle_override();
       } else if (e.key.toLowerCase() === "s" &&
-                 ((this.mode === Constants.ReviewMode.LEARN && this.learn_phase == LearnPhase.STUDY) ||
+                 (this.mode === State.LEARN_STATE_STUDY_PHASE ||
                    this.current_item_is_graded
                  )) {
         e.preventDefault();
@@ -183,16 +173,16 @@ const Review = {
   },
 
   async handle_submit_or_continue() {
-    if (this.mode === Constants.ReviewMode.LEARN && this.learn_phase === LearnPhase.STUDY) {
-      const item_suspended = this.item_states[this.current_item.literal]?.suspended === true;
+    if (this.mode === State.LEARN_STATE_STUDY_PHASE) {
+      const item_suspended = this.review_states[this.current_item.literal]?.suspended === true;
       if (item_suspended) {
         // We need to adjust the queue. Save the state of the suspended item,
         // remove it from the queue.
         this.save_suspended_result(this.current_item);
-        this.queue.splice(this.learn_index, 1);
+        this.queue.splice(this.learn_state_study_index, 1);
         // We mutated item states to track suspended state. Have to clean up our
         // tracking artifacts.
-        delete this.item_states[this.current_item.literal];
+        delete this.review_states[this.current_item.literal];
 
         // Try and add an item to the queue to replace the suspended one.
         if (!this.learn_batch_cache.length) {
@@ -204,14 +194,14 @@ const Review = {
         }
         this.queue.push(this.learn_batch_cache.shift());
       } else {
-        this.learn_index++;
+        this.learn_state_study_index++;
       }
-      if (this.learn_index >= this.queue.length) {
-        this.learn_phase = LearnPhase.REVIEW;
+      if (this.learn_state_study_index >= this.queue.length) {
+        this.mode = State.LEARN_STATE_REVIEW_PHASE;
         this.reset_for_next_item();
       }
       this.show_current_item();
-    } else if (!this.current_item_is_graded && this.item_states[this.current_item.literal]?.suspended !== true) {
+    } else if (!this.current_item_is_graded && this.review_states[this.current_item.literal]?.suspended !== true) {
       this.submit_answer();
     } else {
       this.advance();
@@ -228,11 +218,13 @@ const Review = {
     const is_correct = this.compare_answer(user_answer, correct_answer);
 
     const item_key = this.current_item.literal;
-    if (!this.item_states[item_key]) {
-      this.item_states[item_key] = {};
+    if (!this.review_states[item_key]) {
+      // @todo(orphen): Replace bespoke object creation with some kind of
+      // initializer function.
+      this.review_states[item_key] = {};
     }
 
-    this.item_states[item_key][this.current_component] = {
+    this.review_states[item_key][this.current_component] = {
       correct: is_correct,
       accepted: false,
     };
@@ -243,7 +235,7 @@ const Review = {
 
     const override_button = document.getElementById("btn-override");
     const show_info_button = document.getElementById("btn-show-info");
-    if (this.mode === Constants.ReviewMode.LEARN) {
+    if (this.mode === State.LEARN_STATE_STUDY_PHASE || this.mode === State.LEARN_STATE_REVIEW_PHASE) {
       show_info_button.classList.remove("disabled");
     } else {
       override_button.classList.remove("disabled");
@@ -262,16 +254,16 @@ const Review = {
     }
 
     const item_key = this.current_item.literal;
-    if (!this.item_states[item_key]) {
-      this.item_states[item_key] = {};
-      this.item_states[item_key].suspended = true;
+    if (!this.review_states[item_key]) {
+      this.review_states[item_key] = {};
+      this.review_states[item_key].suspended = true;
     } else {
-      this.item_states[item_key].suspended = !this.item_states[item_key].suspended;
+      this.review_states[item_key].suspended = !this.review_states[item_key].suspended;
     }
 
     const suspend_button = document.getElementById("btn-suspend");
     const answer_input = document.getElementById("answer-input");
-    if (this.item_states[item_key].suspended) {
+    if (this.review_states[item_key].suspended) {
       suspend_button.innerHTML = "unsuspend";
       suspend_button.classList.add("suspended");
       answer_input.classList.add("suspended");
@@ -284,11 +276,11 @@ const Review = {
 
   toggle_override() {
     if (!this.current_item_is_graded) { return; }
-    if (this.item_states[this.current_item]?.suspended) { return; }
+    if (this.review_states[this.current_item]?.suspended) { return; }
 
     const item_key = this.current_item.literal;
     const component = this.current_component;
-    const state = this.item_states[item_key][component];
+    const state = this.review_states[item_key][component];
 
     state.correct = !state.correct;
 
@@ -330,10 +322,10 @@ const Review = {
       <p><strong>Meanings:</strong> ${full_kanji_data.meanings.join(", ")}</p>
     `;
 
-    if (this.mode === Constants.ReviewMode.LEARN && this.learn_phase === LearnPhase.STUDY) {
+    if (this.mode === State.LEARN_STATE_STUDY_PHASE) {
       html += meanings;
       html += readings;
-    } else if (this.current_component === "reading") {
+    } else if (this.current_component === PromptedComponent.READING) {
       html += readings;
     } else {
       html += meanings;
@@ -357,7 +349,7 @@ const Review = {
 
   advance() {
     const item_key = this.current_item.literal;
-    const state = this.item_states[item_key];
+    const state = this.review_states[item_key];
     if (!state) {
       console.error("review: in `advance` but current item has no state");
     }
@@ -368,9 +360,11 @@ const Review = {
     if (item_suspended) {
       // No special logic.
     } else if (!state[this.current_component]) {
-      console.error("review: in `advance` but current item is missing component");
+      console.error(`review: in "advance" but current item is missing component "${this.current_component}"`);
     } else {
-      if (this.mode === Constants.ReviewMode.LEARN) {
+      if (this.mode === State.LEARN_STATE_STUDY_PHASE || this.mode === State.LEARN_STATE_REVIEW_PHASE) {
+        // When learning, only mark an answer as accepted if the answer was
+        // correct. In other words, require the user to get the answer correct.
         if (state[this.current_component].correct) {
           state[this.current_component].accepted = true;
         }
@@ -623,7 +617,7 @@ const Review = {
 
   get_next_item() {
     const incomplete = this.queue.filter(item => {
-      const state = this.item_states[item.literal];
+      const state = this.review_states[item.literal];
       const suspended = state?.suspended === true;
       const reading_done = state?.reading?.accepted === true;
       const meaning_done = state?.meaning?.accepted === true;
@@ -637,11 +631,11 @@ const Review = {
   },
 
   show_current_item() {
-    if (this.mode === Constants.ReviewMode.LEARN && this.learn_phase === LearnPhase.STUDY) {
-      this.current_item = this.queue[this.learn_index];
+    if (this.mode === State.LEARN_STATE_STUDY_PHASE) {
+      this.current_item = this.queue[this.learn_state_study_index];
 
       document.getElementById("kanji-display").textContent = this.current_item.literal;
-      document.getElementById("progress").textContent = `Learn: ${this.learn_index + 1} / ${this.queue.length}`;
+      document.getElementById("progress").textContent = `Learning: ${this.learn_state_study_index + 1} / ${this.queue.length}`;
       document.getElementById("btn-submit").textContent = "next";
 
       const suspend_button = document.getElementById("btn-suspend");
@@ -657,7 +651,7 @@ const Review = {
     } else {
       this.current_item = this.get_next_item();
 
-      if (!this.current_item) {
+     if (!this.current_item) {
         console.error("review: wanted to show next item but queue is empty");
         return;
       }
@@ -667,11 +661,11 @@ const Review = {
 
       document.getElementById("kanji-display").textContent = this.current_item.literal;
       document.getElementById("progress").textContent =
-        `${this.mode === Constants.ReviewMode.NORMAL ? "Reviewed" : "Learned"}: ${this.get_completed_count()} / ${this.queue.length}`;
+        `${this.mode === State.REVIEW_STATE ? "Reviewed" : "Learned"}: ${this.get_completed_count()} / ${this.queue.length}`;
 
       // Show a component that the user has not already completed.
-      const reading_done = this.item_states[this.current_item.literal]?.reading?.accepted === true;
-      const meaning_done = this.item_states[this.current_item.literal]?.meaning?.accepted === true;
+      const reading_done = this.review_states[this.current_item.literal]?.reading?.accepted === true;
+      const meaning_done = this.review_states[this.current_item.literal]?.meaning?.accepted === true;
 
       if (!reading_done && !meaning_done) {
         this.current_component = Math.random() < 0.5 ? "reading" : "meaning";
@@ -692,7 +686,7 @@ const Review = {
 
   get_completed_count() {
     return this.queue.filter(item => {
-      const state = this.item_states[item.literal];
+      const state = this.review_states[item.literal];
       return (state?.reading?.accepted && state?.meaning?.accepted) || state?.suspended;
     }).length;
   },
