@@ -6,25 +6,26 @@ export const App = {
   db: null,
 
   async init() {
-    console.log("main: initializing application");
+    console.log("index: initializing application");
 
     try {
       this.db = await Database.init();
-      console.log("main: database object stores are ready");
+      console.log("index: database object stores are ready");
 
       await Loader.load_static_data();
-      console.log("main: static data is loaded");
+      console.log("index: static data is loaded");
 
       this.render_progress_table();
       this.update_review_count();
 
-      console.log("main: application is fully initialized");
+      console.log("index: application is fully initialized");
     } catch (err) {
-      console.error("main: application initialization failed:", err);
+      console.error("index: application initialization failed:", err);
       this.show_error("Failed to initialize the app. Try refreshing the page.");
     }
 
     this.add_event_listeners();
+    this.render_next_available_review_time();
   },
 
   add_event_listeners() {
@@ -42,10 +43,49 @@ export const App = {
     });
   },
 
+  async render_next_available_review_time() {
+    try {
+      const user_kanji = await Database.get_all_user_kanji_states(this.db);
+      const now = new Date();
+
+      let earliest = null;
+      for (const item of user_kanji) {
+        if (item.available_at &&
+            item.interval_id > Constants.Interval.NEW &&
+            item.interval_id < Constants.Interval.COMPLETE) {
+          const available = new Date(item.available_at);
+          if (!earliest || available < earliest) {
+            earliest = available;
+          }
+        }
+      }
+
+      const time_element = document.getElementById("next-review-time");
+      if (!earliest) {
+        // No reviews scheduled.
+        time_element.style.display = "none";
+        return;
+      }
+
+      const diff_ms = earliest - now;
+      if (diff_ms <= 0) {
+        // Reviews are available now. This is indicated by the review button
+        // being enabled and the review count being shown in the button.
+        time_element.style.display = "none";
+        return;
+      }
+
+      const diff_hours = Math.ceil(diff_ms / (1000 * 60 * 60));
+      time_element.textContent = `Next review available in about ${diff_hours} hour${diff_hours > 1 ? "s" : ""}.`;
+    } catch (err) {
+      console.error(`index: failed to determine time until next review: ${err}`);
+    }
+  },
+
   async render_progress_table() {
     const curriculum = await Database.get_curriculum(this.db);
     if (!curriculum) {
-      console.error("main: can't populate progress table; missing curriculum");
+      console.error("index: can't populate progress table; missing curriculum");
       return;
     }
 
@@ -127,7 +167,7 @@ export const App = {
             percent_complete += (1.0 / total) * (state.interval_id / effective_num_intervals) * 100;
           }
         } else {
-          console.error(`main: invalid interval ID ${state.interval_id} in state for kanji ${literal}`);
+          console.error(`index: invalid interval ID ${state.interval_id} in state for kanji ${literal}`);
         }
       });
 
@@ -182,7 +222,7 @@ export const App = {
         btn.style.opacity = "1";
       }
     } catch (err) {
-      console.error(`main: failed to fetch number of items available for review: ${err}`);
+      console.error(`index: failed to fetch number of items available for review: ${err}`);
     }
   },
 
