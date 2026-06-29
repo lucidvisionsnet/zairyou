@@ -22,8 +22,9 @@
  * information before accepting the grading.
  */
 
-import { Database  } from "./database.js";
 import { Constants } from "./constants.js";
+import { Database  } from "./database.js";
+import { Types     } from "./types.js";
 
 const State = {
   LEARN_STATE_STUDY_PHASE: 0,
@@ -328,6 +329,7 @@ const Review = {
       return;
     }
 
+    let user_state = await Database.get_user_state_for_item(this.db, this.current_item.literal);
     const full_kanji_data = this.all_kanji.get(this.current_item.literal);
 
     const radical = this.radicals[full_kanji_data.radical - 1];
@@ -346,13 +348,23 @@ const Review = {
       <p><strong>Meanings:</strong> ${full_kanji_data.meanings.join(", ")}</p>
     `;
 
+    const user_meanings = `
+      <div class="user-meanings-section">
+        <strong>User meanings:</strong>
+        <input type="text" id="user-meanings-input" value="${user_state.user_meanings}"
+               placeholder="(add comma-separated meanings here)">
+      </div>
+    `;
+
     if (this.state === State.LEARN_STATE_STUDY_PHASE) {
       html += meanings;
+      html += user_meanings;
       html += readings;
     } else if (this.current_component === PromptedComponent.READING) {
       html += readings;
     } else {
       html += meanings;
+      html += user_meanings;
     }
 
     html += `<p><strong>Radical:</strong> ${radical_string}</p>`;
@@ -369,6 +381,37 @@ const Review = {
 
     info_container.innerHTML = html;
     info_container.style.display = "block";
+
+    this.configure_user_meanings_autosave();
+  },
+
+  configure_user_meanings_autosave() {
+    const input = document.getElementById("user-meanings-input");
+    if (!input) {
+      // It's possible we are not showing meanings at this time.
+      return;
+    }
+
+    input.addEventListener("blur", async () => {
+      const new_meanings = input.value.trim();
+
+      let user_state = await Database.get_user_state_for_item(this.db, this.current_item.literal);
+      const tx = Database.get_transaction(this.db, ["user_kanji"], "readwrite");
+      const store = tx.objectStore("user_kanji");
+      const new_state = Types.create_user_state(
+        this.current_item.literal,
+        { ...user_state, user_meanings: new_meanings }
+      );
+      store.put(new_state);
+
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = () => { resolve(); };
+        tx.onerror = () => {
+          console.error(`review: error when saving user meanings: ${tx.error}`);
+          reject(tx.error);
+        };
+      });
+    });
   },
 
   advance() {
@@ -426,46 +469,21 @@ const Review = {
   },
 
   async save_suspended_result(item) {
-    let user_state = await this.get_user_state_for_item(item.literal);
-    if (!user_state) {
-      // @todo(orphen): Create this object with a factory function to avoid
-      // bespoke construction.
-      user_state = {
-        literal: item.literal,
-        interval_id: Constants.Interval.NEW,
-        previous_interval_id: null,
-        last_reviewed: null,
-        available_at: null,
-      };
-    }
-
+    let user_state = await Database.get_user_state_for_item(this.db, item.literal);
     const tx = Database.get_transaction(this.db, ["user_kanji"], "readwrite");
-    tx.objectStore("user_kanji").put({
-      literal: item.literal,
-      interval_id: Constants.Interval.SUSPENDED,
-      previous_interval_id: user_state.interval_id,
-      last_reviewed: user_state.last_reviewed,
-      available_at: user_state.available_at,
-    });
+    const new_state = Types.create_user_state(
+      item.literal,
+      { ...user_state, interval_id: Constants.Interval.SUSPENDED }
+    );
+    tx.objectStore("user_kanji").put(new_state);
 
-    await new Promise(resolve => tx.concomplete = resolve);
+    await new Promise(resolve => tx.oncomplete = resolve);
     await Database.update_user_state_last_update_time(this.db);
   },
 
   async save_review_result(item, result) {
     const now = new Date().toISOString();
-    let user_state = await this.get_user_state_for_item(item.literal);
-    if (!user_state) {
-      // @todo(orphen): Create this object with a factory function to avoid
-      // bespoke construction.
-      user_state = {
-        literal: item.literal,
-        interval_id: Constants.Interval.NEW,
-        previous_interval_id: null,
-        last_reviewed: null,
-        available_at: null,
-      };
-    }
+    let user_state = await Database.get_user_state_for_item(this.db, item.literal);
 
     const was_correct = result.reading.correct && result.meaning.correct;
     const incorrect_behavior = await Database.get_user_configured_incorrect_behavior(this.db);
@@ -483,30 +501,23 @@ const Review = {
     }
 
     const tx = Database.get_transaction(this.db, ["user_kanji"], "readwrite");
-    tx.objectStore("user_kanji").put({
-      literal: item.literal,
-      interval_id: new_interval,
-      // Recall that `previous_interval_id` is only used when dealing with the
-      // suspended status; just preserve its old value, although we technically
-      // could set it to `null`, or anything for that matter.
-      previous_interval_id: user_state.previous_interval_id,
-      last_reviewed: now,
-      available_at: this.get_next_available_at(new_interval, now)
-    });
+    const new_state = Types.create_user_state(
+      item.literal,
+      {
+        ...user_state,
+        interval_id: new_interval,
+        last_reviewed: now,
+        available_at: this.get_next_available_at(new_interval, now)
+      }
+    );
+    tx.objectStore("user_kanji").put(new_state);
 
-    await new Promise(resolve => tx.concomplete = resolve);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(new Error("transaction aborted"));
+    });
     await Database.update_user_state_last_update_time(this.db);
-  },
-
-  // @todo(orphen): Move this into database.js and provide a factory function
-  // to create a default instance of a user state object so that we are not
-  // creating bespoke objects elsewhere.
-  get_user_state_for_item(literal) {
-    return new Promise((resolve) => {
-      const tx = Database.get_transaction(this.db, ["user_kanji"]);
-      const req = tx.objectStore("user_kanji").get(literal);
-      req.onsuccess = () => resolve(req.result);
-    });
   },
 
   get_next_interval(current_interval, now, last_reviewed) {
@@ -677,7 +688,7 @@ const Review = {
         if (curriculum[group_key]) {
           literals = literals.concat(curriculum[group_key]);
         } else {
-          console.log(`review: invalid curriculum group key: ${group_key}`);
+          console.error(`review: invalid curriculum group key: ${group_key}`);
         }
       });
     } else {

@@ -137,23 +137,6 @@ const Learn = {
 
   async start_batch(literals) {
     if (literals.length === 0) return;
-
-    const tx = Database.get_transaction(this.db, ["user_kanji"], "readwrite");
-    const store = tx.objectStore("user_kanji");
-
-    literals.forEach(literal => {
-      store.put({
-        literal,
-        interval_id: Constants.Interval.NEW,
-        previous_interval_id: null,
-        last_reviewed: null,
-        available_at: null,
-      });
-    });
-
-    await new Promise(resolve => tx.oncomplete = resolve);
-    await Database.update_user_state_last_update_time(this.db);
-
     const encoded = literals.join(",");
     window.location.href = `review.html?mode=${Constants.ReviewModeUrlParam.LEARN}&literals=${encoded}`;
   },

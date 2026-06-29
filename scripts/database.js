@@ -1,6 +1,7 @@
 /* Basic interface with IndexedDB. */
 
 import { Constants } from "./constants.js";
+import { Types     } from "./types.js";
 
 export const Database = {
   DB_NAME: "zairyou",
@@ -132,6 +133,32 @@ export const Database = {
       };
 
       req.onerror = () => reject(req.error);
+    });
+  },
+
+  /**
+   * Get the user state (progress information) for a specific item.
+   *
+   * @param {Object} db - An instance of an IndexedDB database to transact with,
+   *   obtainable via `Database.init`.
+   * @param {string} literal - The kanji literal to query for user progress.
+   * @return {Promise<Object>} The user state object for the queried literal. If
+   *   no state existed, default state will be created (but not saved!). The
+   *   shape of the state object is as returned by `types.create_user_state`.
+   */
+  get_user_state_for_item(db, literal) {
+    return new Promise((resolve, reject) => {
+      const tx = Database.get_transaction(db, ["user_kanji"]);
+      const req = tx.objectStore("user_kanji").get(literal);
+
+      req.onsuccess = () => {
+        resolve(req.result !== undefined ? req.result : Types.create_user_state(literal));
+      };
+
+      req.onerror = () => {
+        console.error(`review: database read error for ${literal}:`, req.error);
+        reject(req.error);
+      };
     });
   },
 
