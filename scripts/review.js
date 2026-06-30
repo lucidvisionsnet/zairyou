@@ -171,15 +171,17 @@ const Review = {
     // we disable that `input` when presenting the answer correctness. Disabling
     // stops the `keydown` event from triggering on the `input`.
     document.addEventListener("keydown", (e) => {
-      // @todo(orphen): Combine this with the keydown listener below.
+      // @todo(orphen): Figure out a cleaner way to avoid reacting when an
+      // input has focus.
+      const user_meanings_input = document.getElementById("user-meanings-input");
+      if (user_meanings_input && user_meanings_input === document.activeElement) {
+        return;
+      }
+
       if (e.key === "Enter") {
         e.preventDefault();
         this.handle_submit_or_continue();
-      }
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key.toLowerCase() === "o" &&
+      } else if (e.key.toLowerCase() === "o" &&
           (this.state === State.REVIEW_STATE || this.state === State.CHALLENGE_STATE)
            && this.current_item_is_graded) {
         this.toggle_override();
