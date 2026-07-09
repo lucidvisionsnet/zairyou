@@ -32,13 +32,23 @@ export const App = {
     // If we don't re-render the table on page resize, the CSS media property
     // will change the display style of the wide and narrow tables, but we won't
     // build one or the other. So we react to window resize and re-render
-    // on demand. At the same time, we debounce rendering so that we don't
-    // react too aggressively.
+    // on demand. We debounce rendering so that we don't react too aggressively.
     let resize_timeout = 0;
+
+    // At least Safari on mobile will trigger a resize event on scroll because
+    // the browser dynamically adds toolbars (address bar, bottom navigation).
+    // This causes the app to snap the view position back to the top of the page
+    // after we re-render the progress table. So, we filter resize events based
+    // on whether the page width actually changed.
+    let current_width = window.innerWidth;
+
     window.addEventListener("resize", () => {
+      if (window.innerWidth === current_width) { return; }
+
       clearTimeout(resize_timeout);
       resize_timeout = setTimeout(() => {
         this.render_progress_table();
+        current_width = window.innerWidth;
       }, 150);
     });
   },
