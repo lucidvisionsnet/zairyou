@@ -114,7 +114,7 @@ const Learn = {
 
     const count = this.selected_kanji.size;
 
-    count_element.textContent = `${count} selected`;
+    count_element.textContent = `${count}`;
 
     start_button.disabled = count === 0;
     clear_button.disabled = count === 0;

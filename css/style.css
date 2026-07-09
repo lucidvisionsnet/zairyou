@@ -355,10 +355,6 @@ body {
   margin: 1.5rem 0;
 }
 
-.kanji-grid.large-grid {
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-}
-
 .kanji-item {
   aspect-ratio: 1/1;
   display: flex;
