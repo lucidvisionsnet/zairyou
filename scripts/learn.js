@@ -86,9 +86,16 @@ const Learn = {
     // being called again in the lifetime of the page.
     this.update_selection_ui();
 
+    // @todo(orphen): On at least Safari, find a way to remove the sticky hover
+    // styling applied to kanji items on-touch. Sticky hover is visually
+    // confusing since it is not very different from the selected state.
+    // Things already tried that didn't work:
+    // - `hover: hover` media query
+    // - `screen and (max-width: NNNpx)` media query
+    // - creating a `button` element instead of a `div` element
     unlearned.forEach(kanji => {
       const div = document.createElement("div");
-      div.className = "kanji-item selectable";
+      div.className = "kanji-item";
       div.textContent = kanji.literal;
       div.dataset.literal = kanji.literal;
 
