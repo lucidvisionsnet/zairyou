@@ -47,11 +47,39 @@ body {
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
+.banner-content {
+  max-width: 1000px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 1rem;
+  margin: 0 auto;
+}
+
 .site-name {
   font-size: 1.8rem;
   font-weight: bold;
   text-decoration: none;
   color: white;
+}
+
+.about-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  border: 2px solid #fff;
+
+  text-decoration: none;
+  color: #fff;
+}
+
+.about-link:hover {
+  background-color: #fff;
+  color: var(--primary);
 }
 
 .content {
