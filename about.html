@@ -14,18 +14,111 @@
     </div>
   </header>
 
-  <main class="content">
+  <main class="content about">
+    <h1>About</h1>
+    <p>
+     This page explains what Zairyou is, how it works, and how the language data
+     was prepared.
+    </p>
+
+    <hr />
+
     <h1>Zairyou</h1>
     <p>
-    Zairyou (材料) is a free and open-source Japanese language-learning tool.
+     Zairyou (材料) is a free and open-source Japanese language-learning tool.
+     It exists to provide an open, accurate, convenient, user-customizable
+     learning experience for various elements of Japanese. Users can start
+     learning anything from the curriculum at any time and skip content they
+     are already familiar with.
     </p>
+
+    <h2>User Data</h2>
+    <p>
+     Zairyou runs entirely on your device, meaning that with the exception of
+     downloading the required site content, your learning progress is stored
+     entirely on your device and nowhere else. There are no user accounts,
+     no subscriptions or paywalls, no remote servers with your data. You have
+     full control of and responsibility for your user data. It is important that
+     you understand how to save and synchronize your data (including across
+     devices). For more on this, see the section on
+     <a href="#synchronization">synchronization</a>.
+    </p>
+
+    <hr />
+
     <h1>Curriculum</h1>
-    <h1>Learn</h1>
-    <h1>Review</h1>
-    <h1>Challenge</h1>
-    <h1>Tables</h1>
-    <h1>Settings</h1>
-    <h1>Progress</h1>
+    <h2>Kanji</h2>
+    <p>
+      Zairyou features the complete set of jouyou kanji (常用漢字), the subset of
+      kanji the Japanese Ministry of Education, Culture, Sports, Science, and
+      Technology
+      (<a href="https://www.mext.go.jp/index.htm">MEXT</a>) requires all students
+      in the Japanese school system to learn. The latest revision of the jouyou
+      kanji is from 2010 and features 2,136 characters. MEXT specifies the
+      jouyou kanji
+      <a href="https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/pdf/joyokanjihyo_20101130.pdf">here</a>,
+      in particular the characters, Japanese readings, and example words each
+      kanji appears in. Notably, MEXT does not define the meaning of individual
+      kanji.
+    </p>
+
+    <p>
+      Zairyou extracts jouyou kanji information from
+      <a href="https://www.edrdg.org/wiki/KANJIDIC_Project.html">kanjidic2</a>
+      by filtering all kanji for those that have a grade assigned. Note that
+      middle school is represented as grade 8. Zairyou extracts kanji stroke
+      diagrams from
+      <a href="https://github.com/KanjiVG/kanjivg/releases">KanjiVG</a>.
+    </p>
+
+    <p>
+      The first 1,026 kanji are called the kyouiku kanji (教育漢字) and are taught in
+      elementary school. The remaining kanji are taught in middle school. For the
+      kyouiku kanji, MEXT provides an
+      <a href="https://www.mext.go.jp/a_menu/shotou/new-cs/youryou/syo/koku/__icsFiles/afieldfile/2016/10/27/1234920.pdf">official table</a>
+      showing which kanji are taught in which grade. Note that elementary school
+      in Japan has 6 grades. The grade grouping for the portion taught in
+      middle school is determined by textbook authors. Note that middle school in
+      Japan has 3 grades.
+    </p>
+
+    <p>
+      Zairyou divides the jouyou kanji into 12 groups. The first 6 groups
+      correspond exactly to the sets of kanji taught in grades 1-6. The remaining
+      1,110 kanji are conveniently evenly divisible by 6, so Zairyou splits the
+      subset taught in middle school into 6 groups as well to keep the number of
+      kanji per group as similar as possible. Zairyou calls the elementary school
+      groups e1, e2, ..., e6 and the middle school groups m1, m2, ..., m6.
+    </p>
+
+    <p>
+      There is no official ordering of kanji in each grade. Zairyou orders kanji
+      in its groups by frequency, from more frequent to less frequent. With the
+      exception of a subset of kanji in the final group, m6, all kanji feature a
+      frequency score. Kanji in m6 without a frequency score come after the kanji
+      with a frequency score and are ordered arbitrarily. A kanji's frequency
+      score is extracted as-is from kanjidic2.
+    </p>
+
+    <h2>Radicals</h2>
+
+    <hr />
+
+    <h1>Usage</h1>
+
+    <h2>Learn</h2>
+
+    <h2>Review</h2>
+
+    <h2>Progress</h2>
+
+    <h2>Challenge</h2>
+
+    <h2>Tables</h2>
+
+    <h2>Settings</h2>
+    <h3 id="synchronization">Synchronization</h3>
+
   </main>
   <!-- <script type="module" src="/scripts/about.js"></script> -->
 </body>
