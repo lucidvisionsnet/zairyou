@@ -135,6 +135,9 @@ const Learn = {
     });
   },
 
+  // @todo(orphen): Signal to the review feature that we are a custom batch and
+  // have the review feature not perform batch repopulation if the user suspends
+  // an item in the batch.
   async start_batch(literals) {
     if (literals.length === 0) return;
     const encoded = literals.join(",");
