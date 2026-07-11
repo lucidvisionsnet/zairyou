@@ -329,10 +329,11 @@ body {
   cursor: pointer;
 }
 
-#all-unlearned-grid .kanji-item:hover {
-  border-color: var(--primary);
-  transform: scale(1.08);
-  background: #f0f7ff;
+@media (hover: hover) {
+  #all-unlearned-grid .kanji-item:hover {
+    border-color: var(--primary);
+    background: #f0f7ff;
+  }
 }
 
 .recommended-section,
@@ -365,11 +366,6 @@ body {
   border: 2px solid #ddd;
   border-radius: 12px;
   cursor: pointer;
-}
-
-.kanji-item:hover {
-  border-color: var(--primary);
-  transform: scale(1.08);
 }
 
 .kanji-item.selected {
