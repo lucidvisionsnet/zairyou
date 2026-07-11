@@ -86,20 +86,22 @@ function create_constants() {
       G8_6: "group_8_6",
     },
 
-    /** Group display names for the UI. */
+    /**
+     * Human-friendlier group display names. Keys come from the curriculum.
+     */
     GroupDisplay: {
-      group_1: "1",
-      group_2: "2",
-      group_3: "3",
-      group_4: "4",
-      group_5: "5",
-      group_6: "6",
-      group_8_1: "8.1",
-      group_8_2: "8.2",
-      group_8_3: "8.3",
-      group_8_4: "8.4",
-      group_8_5: "8.5",
-      group_8_6: "8.6",
+      group_1: "e1",
+      group_2: "e2",
+      group_3: "e3",
+      group_4: "e4",
+      group_5: "e5",
+      group_6: "e6",
+      group_8_1: "m1",
+      group_8_2: "m2",
+      group_8_3: "m3",
+      group_8_4: "m4",
+      group_8_5: "m5",
+      group_8_6: "m6",
     },
 
     /** Interval ID display names for the UI. */

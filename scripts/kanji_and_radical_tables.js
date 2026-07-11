@@ -1,7 +1,5 @@
 /** Functionality for kanji and radical tables in kanji_and_radicals.html. */
 
-// @todo(orphen): Allow filtering by reading.
-// @todo(orphen): Allow filtering by grade.
 // @todo(orphen): Allow filtering by interval.
 
 import { Database  } from "./database.js";

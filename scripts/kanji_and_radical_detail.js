@@ -1,5 +1,8 @@
 /** This script populates content in kanji_and_radical_detail.html. */
 
+// @todo(orphen): Have a kanji's detail page link to its corresponding radical's
+// detail page.
+
 import { Database  } from "./database.js";
 import { Constants } from "./constants.js";
 
@@ -38,9 +41,15 @@ const KanjiAndRadicalDetailView = {
     const svg_data = await Database.get_stroke_diagram_for(db, literal);
     const svg = svg_data ? `<div class="stroke-diagram">${svg_data}</div>` : "<p>None.</p>";
 
+    const curriculum = await Database.get_curriculum(db);
+    const group = Object.keys(curriculum).find(key => curriculum[key].includes(literal));
+    const group_display = Constants.GroupDisplay[group];
+
     container.innerHTML = `
       <h1 style="font-size: 6rem; margin: 0;">${kanji.literal}</h1>
-      <p><strong>Grade:</strong> ${kanji.grade} | <strong>Frequency:</strong> ${kanji.frequency ?? "N/A"}</p>
+      <p><strong>Grade:</strong> ${kanji.grade}</p>
+      <p><strong>Frequency:</strong> ${kanji.frequency ?? "N/A"}</p>
+      <p><strong>Curriculum Group:</strong> ${group_display}</p>
 
       <h2>Radical</h2>
       <p><strong>${radical.glyph}</strong>

@@ -189,14 +189,14 @@ export const App = {
           interval_bucket[Constants.Interval.SUSPENDED];
 
         row.innerHTML = `
-          <td><strong>${group_key.replace("group_", "").replace("_", ".")}</strong></td>
+          <td><strong>${Constants.GroupDisplay[group_key]}</strong></td>
           <td>${interval_bucket[Constants.Interval.NEW]}</td>
           <td>${learning_count}</td>
           <td>${Math.trunc(percent_complete)}%</td>
         `;
       } else {
         row.innerHTML = `
-          <td><strong>${group_key.replace("group_", "").replace("_", ".")}</strong></td>
+          <td><strong>${Constants.GroupDisplay[group_key]}</strong></td>
           <td>${interval_bucket[Constants.Interval.NEW]}</td>
           <td>${interval_bucket[Constants.Interval.HOURS_6]}</td>
           <td>${interval_bucket[Constants.Interval.HOURS_12]}</td>
