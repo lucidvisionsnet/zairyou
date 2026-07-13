@@ -99,6 +99,11 @@ const Review = {
    */
   learn_state_study_index: 0,
   /**
+   * Whether to repopulate the batch using the batch cache when the user
+   * suspends items in the queue.
+   */
+  repopulate_batch: true,
+  /**
    * A list of additional items that can be added to the queue in the event the
    * user suspends an item. This is only used in the learning state.
    */
@@ -128,6 +133,9 @@ const Review = {
     const mode = params.get("mode");
     if (mode === Constants.ReviewModeUrlParam.LEARN) {
       this.state = State.LEARN_STATE_STUDY_PHASE;
+    } else if (mode === Constants.ReviewModeUrlParam.LEARN_CUSTOM) {
+      this.state = State.LEARN_STATE_STUDY_PHASE;
+      this.repopulate_batch = false;
     } else if (mode === Constants.ReviewModeUrlParam.CHALLENGE) {
       this.state = State.CHALLENGE_STATE;
     } else {
@@ -241,18 +249,25 @@ const Review = {
         // tracking artifacts.
         delete this.review_states[this.current_item.literal];
 
-        // Try and add an item to the queue to replace the suspended one.
-        if (!this.learn_batch_cache.length) {
-          const curriculum = await Database.get_curriculum(this.db);
-          const user_kanji_list = await Database.get_all_user_kanji_states(this.db);
-          const user_map = new Map(user_kanji_list.map(u => [u.literal, u]));
-          const batch_size = 5;
-          this.learn_batch_cache = Database.get_recommended_batch(curriculum, user_map, batch_size, this.queue);
+        if (this.repopulate_batch) {
+          // Try to replace the suspended item in the queue with a new item.
+          if (!this.learn_batch_cache.length) {
+            const curriculum = await Database.get_curriculum(this.db);
+            const user_kanji_list = await Database.get_all_user_kanji_states(this.db);
+            const user_map = new Map(user_kanji_list.map(u => [u.literal, u]));
+            const batch_size = 5;
+            this.learn_batch_cache = Database.get_recommended_batch(curriculum, user_map, batch_size, this.queue);
+          }
+          this.queue.push(this.learn_batch_cache.shift());
+        } else if (this.queue.length === 0) {
+          // @todo(orphen): Consolidate exit handling.
+          window.location.href = "index.html";
+          return;
         }
-        this.queue.push(this.learn_batch_cache.shift());
       } else {
         this.learn_state_study_index++;
       }
+
       if (this.learn_state_study_index >= this.queue.length) {
         this.state = State.LEARN_STATE_REVIEW_PHASE;
         this.reset_for_next_item();

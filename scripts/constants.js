@@ -83,6 +83,7 @@ function create_constants() {
 
     ReviewModeUrlParam: {
       LEARN: "learn",
+      LEARN_CUSTOM: "learn_custom",
       NORMAL: "normal",
       CHALLENGE: "challenge",
     },

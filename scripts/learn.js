@@ -126,7 +126,7 @@ const Learn = {
     });
 
     document.getElementById("btn-start-custom").addEventListener("click", () => {
-      this.start_batch(Array.from(this.selected_kanji));
+      this.start_batch(Array.from(this.selected_kanji), Constants.ReviewModeUrlParam.LEARN_CUSTOM);
     });
 
     document.getElementById("btn-clear-selection").addEventListener("click", () => {
@@ -135,13 +135,10 @@ const Learn = {
     });
   },
 
-  // @todo(orphen): Signal to the review feature that we are a custom batch and
-  // have the review feature not perform batch repopulation if the user suspends
-  // an item in the batch.
-  async start_batch(literals) {
+  async start_batch(literals, mode = Constants.ReviewModeUrlParam.LEARN) {
     if (literals.length === 0) return;
     const encoded = literals.join(",");
-    window.location.href = `review.html?mode=${Constants.ReviewModeUrlParam.LEARN}&literals=${encoded}`;
+    window.location.href = `review.html?mode=${mode}&literals=${encoded}`;
   },
 };
 
