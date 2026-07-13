@@ -72,7 +72,7 @@ const Learn = {
 
     batch.forEach(item => {
       const div = document.createElement("div");
-      div.className = "kanji-item";
+      div.className = "kanji-box kanji-box-learn-table";
       div.textContent = item.literal;
       container.appendChild(div);
     });
@@ -88,7 +88,7 @@ const Learn = {
 
     unlearned.forEach(kanji => {
       const div = document.createElement("div");
-      div.className = "kanji-item";
+      div.className = "kanji-box kanji-box-learn-table";
       div.textContent = kanji.literal;
       div.dataset.literal = kanji.literal;
 

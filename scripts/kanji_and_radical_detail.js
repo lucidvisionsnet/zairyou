@@ -52,7 +52,7 @@ const KanjiAndRadicalDetailView = {
       <p><strong>Curriculum Group:</strong> ${group_display}</p>
 
       <h2>Radical</h2>
-      <p><strong>${radical.glyph}</strong>
+      <p><span class="kanji-box">${radical.glyph}</span>
          ${radical.variants.length ? " (" + radical.variants.join(", ") + ")" : ""}
          (${radical.meanings.join(", ")})
       </p>
