@@ -256,6 +256,13 @@ const Settings = {
     const tx = Database.get_transaction(this.db, ["user_kanji", "settings", "metadata"], "readwrite");
 
     const user_kanji_store = tx.objectStore("user_kanji");
+    try {
+      await Database.clear_object_store(user_kanji_store);
+    } catch (error) {
+      this.show_status("Failed to clear existing user progress.", "error");
+      return false;
+    }
+
     for (const [literal, state] of Object.entries(imported_state.kanji || {})) {
       user_kanji_store.put({
         literal,

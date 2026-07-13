@@ -276,4 +276,19 @@ export const Database = {
       return null;
     }
   },
+
+  /**
+   * @param {Object} object_store - A handle to an IndexedDB object store to
+   *   clear. This store's contents are cleared entirely, and this process is
+   *   irreversible.
+   * @return {Promise<bool>} A promise containing the success status of clearing
+   *   the object store.
+   */
+  async clear_object_store(object_store) {
+    return new Promise((resolve, reject) => {
+      const request = object_store.clear();
+      request.onsuccess = () => { resolve(true); };
+      request.onerror = (event) => { reject(event.target.error); };
+    });
+  },
 };
