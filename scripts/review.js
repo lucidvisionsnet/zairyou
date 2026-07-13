@@ -607,37 +607,22 @@ const Review = {
     return item_interval;
   },
 
-  // @todo(orphen): This can probably use Constants.IntervalDurations.
   get_next_available_at(interval_id, from_time_string) {
     if (interval_id == Constants.Interval.COMPLETE ||
         interval_id == Constants.Interval.SUSPENDED) {
       return null;
     }
 
-    let add_hours = 0;
-    switch (interval_id) {
-      case Constants.Interval.NEW     : add_hours = 0;    break;
-      case Constants.Interval.HOURS_6 : add_hours = 6;    break;
-      case Constants.Interval.HOURS_12: add_hours = 12;   break;
-      case Constants.Interval.DAYS_1  : add_hours = 24;   break;
-      case Constants.Interval.DAYS_2  : add_hours = 48;   break;
-      case Constants.Interval.DAYS_4  : add_hours = 96;   break;
-      case Constants.Interval.DAYS_8  : add_hours = 192;  break;
-      case Constants.Interval.DAYS_16 : add_hours = 384;  break;
-      case Constants.Interval.MONTHS_1: add_hours = 720;  break;
-      case Constants.Interval.MONTHS_2: add_hours = 1440; break;
-      default: {
-        console.error("review: out of range value in interval_id --> add-hours computation");
-        break;
-      }
+    const duration = Constants.IntervalDurations[interval_id];
+    if (!duration) {
+      console.error("review: interval out of range for duration lookup");
     }
 
-    const from_time = new Date(from_time_string);
-    const min_in_hour = 60;
-    const s_in_min = 60;
-    const ms_in_s = 1000;
-    const future_time = new Date(from_time.getTime() + add_hours * min_in_hour * s_in_min * ms_in_s);
-    return future_time.toISOString();
+    // We intentionally do math on instants and not timezoned times because
+    // Zairyou treats "one month" as 30 days.
+    const from_instant = Temporal.Instant.from(from_time_string);
+    const future_instant = from_instant.add(duration);
+    return future_instant.toString();
   },
 
   reset_for_next_item() {

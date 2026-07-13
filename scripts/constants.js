@@ -67,18 +67,20 @@ function create_constants() {
     /**
      * A map of numeric interval IDs to temporal durations for intervals that
      * participate in review scheduling. Recall that Zairyou treats any month as
-     * having 30 days for the purpose of review scheduling.
+     * having 30 days for the purpose of review scheduling. We specify all times
+     * in hours so that we can leverage Temporal's duration math without
+     * worrying about the nuances of days, such as those with leap seconds.
      */
     IntervalDurations: {
      1: Temporal.Duration.from({ hours: 6 }),
      2: Temporal.Duration.from({ hours: 12 }),
-     3: Temporal.Duration.from({ days: 1 }),
-     4: Temporal.Duration.from({ days: 2 }),
-     5: Temporal.Duration.from({ days: 4 }),
-     6: Temporal.Duration.from({ days: 8 }),
-     7: Temporal.Duration.from({ days: 16 }),
-     8: Temporal.Duration.from({ days: 30 }),
-     9: Temporal.Duration.from({ days: 60 }),
+     3: Temporal.Duration.from({ hours: 24 }),
+     4: Temporal.Duration.from({ hours: 48 }),
+     5: Temporal.Duration.from({ hours: 96 }),
+     6: Temporal.Duration.from({ hours: 192 }),
+     7: Temporal.Duration.from({ hours: 384 }),
+     8: Temporal.Duration.from({ hours: 720 }),
+     9: Temporal.Duration.from({ hours: 1440 }),
     },
 
     ReviewModeUrlParam: {
