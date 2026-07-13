@@ -103,6 +103,7 @@ const KanjiAndRadicalTables = {
       }
 
       const row = document.createElement("tr");
+      //@todo(orphen): Replace kanji-glyph class with kanji-box?
       row.innerHTML = `
         <td><span class="kanji-glyph" data-literal="${kanji.literal}">${kanji.literal}</span></td>
         <td>${radicals_list[kanji.radical - 1].glyph}</td>

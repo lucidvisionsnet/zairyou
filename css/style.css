@@ -2,16 +2,20 @@
 
 :root {
   --primary: #2c5aa0;
-  --accent: #e67e22;
   --text: #333;
   --page-background: #f5f5f5;
   --shadow-light-gray: rgba(0, 0, 0, 0.1);
   --shadow-light-blue: rgba(33, 150, 243, 0.2);
-  --light: #f8f9fa;
-  --border: #ddd;
   --success: #d4edda;
   --error: #f8d7da;
   --status-info: #3498db;
+
+  --banner-text-color: white;
+
+  --small-text-color: #666;
+
+  --border-color: #ccc;
+  --button-background-hover: #1e4a85;
 }
 
 /***************************** Base styling. **********************************/
@@ -45,7 +49,7 @@ body {
 
 .banner {
   background: var(--primary);
-  color: white;
+  color: var(--banner-text-color);
   padding: 0.5rem 1rem;
   box-shadow: 0 2px 4px var(--shadow-light-gray);
 }
@@ -155,7 +159,7 @@ h2, h3, h4, h5, h6 {
 .zairyou-table td {
   padding: 0.75rem 0.6rem;
   text-align: center;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .zairyou-table th {
@@ -251,7 +255,7 @@ h2, h3, h4, h5, h6 {
   width: 1.75em;
   height: 1.75em;
 
-  border: 2px solid #ddd;
+  border: 2px solid var(--border-color);
   border-radius: 12px;
   background: #f8f9fa;
   font-size: 1.5rem;
@@ -323,14 +327,14 @@ h2, h3, h4, h5, h6 {
   flex: 1;
   min-width: 280px;
   padding: 0.7rem 1rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 1rem;
 }
 
 .filter-controls select {
   padding: 0.7rem 1rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 1rem;
   background: white;
@@ -484,7 +488,7 @@ h2, h3, h4, h5, h6 {
   max-width: 420px;
   padding: 1rem 1.2rem;
   font-size: 1.3rem;
-  border: 2px solid #ddd;
+  border: 2px solid var(--border-color);
   border-radius: 8px;
   margin-bottom: 1.5rem;
   text-align: center;
@@ -588,7 +592,7 @@ h2, h3, h4, h5, h6 {
   width: 100%;
   max-width: 500px;
   padding: 0.7rem 0.9rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 1rem;
 }
@@ -596,7 +600,7 @@ h2, h3, h4, h5, h6 {
 .form-group small {
   display: block;
   margin-top: 0.4rem;
-  color: #666;
+  color: var(--small-text-color);
   font-size: 0.9rem;
 }
 
@@ -632,7 +636,7 @@ h2, h3, h4, h5, h6 {
 }
 
 .actions button:hover {
-  background: #1e4a85;
+  background: var(--button-background-hover);
 }
 
 #btn-save-settings {
@@ -650,6 +654,7 @@ h2, h3, h4, h5, h6 {
 }
 
 /** Editor. */
+/** This section can use bespoke styling since it's a developer tool. */
 
 .kanji-editor-grid {
   display: grid;
@@ -684,7 +689,7 @@ h2, h3, h4, h5, h6 {
 .kanji-edit-row input {
   width: 100%;
   padding: 0.7rem 0.9rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 1rem;
   box-sizing: border-box;
