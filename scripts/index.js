@@ -86,7 +86,23 @@ export const App = {
       }
 
       const diff_hours = Math.ceil(diff_ms / (1000 * 60 * 60));
-      time_element.textContent = `Next review available in about ${diff_hours} hour${diff_hours > 1 ? "s" : ""}.`;
+
+      const days_in_month = 30;
+      const hours_in_day = 24;
+      const hours_in_month = days_in_month * hours_in_day;
+
+      if (diff_hours / hours_in_month > 1) {
+        const diff_months = Math.ceil(diff_hours / hours_in_month);
+        const unit = `month${diff_months > 1 ? "s" : ""}`;
+        time_element.textContent = `Next review available in about ${diff_months} ${unit}.`;
+      } else if (diff_hours / hours_in_day > 1) {
+        const diff_days = Math.ceil(diff_hours / hours_in_day);
+        const unit = `day${diff_days > 1 ? "s" : ""}`;
+        time_element.textContent = `Next review available in about ${diff_days} ${unit}.`;
+      } else {
+        const unit = `hour${diff_hours > 1 ? "s" : ""}`;
+        time_element.textContent = `Next review available in about ${diff_hours} ${unit}.`;
+      }
     } catch (err) {
       console.error(`index: failed to determine time until next review: ${err}`);
     }
