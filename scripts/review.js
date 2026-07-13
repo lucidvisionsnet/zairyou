@@ -38,6 +38,47 @@ const PromptedComponent = {
   MEANING: "meaning",
 }
 
+/**
+ * @param {Object} [props] - Properties to initialize the review state with.
+ *   This function prints a warning if unsupported properties exist in the
+ *   provided object. If the caller does not provide a property needed to
+ *   initialize the object, a default value is used.
+ *
+ *   Properties:
+ *   - meaning_correct: {bool}
+ *   - meaning_accepted: {bool}
+ *   - reading_correct: {bool}
+ *   - reading_accepted: {bool}
+ *   - suspended: {bool}
+ *
+ * @return {Object} A review state object with all properties set to default
+ * values.
+ */
+function create_review_state({
+  meaning_correct,
+  meaning_accepted,
+  reading_correct,
+  reading_accepted,
+  suspended,
+  ...unsupported_keys} = {}
+) {
+  if (unsupported_keys.length) {
+    console.error(`types: unsupported keys provided to create_user_state: ${unsupported_keys}`);
+  }
+
+  return {
+    "meaning": {
+      "correct":  meaning_correct  || false,
+      "accepted": meaning_accepted || false
+    },
+    "reading": {
+      "correct":  reading_correct  || false,
+      "accepted": reading_accepted || false
+    },
+    "suspended": suspended || false,
+  };
+}
+
 const Review = {
   db: null,
   /** Holds items to review. */
@@ -62,14 +103,7 @@ const Review = {
    * user suspends an item. This is only used in the learning state.
    */
   learn_batch_cache: [],
-  /**
-   * This tracks the review state of an item.
-   * kanji_literal: {
-   *    "meaning": { "correct": bool, "accepted": bool },
-   *    "reading": { "correct": bool, "accepted": bool },
-   *    "suspended": bool,
-   *  }
-   */
+  /** This tracks the review state of items. kanji_literal -> review_state. */
   review_states: {},
   /**
    * All kanji from the backing database; we'll need this to look up readings,
@@ -242,9 +276,7 @@ const Review = {
 
     const item_key = this.current_item.literal;
     if (!this.review_states[item_key]) {
-      // @todo(orphen): Replace bespoke object creation with some kind of
-      // initializer function.
-      this.review_states[item_key] = {};
+      this.review_states[item_key] = create_review_state();
     }
 
     this.review_states[item_key][this.current_component] = {
@@ -648,15 +680,7 @@ const Review = {
     this.queue = literals.map(lit => {
       const existing = user_map.get(lit);
       return existing ||
-        // @todo(orphen): Create a type for this object, since it needs to stay
-        // in sync with the kanji state in IndexedDB.
-        {
-          literal: lit,
-          interval_id: Constants.Interval.NEW,
-          previous_interval_id: null,
-          last_reviewed: null,
-          available_at: null
-        };
+        Types.create_user_state(lit, { interval_id: Constants.Interval.NEW });
     });
 
     // If the user suspends an item in Learn mode and then refreshes the page
@@ -703,14 +727,8 @@ const Review = {
     literals = [...new Set(literals)];
 
     this.queue = literals.map(lit => {
-      // @todo(orphen): Replace bespoke object creation with a factory function.
-      const user_state = user_map.get(lit) || {
-        literal: lit,
-        interval_id: Constants.Interval.NEW,
-        previous_interval_id: null,
-        last_reviewed: null,
-        available_at: null
-      };
+      const user_state = user_map.get(lit) ||
+        Types.create_user_state(lit, { interval_id: Constants.Interval.NEW });
       return user_state;
     });
 
@@ -719,13 +737,16 @@ const Review = {
     if (components !== "both") {
       const skip_component = components === "reading"? "meaning" : "reading";
       this.queue.forEach(item => {
-        this.review_states[item.literal] = {};
-        const state = this.review_states[item.literal];
-        state[skip_component] = {};
-        state[skip_component] = {
-          "correct": true,
-          "accepted": true
-        };
+        if (components === "reading") {
+          this.review_states[item.literal] = create_review_state(
+            { "meaning_correct": true, "meaning_accepted": true }
+          );
+        } else {
+          this.review_states[item.literal] = create_review_state(
+            { "reading_correct": true, "reading_accepted": true }
+          );
+          console.log(JSON.stringify(this.review_states[item.literal], null, 2));
+        }
       });
     }
 

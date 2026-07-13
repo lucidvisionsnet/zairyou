@@ -9,11 +9,10 @@ export const Types = {
    * @param {string} literal - The kanji literal the state is for.
    * @param {Object} [props] - Properties to initialize the user state with.
    *   This function prints a warning if unsupported properties exist in the
-   *   provided object. If the user does not provide a property needed to
+   *   provided object. If the caller does not provide a property needed to
    *   initialize the object, a default value is used.
    *
    *   Properties:
-   *   - literal: string, required
    *   - interval_id: {number}
    *   - previous_interval_id: {number|null}
    *   - last_reviewed: {Date string|null}
