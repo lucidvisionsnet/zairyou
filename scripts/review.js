@@ -559,11 +559,40 @@ const Review = {
       return Constants.Interval.COMPLETE;
     }
 
-    let next = current_interval + 1;
-    // @todo(orphen): Implement multi-interval credit here.
-    return next;
+    if (last_reviewed === null) {
+      return current_interval + 1;
+    }
+
+    // Compute potential multi-interval credit.
+    const start_instant = Temporal.Instant.from(last_reviewed);
+    const end_instant = Temporal.Instant.from(now);
+    let accumulated_duration = end_instant.since(start_instant, { largestUnit: "hour" });
+
+    // Keep this around for debugging's sake for now, until we build empirical
+    // confidence with this function's implementation, introduce tests, etc.
+    console.log(`previous interval: ${current_interval}, ` +
+                `time since last review: ${accumulated_duration}`);
+
+    let item_interval = current_interval;
+    let candidate_duration = Constants.IntervalDurations[item_interval]
+
+    // While our accumulated duration is 0 or positive...
+    while (Temporal.Duration.compare(accumulated_duration, candidate_duration) >= 0) {
+      item_interval += 1;
+      if (item_interval > Constants.Interval.MONTHS_2) {
+        item_interval = Constants.Interval.COMPLETE;
+        break;
+      }
+
+      accumulated_duration = accumulated_duration.subtract(candidate_duration);
+      candidate_duration = Constants.IntervalDurations[item_interval]
+    }
+
+    console.log(`next interval: ${item_interval}`);
+    return item_interval;
   },
 
+  // @todo(orphen): This can probably use Constants.IntervalDurations.
   get_next_available_at(interval_id, from_time_string) {
     if (interval_id == Constants.Interval.COMPLETE ||
         interval_id == Constants.Interval.SUSPENDED) {
