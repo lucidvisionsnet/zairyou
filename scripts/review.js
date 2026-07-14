@@ -274,19 +274,19 @@ const Review = {
       }
       this.show_current_item();
     } else if (!this.current_item_is_graded && this.review_states[this.current_item.literal]?.suspended !== true) {
-      this.submit_answer();
+      await this.submit_answer();
     } else {
       this.advance();
     }
   },
 
-  submit_answer() {
+  async submit_answer() {
     const input = document.getElementById("answer-input");
     const user_answer = input.value.trim();
 
     if (!user_answer) return;
 
-    const correct_answer = this.get_correct_answer();
+    const correct_answer = await this.get_correct_answer();
     const is_correct = this.compare_answer(user_answer, correct_answer);
 
     const item_key = this.current_item.literal;
@@ -646,7 +646,7 @@ const Review = {
     info.style.display = "none";
   },
 
-  get_correct_answer() {
+  async get_correct_answer() {
     if (!this.current_item) { return; }
 
     const kanji_data = this.all_kanji.get(this.current_item.literal);
@@ -656,7 +656,13 @@ const Review = {
       const kunyomi = (kanji_data.kunyomi || []).map(r => wanakana.toHiragana(r));
       return [...onyomi, ...kunyomi].join(",");
     } else {
-      return (kanji_data.meanings || []).join(",");
+      // @todo(orphen): Remove `this.all_kanji` entirely and always look up item
+      // state on demand? See comment immediately below.
+
+      // Can't rely on `this.all_kanji` because that state may be stale if the
+      // user has added custom meanings to kanji during the review session.
+      const user_state = await Database.get_user_state_for_item(this.db, this.current_item.literal);
+      return [...kanji_data.meanings, user_state.user_meanings || ""].join(",");
     }
   },
 

@@ -2,6 +2,7 @@
 
 // @todo(orphen): Have a kanji's detail page link to its corresponding radical's
 // detail page.
+// @todo(orphen): Render user meanings.
 
 import { Database  } from "./database.js";
 import { Constants } from "./constants.js";

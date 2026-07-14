@@ -1,6 +1,7 @@
 /** Functionality for kanji and radical tables in kanji_and_radicals.html. */
 
 // @todo(orphen): Allow filtering by interval.
+// @todo(orphen): Allow filtering by user meanings.
 
 import { Database  } from "./database.js";
 import { Constants } from "./constants.js";
