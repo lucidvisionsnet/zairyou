@@ -15,15 +15,27 @@
   </header>
 
   <main class="content">
-    <h1>Kanji Data Editor</h1>
-    
-    <div class="actions">
-      <button id="btn-export">Export to JSON</button>
-      <button id="btn-import">Import JSON</button>
-    </div>
+  <h1>Kanji Data Editor</h1>
 
-    <div id="kanji-list" class="kanji-editor-grid"></div>
-  </main>
+  <div class="actions">
+    <button id="btn-export">Export to JSON</button>
+    <button id="btn-import">Import JSON</button>
+  </div>
+
+  <div id="progress"></div>
+
+  <table class="kanji-editor-table">
+    <thead>
+      <tr>
+        <th style="width: 80px;">Kanji</th>
+        <th>Onyomi</th>
+        <th>Kunyomi</th>
+        <th>Examples</th>
+      </tr>
+    </thead>
+    <tbody id="kanji-list"></tbody>
+  </table>
+</main>
 
   <script type="module" src="scripts/editor.js"></script>
 </body>
