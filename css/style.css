@@ -536,6 +536,20 @@ h2, h3, h4, h5, h6 {
   cursor: not-allowed;
 }
 
+.user-meanings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.user-meanings-section input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
 .review-controls button.suspended {
   background-color: #8ccdff;
 }

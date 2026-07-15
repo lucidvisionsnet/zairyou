@@ -399,7 +399,7 @@ const Review = {
 
     const user_meanings = `
       <div class="user-meanings-section">
-        <strong>User meanings:</strong>
+        <strong>User meanings</strong>
         <input type="text" id="user-meanings-input" value="${user_state.user_meanings}"
                placeholder="(add comma-separated meanings here)">
       </div>
