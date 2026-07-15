@@ -462,11 +462,18 @@ h2, h3, h4, h5, h6 {
 
 .item-info {
   margin-top: 1.5rem;
-  padding: 0.25rem 1rem;
+  padding: 1rem;
   background: #f8f9fa;
   border-radius: 8px;
   text-align: left;
   display: none;
+}
+
+/* `first-child` is an unfortunate one-off, but we'd like to preserve the margin
+ * on all other p elements in the item info. The first's margin combines with
+ * the containing div's padding to consume an unnecessary amount of space. */
+.item-info p:first-child {
+  margin-top: 0;
 }
 
 .huge-kanji {
@@ -536,13 +543,13 @@ h2, h3, h4, h5, h6 {
   cursor: not-allowed;
 }
 
-.user-meanings-section {
+.user-section {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.user-meanings-section input {
+.user-section input {
   width: 100%;
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--border-color);

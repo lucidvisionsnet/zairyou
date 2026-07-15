@@ -216,7 +216,9 @@ const Review = {
       // @todo(orphen): Figure out a cleaner way to avoid reacting when an
       // input has focus.
       const user_meanings_input = document.getElementById("user-meanings-input");
-      if (user_meanings_input && user_meanings_input === document.activeElement) {
+      const user_hint_input = document.getElementById("user-help-input");
+      if ((user_meanings_input && user_meanings_input === document.activeElement) ||
+          (user_hint_input && user_hint_input === document.activeElement)) {
         return;
       }
 
@@ -312,6 +314,12 @@ const Review = {
       show_info_button.classList.remove("disabled");
     }
 
+    // If the user was showing item info before submitting their answer, the
+    // item info display will be for a different state than we are now in.
+    // Simply hide the item info.
+    this.show_item_info = false;
+    this.render_item_info();
+
     this.current_item_is_graded = true;
 
     document.getElementById("btn-submit").textContent = "continue";
@@ -364,8 +372,6 @@ const Review = {
   },
 
   toggle_item_info() {
-    if (!this.current_item_is_graded) { return; }
-
     this.show_item_info = !this.show_item_info;
     this.render_item_info();
   },
@@ -388,7 +394,6 @@ const Review = {
     }
     radical_string += ` (${radical.meanings.join(", ")})`;
 
-    let html = "";
     let readings = `
       <p><strong>Onyomi:</strong> ${(full_kanji_data.onyomi || []).join(", ")}</p>
       <p><strong>Kunyomi:</strong> ${(full_kanji_data.kunyomi || []).join(", ")}</p>
@@ -398,69 +403,112 @@ const Review = {
     `;
 
     const user_meanings = `
-      <div class="user-meanings-section">
-        <strong>User meanings</strong>
+      <div class="user-section">
+        <strong>User Meanings</strong>
         <input type="text" id="user-meanings-input" value="${user_state.user_meanings}"
                placeholder="(add comma-separated meanings here)">
       </div>
     `;
 
+    const radical_html = `<p><strong>Radical:</strong> ${radical_string}</p>`;
+
+    const svg = await Database.get_stroke_diagram_for(this.db, this.current_item.literal);
+    const svg_html = `
+      <p><strong>Stroke Diagram:</strong></p>
+      <div class="stroke-diagram">
+        ${svg}
+      </div>
+    `;
+
+    const user_hint = `
+      <div class="user-section">
+        <strong>User Hint</strong>
+        <input type="text" id="user-hint-input" value="${user_state.user_hint}"
+               placeholder="(add your own hint here)">
+      </div>
+    `;
+
+
+    let html = "";
+    // The branch order here is important. Checking if the item is graded must
+    // come after we check if we are in the learning phase but before we check
+    // if we are testing for a specific component.
     if (this.state === State.LEARN_STATE_STUDY_PHASE) {
       html += meanings;
       html += user_meanings;
       html += readings;
+      html += radical_html;
+      html += svg_html;
+      html += user_hint;
+    } else if (!this.current_item_is_graded) {
+      html += user_hint;
     } else if (this.current_component === PromptedComponent.READING) {
       html += readings;
+      html += radical_html;
+      html += svg_html;
+      html += user_hint;
     } else {
       html += meanings;
       html += user_meanings;
-    }
-
-    html += `<p><strong>Radical:</strong> ${radical_string}</p>`;
-
-    const svg = await Database.get_stroke_diagram_for(this.db, this.current_item.literal);
-    if (svg) {
-      html += `
-        <p><strong>Stroke Diagram:</strong></p>
-        <div class="stroke-diagram">
-          ${svg}
-        </div>
-      `;
+      html += radical_html;
+      html += svg_html;
+      html += user_hint;
     }
 
     info_container.innerHTML = html;
     info_container.style.display = "block";
 
-    this.configure_user_meanings_autosave();
+    this.configure_user_data_autosave();
   },
 
-  configure_user_meanings_autosave() {
-    const input = document.getElementById("user-meanings-input");
-    if (!input) {
-      // It's possible we are not showing meanings at this time.
-      return;
+  configure_user_data_autosave() {
+    const user_meanings_input = document.getElementById("user-meanings-input");
+    if (user_meanings_input) {
+      user_meanings_input.addEventListener("blur", async () => {
+        const new_meanings = user_meanings_input.value.trim();
+
+        let user_state = await Database.get_user_state_for_item(this.db, this.current_item.literal);
+        const tx = Database.get_transaction(this.db, ["user_kanji"], "readwrite");
+        const store = tx.objectStore("user_kanji");
+        const new_state = Types.create_user_state(
+          this.current_item.literal,
+          { ...user_state, user_meanings: new_meanings }
+        );
+        store.put(new_state);
+
+        await new Promise((resolve, reject) => {
+          tx.oncomplete = () => { resolve(); };
+          tx.onerror = () => {
+            console.error(`review: error when saving user meanings: ${tx.error}`);
+            reject(tx.error);
+          };
+        });
+      });
     }
 
-    input.addEventListener("blur", async () => {
-      const new_meanings = input.value.trim();
+    const user_hint_input = document.getElementById("user-hint-input");
+    if (user_hint_input) {
+      user_hint_input.addEventListener("blur", async () => {
+        const new_hint = user_hint_input.value.trim();
 
-      let user_state = await Database.get_user_state_for_item(this.db, this.current_item.literal);
-      const tx = Database.get_transaction(this.db, ["user_kanji"], "readwrite");
-      const store = tx.objectStore("user_kanji");
-      const new_state = Types.create_user_state(
-        this.current_item.literal,
-        { ...user_state, user_meanings: new_meanings }
-      );
-      store.put(new_state);
+        let user_state = await Database.get_user_state_for_item(this.db, this.current_item.literal);
+        const tx = Database.get_transaction(this.db, ["user_kanji"], "readwrite");
+        const store = tx.objectStore("user_kanji");
+        const new_state = Types.create_user_state(
+          this.current_item.literal,
+          { ...user_state, user_hint: new_hint }
+        );
+        store.put(new_state);
 
-      await new Promise((resolve, reject) => {
-        tx.oncomplete = () => { resolve(); };
-        tx.onerror = () => {
-          console.error(`review: error when saving user meanings: ${tx.error}`);
-          reject(tx.error);
-        };
+        await new Promise((resolve, reject) => {
+          tx.oncomplete = () => { resolve(); };
+          tx.onerror = () => {
+            console.error(`review: error when saving user hint: ${tx.error}`);
+            reject(tx.error);
+          };
+        });
       });
-    });
+    }
   },
 
   advance() {
@@ -824,13 +872,12 @@ const Review = {
     } else {
       this.current_item = this.get_next_item();
 
-     if (!this.current_item) {
+      if (!this.current_item) {
         console.error("review: wanted to show next item but queue is empty");
         return;
       }
 
       document.getElementById("btn-override").classList.add("disabled");
-      document.getElementById("btn-show-info").classList.add("disabled");
 
       document.getElementById("kanji-display").textContent = this.current_item.literal;
 

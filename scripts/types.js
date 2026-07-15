@@ -18,6 +18,7 @@ export const Types = {
    *   - last_reviewed: {Date string|null}
    *   - available_at: {Date string|null}
    *   - user_meanings: {string}
+   *   - user_hint: {string}
    *
    * @return {Object} The user state object in canonical form.
    */
@@ -29,6 +30,7 @@ export const Types = {
       last_reviewed,
       available_at,
       user_meanings,
+      user_hint,
       ...unsupported_keys} = {}
   ) {
     if (unsupported_keys.length) {
@@ -42,6 +44,7 @@ export const Types = {
       last_reviewed: last_reviewed || null,
       available_at: available_at || null,
       user_meanings: user_meanings || "",
+      user_hint: user_hint || "",
     };
   },
 };

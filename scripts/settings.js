@@ -2,6 +2,7 @@
 
 import { Database  } from "./database.js";
 import { Constants } from "./constants.js";
+import { Types     } from "./types.js";
 
 const Settings = {
   db: null,
@@ -264,13 +265,7 @@ const Settings = {
     }
 
     for (const [literal, state] of Object.entries(imported_state.kanji || {})) {
-      user_kanji_store.put({
-        literal,
-        interval_id: state.interval_id,
-        previous_interval_id: state.previous_interval_id,
-        last_reviewed: state.last_reviewed,
-        available_at: state.available_at
-      });
+      user_kanji_store.put(Types.create_user_state(literal, { ...state }));
     }
 
     if (imported_state.default_batch_size) {
