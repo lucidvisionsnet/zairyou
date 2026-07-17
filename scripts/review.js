@@ -390,7 +390,7 @@ const Review = {
     const radical = this.radicals[full_kanji_data.radical - 1];
     let radical_string = `${radical.glyph}`;
     if (radical.variants.length) {
-      radical_string += ` (${radical.variants.join(", ")})`;
+      radical_string += ` (${radical.variants.map(v => v.glyph).join(", ")})`;
     }
     radical_string += ` (${radical.meanings.join(", ")})`;
 

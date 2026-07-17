@@ -82,15 +82,27 @@ const KanjiAndRadicalDetailView = {
       return;
     }
 
+    let variant_literals = "";
+    if (radical.variants) {
+      variant_literals = `<strong>Variants:</strong> ${radical.variants.map(v => v.glyph).join(", ")}`;
+    }
+
+    let variants_and_readings = "";
+    radical.variants.forEach(v => {
+      variants_and_readings += `<p>${v.glyph} (${v.reading})</p>`;
+    });
+
     container.innerHTML = `
       <h1 style="font-size: 5rem;">${radical.glyph}</h1>
-      <p><strong>Radical #${radical.number}</strong></p>
-
-      <h2>Variants</h2>
-      <p>${radical.variants.join(", ")}</p>
+      ${variant_literals}
+      <p><strong>Radical number:</strong> ${radical.number}</p>
 
       <h2>Meanings</h2>
-      <ul>${radical.meanings.map(m => `<li>${m}</li>`).join("")}</ul>
+      <p>${radical.meanings.join(", ")}</p>
+
+      <h2>Readings</h2>
+      <p>${radical.glyph}: ${radical.reading}</p>
+      ${variants_and_readings}
 
       <button onclick="history.back()">← Back</button>
     `;

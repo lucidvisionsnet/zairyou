@@ -135,9 +135,10 @@ const KanjiAndRadicalTables = {
       const row = document.createElement("tr");
       row.innerHTML = `
         <td><span class="kanji-glyph" data-number="${radical.number}">${radical.glyph}</span></td>
-        <td>${radical.variants.join(", ")}</td>
-        <td>${radical.number}</td>
+        <td>${radical.variants.map(r => r.glyph).join(", ")}</td>
+        <td>${radical.reading}</td>
         <td>${radical.meanings.join(", ")}</td>
+        <td>${radical.number}</td>
       `;
       tbody.appendChild(row);
     });
