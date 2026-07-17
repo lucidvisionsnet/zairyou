@@ -131,7 +131,10 @@ const KanjiAndRadicalTables = {
     const tbody = document.getElementById("radicals-body");
     tbody.innerHTML = "";
 
-    radicals_list.forEach(radical => {
+    for (const radical of radicals_list) {
+      // Don't advertise radicals that don't correspond to any jouyou kanji.
+      if (radical.num_root_in_kanji === 0) { continue; }
+
       const row = document.createElement("tr");
       row.innerHTML = `
         <td><span class="kanji-glyph" data-number="${radical.number}">${radical.glyph}</span></td>
@@ -141,7 +144,7 @@ const KanjiAndRadicalTables = {
         <td>${radical.number}</td>
       `;
       tbody.appendChild(row);
-    });
+    }
 
     tbody.querySelectorAll(".kanji-glyph").forEach(el => {
       el.addEventListener("click", () => {

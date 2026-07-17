@@ -11,37 +11,9 @@ KANGXI_RADICALS_JSON_FILENAME = "./dbs/kangxi_radicals.json"
 NUM_JOUYOU_KANJI = 2136
 NUM_KANGXI_RADICALS = 214
 
-@dataclass(frozen=True, order=True)
-class RadicalWithCount:
-    literal: str
-    """The radical literal, such as '一'."""
-    kangxi_number: int
-    """The radical number; valid values are {1, NUM_KANGXI_RADICALS}."""
-    root_in_kanji: int
-    """The number of kanji featuring this radical as their root."""
-
-def dataclass_fields_and_types_to_str(dataclass_type: type) -> str:
-    string = ""
-    for field in fields(dataclass_type):
-        if string:
-            string += "\n"
-
-        # For non-generic types like `int`, `__name__` is clearest.
-        # For generic types like `list[str]`, we rely on `str()`.
-        the_type = field.type.__name__
-        if hasattr(field.type, "__origin__"):
-            the_type = str(field.type)
-        string += f"{field.name}: {the_type}"
-    return string
-
 __doc__ = f"""
 Counts the number of times each Kangxi radical is used as a root in the jouyou
-kanji. Prints the counts to stdout as JSON. The schema is
-`array[RadicalWithCount]` where the structure of `RadicalWithCount` is
-
-```
-{dataclass_fields_and_types_to_str(RadicalWithCount)}
-```
+kanji. Prints the counts to stdout as `radical: count`, 1 line per radical.
 
 Expects kanji and radical JSON databases at the following location relative to
 the current working directory:
@@ -66,16 +38,12 @@ def main():
     for kanji in jouyou:
         radical_num = kanji["radical"]
         assert 0 < radical_num <= NUM_KANGXI_RADICALS
-        frequency[radical_num - 1] += 1
-    assert sum(frequency.values()) == NUM_JOUYOU_KANJI, "failed to account for exactly {NUM_JOUYOU_KANJI} kanji"
+        frequency[radicals[radical_num - 1]["glyph"]] += 1
+    assert sum(frequency.values()) == NUM_JOUYOU_KANJI, f"failed to account for exactly {NUM_JOUYOU_KANJI} kanji"
 
-    sorted_frequency = sorted(frequency.items(), key=lambda i: i[1], reverse=True)
-    radicals_with_counts: list[RadicalWithCount] = []
-    for k, v in sorted_frequency:
-        radicals_with_counts.append(RadicalWithCount(radicals[k - 1]["glyph"], k, v))
-
-    rwc_dicts = [asdict(rwc) for rwc in radicals_with_counts]
-    print(json.dumps(rwc_dicts, ensure_ascii=False, indent=2))
+    sorted_frequency = dict(sorted(frequency.items(), key=lambda i: i[1], reverse=True))
+    for k, v in sorted_frequency.items():
+        print(f"{k}: {v}")
 
 if __name__ == "__main__":
     main()

@@ -55,9 +55,24 @@ export const Loader = {
       }
 
       // Save radicals.
+      // We do some extra work here to augment the radical data. Some Kangxi
+      // radicals do not appear as the root of any jouyou kanji. We determine
+      // which radicals those are right here and then augment the incoming
+      // radical data so that we don't have to repeatedly dynamically determine
+      // this elsewhere in the application.
+      let radical_frequency = Object.fromEntries(radicals_data.map(r => [r.glyph, 0]));
+      for (const k of kanji_data) {
+        const radical_glyph = radicals_data[k.radical - 1].glyph;
+        radical_frequency[radical_glyph] += 1;
+      }
+
       const radicals_store = tx.objectStore("radicals");
       for (const radical of radicals_data) {
-        radicals_store.put(radical);
+        const augmented_radical = {
+          ...radical,
+          num_root_in_kanji: radical_frequency[radical.glyph]
+        };
+        radicals_store.put(augmented_radical);
       }
 
       await new Promise((resolve, reject) => {

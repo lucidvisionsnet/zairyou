@@ -6,7 +6,7 @@ import re
 import sys
 from dataclasses import dataclass, asdict, fields, field
 from pathlib import Path
-from typing import Optional
+from typing import Optional, get_origin, get_args
 from xml.etree import ElementTree as ET
 
 NUM_JOUYOU_KANJI = 2136
@@ -28,7 +28,7 @@ class Radical:
     variants: list[Variant]
     meanings: list[str]
     reading: str
-    number: int = 0
+    number: int
     """The Kangxi radical number. Valid values are {1, `NUM_KANGXI_RADICALS`}."""
 
 # Kangxi radicals and variants were extracted
@@ -444,11 +444,24 @@ def dataclass_fields_and_types_to_str(dataclass_type: type) -> str:
         if string:
             string += "\n"
 
-        # For non-generic types like `int`, `__name__` is clearest.
-        # For generic types like `list[str]`, we rely on `str()`.
-        the_type = field.type.__name__
-        if hasattr(field.type, "__origin__"):
-            the_type = str(field.type)
+        # Check if the type is a generic (like list[...] or Dict[...])
+        origin = get_origin(field.type)
+        if origin is not None:
+            args = get_args(field.type)
+            if args:
+                # Extract the clean name of the inner dataclass/type.
+                inner_type = args[0]
+                inner_name = getattr(inner_type, "__name__", str(inner_type))
+
+                # Extract the clean name of the container (ex: 'list').
+                origin_name = getattr(origin, "__name__", str(origin))
+                the_type = f"{origin_name}[{inner_name}]"
+            else:
+                the_type = str(field.type)
+        else:
+            # Fallback for standard non-generic types (int, str, Dataclass, etc.).
+            the_type = getattr(field.type, "__name__", str(field.type))
+
         string += f"{field.name}: {the_type}"
     return string
 
