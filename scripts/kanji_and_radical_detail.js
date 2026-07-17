@@ -54,7 +54,7 @@ const KanjiAndRadicalDetailView = {
 
       <h2>Radical</h2>
       <p><span class="kanji-box">${radical.glyph}</span>
-         ${radical.variants.length ? " (" + radical.variants.join(", ") + ")" : ""}
+         ${radical.variants.length ? " (" + radical.variants.map(v => v.glyph).join(", ") + ")" : ""}
          (${radical.meanings.join(", ")})
       </p>
 
@@ -94,7 +94,7 @@ const KanjiAndRadicalDetailView = {
 
     container.innerHTML = `
       <h1 style="font-size: 5rem;">${radical.glyph}</h1>
-      ${variant_literals}
+      <p>${variant_literals}</p>
       <p><strong>Radical number:</strong> ${radical.number}</p>
 
       <h2>Meanings</h2>
