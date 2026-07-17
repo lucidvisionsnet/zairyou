@@ -76,6 +76,11 @@ const KanjiAndRadicalDetailView = {
 
   async render_radical_detail(number, container) {
     const db = await Database.init();
+    const kanji = await new Promise((resolve) => {
+      const tx = Database.get_transaction(db, ["kanji"]);
+      const req = tx.objectStore("kanji").getAll();
+      req.onsuccess = () => resolve(req.result);
+    });
     const radical = await this.get_radical_by_number(db, number);
     if (!radical) {
       container.innerHTML = `<p>No such radical number in the database: ${number}</p>`;
@@ -103,6 +108,9 @@ const KanjiAndRadicalDetailView = {
       <h2>Readings</h2>
       <p>${radical.glyph}: ${radical.reading}</p>
       ${variants_and_readings}
+
+      <h2>Root Of</h2>
+      <p>${kanji.filter(k => k.radical === radical.number).map(k => k.literal).join(", ")}</p>
 
       <button onclick="history.back()">← Back</button>
     `;
