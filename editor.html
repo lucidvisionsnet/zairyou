@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>材料</title>
   <link rel="stylesheet" href="css/style.css">
+  <style>
+  .explanation {
+    padding: 0rem 1rem;
+  }
+  </style>
 </head>
 <body>
   <header class="banner">
@@ -23,6 +28,18 @@
   </div>
 
   <div id="progress"></div>
+
+  <p class="explanation">
+    Separate onyomi, kunyomi, and examples with ",". Examples can also be
+    separated with "，" to allow for easier copy-pasting from documents like
+    the MEXT jouyou kanji reference.
+  </p>
+  <p class="explanation">
+    On export, the number of kanji with details
+    completed is shown, and the exported JSON converts comma-separated values
+    to arrays. On import, the arrays are converted back to a single string per
+    input field with values separated by commas. Only "," is used on input.
+  </p>
 
   <table class="kanji-editor-table">
     <thead>
