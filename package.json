@@ -1,0 +1,10 @@
+{
+  "name": "zairyou",
+  "type": "module",
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "wanakana": "^5.3.1"
+  }
+}

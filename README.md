@@ -6,8 +6,23 @@ study web app. To learn more about the technical details of the app, see
 
 # Local Development / Usage
 
-Run `python3 -m http.server` from the root of this repository to serve the site
-up.
+Install the TypeScript compiler and then run it as you please. For example, if
+you installed it via npm and you want to run it in daemon mode, from the root
+of the project:
+
+```
+npx tsc --watch
+```
+
+Also, you will need to serve the site up locally. For example, from the root
+of the project:
+
+```
+python3 -m http.server -d site --bind 0.0.0.0
+```
+
+Binding is not necessary unless you want to allow other machines on your local
+network to connect to your development machine.
 
 # Curriculum Generation
 
