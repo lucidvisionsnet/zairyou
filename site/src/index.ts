@@ -6,21 +6,21 @@ import * as Types     from "./types.js";
 let db: IDBDatabase | null = null;
 
 async function init() {
-  console.log("index: initializing application");
+  console.log("initializing application");
 
   try {
     db = await Database.init();
-    console.log("index: database object stores are ready");
+    console.log("database object stores are ready");
 
     await Loader.loadStaticData();
-    console.log("index: static data is loaded");
+    console.log("static data is loaded");
 
     renderProgressTable();
     updateReviewCount();
 
-    console.log("index: application is fully initialized");
+    console.log("application is fully initialized");
   } catch (err) {
-    console.error("index: application initialization failed:", err);
+    console.error("application initialization failed:", err);
     showError("Failed to initialize the app. Try refreshing the page.");
   }
 
@@ -283,12 +283,12 @@ function showError(msg: string) {
   const errorDiv = document.createElement("div");
   errorDiv.style.cssText = "background:#fee; color:#c00; padding:1rem; margin:1rem; border-radius:6px;";
   errorDiv.textContent = msg;
-  const content_element = document.querySelector(".content")
-  if (!content_element) {
+  const contentElement = document.querySelector(".content");
+  if (!contentElement) {
     console.error("When showing a message, could not get a handle on the content element.");
     return;
   }
-  content_element.prepend(errorDiv);
+  contentElement.prepend(errorDiv);
 }
 
 if (document.readyState === "loading") {
