@@ -4,7 +4,7 @@ This repository contains all site material and tooling for the Zairyou kanji
 study web app. To learn more about the technical details of the app, see
 [./DESIGN.md](./DESIGN.md).
 
-# Local Development / Usage
+# Local Development
 
 Install the TypeScript compiler and then run it as you please. For example, if
 you installed it via npm and you want to run it in daemon mode, from the root
@@ -23,6 +23,15 @@ python3 -m http.server -d site --bind 0.0.0.0
 
 Binding is not necessary unless you want to allow other machines on your local
 network to connect to your development machine.
+
+# Local Usage
+
+Just serve the site locally. Binding is not necessary unless you want to allow
+other machines on your local network to connect to your development machine.
+
+```
+python3 -m http.server -d site --bind 0.0.0.0
+```
 
 # Curriculum Generation
 
