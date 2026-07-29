@@ -259,6 +259,8 @@ class Kanji:
     """The character itself, such as 猫."""
     radical: int
     """The Kangxi radical number. Values are in {1, `NUM_KANGXI_RADICALS`}."""
+    elements: list[str]
+    """A list of one or more graphical elements the literal is comprised of."""
     onyomi: list[str] = field(default_factory=list)
     kunyomi: list[str] = field(default_factory=list)
     meanings: list[str] = field(default_factory=list)
@@ -287,10 +289,12 @@ def get_kanjidic2_version(root: ET.Element) -> Kanjidic2Version:
         create_date=get_text("date_of_creation"),
     )
 
-def extract_jouyou_kanji(root: ET.Element) -> list[Kanji]:
+def extract_jouyou_kanji(root: ET.Element, elements: dict[str, list[str]]) -> list[Kanji]:
     """
     Params:
     - root: The root of a parsed kanjidic2 XML database.
+    - elements: A map of kanji literals to lists of graphical elements the kanji
+      is comprised of.
 
     Returns:
     A list of parsed kanji. A kanji is assumed to be in the jouyou set if it has
@@ -385,9 +389,13 @@ def extract_jouyou_kanji(root: ET.Element) -> list[Kanji]:
         assert len(kunyomi) or len(onyomi)
         assert len(meanings)
 
+        kanji_elements = elements[character]
+        assert len(kanji_elements), "expected jouyou kanji to have graphical elements"
+
         kanji = Kanji(
             literal=character,
             radical=radical_num,
+            elements=kanji_elements,
             meanings=meanings,
             onyomi=onyomi,
             kunyomi=kunyomi,
@@ -397,6 +405,18 @@ def extract_jouyou_kanji(root: ET.Element) -> list[Kanji]:
         jouyou.append(kanji)
 
     return jouyou
+
+def extract_kradfile(kradfile_lines: list[str]) -> dict[str, list[str]]:
+    # Lines in the kradfile contents starting with `#` are comments.
+    elements = {}
+    for line in kradfile_lines:
+        if line.startswith("#"):
+            continue
+        parts = line.split(":")
+        literal = parts[0].strip()
+        components = parts[1].strip().split()
+        elements[literal] = components
+    return elements
 
 def get_svg(literal: str, svgdir_path: str) -> str:
     """
@@ -498,6 +518,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("kanjidic2", help="path to the kanjidic2 XML file")
     p.add_argument("kanjivg", help="path to KanjiVG SVG files")
+    p.add_argument("kradfile", help="path to kradfile-u")
     p.add_argument("--output-to", help="directory to write output files to")
     args = p.parse_args()
 
@@ -520,8 +541,14 @@ def main():
 
     output_base_path = Path(args.output_to) if args.output_to else Path("./")
 
+    # Prepare kanji elements from kradfile.
+    with open(args.kradfile, "r") as f:
+        lines = f.readlines()
+        elements = extract_kradfile(lines)
+    assert len(elements), "did not expect the map of graphical elements to be empty"
+
     # Parse and dump kanji.
-    jouyou = extract_jouyou_kanji(root)
+    jouyou = extract_jouyou_kanji(root, elements)
     assert len(jouyou) == NUM_JOUYOU_KANJI, f"expected {NUM_JOUYOU_KANJI} results but only parsed {len(data)}"
     jouyou_dicts = [asdict(kanji) for kanji in jouyou]
     output_path = output_base_path / JOUYOU_KANJI_JSON_FILENAME

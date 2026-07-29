@@ -395,6 +395,9 @@ async function renderItemInfo() {
         radicalString += ` (${radical.variants.map(v => v.glyph).join(", ")})`;
     }
     radicalString += ` (${radical.meanings.join(", ")})`;
+    let elements = `
+    <p><strong>Elements:</strong> ${fullKanjiData.elements.join(", ")}</p>
+  `;
     let readings = `
     <p><strong>Onyomi:</strong> ${(fullKanjiData.onyomi || []).join(", ")}</p>
     <p><strong>Kunyomi:</strong> ${(fullKanjiData.kunyomi || []).join(", ")}</p>
@@ -433,15 +436,18 @@ async function renderItemInfo() {
         html += userMeanings;
         html += readings;
         html += radicalHtml;
+        html += elements;
         html += svgHtml;
         html += userHint;
     }
     else if (!currentItemIsGraded) {
+        html += elements;
         html += userHint;
     }
     else if (currentComponent === "reading") {
         html += readings;
         html += radicalHtml;
+        html += elements;
         html += svgHtml;
         html += userHint;
     }
@@ -449,6 +455,7 @@ async function renderItemInfo() {
         html += meanings;
         html += userMeanings;
         html += radicalHtml;
+        html += elements;
         html += svgHtml;
         html += userHint;
     }

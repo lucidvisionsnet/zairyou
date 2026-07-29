@@ -20,6 +20,7 @@ export type Radical = {
 export type Kanji = {
   literal: string;
   radical: number;
+  elements: string[];
   onyomi: string[];
   kunyomi: string[];
   meanings: string[];

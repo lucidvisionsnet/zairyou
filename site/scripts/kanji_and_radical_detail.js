@@ -65,6 +65,9 @@ async function renderKanjiDetail(literal, container) {
        (${radical.meanings.join(", ")})
     </p>
 
+    <h2>Graphical Elements</h2>
+    <p>${kanji.elements.join(", ")}</p>
+
     <h2>Meanings</h2>
     <ul>${kanji.meanings.map(m => `<li>${m}</li>`).join("")}</ul>
 

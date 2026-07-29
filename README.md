@@ -37,9 +37,10 @@ python3 -m http.server -d site --bind 0.0.0.0
 
 [./tools](./tools) contains a variety of scripts used to generate content for
 the app. You will also need a local copy of
-[kanjidic2](https://www.edrdg.org/wiki/KANJIDIC_Project.html) and
-[KanjiVG](https://github.com/KanjiVG/kanjivg/releases). Note that we use the
-`-stripped` KanjiVG release.
+[kanjidic2](https://www.edrdg.org/wiki/KANJIDIC_Project.html),
+[KanjiVG](https://github.com/KanjiVG/kanjivg/releases) (note that we use the
+`-stripped` release), and
+[kradfile-u](https://github.com/jmettraux/kensaku/tree/master/data).
 
 To generate the curriculum from scratch:
 
@@ -49,7 +50,8 @@ To generate the curriculum from scratch:
    python3 tools/generate_kanji_and_radical_databases.py \
      --output-to ./dbs \
      path/to/kanjidic2.xml \
-     kanjisvg path/to/kanjisvg_svg_files/
+     path/to/kanjisvg_svg_files \
+     path/to/kradfile-u
    ```
 1. generate the kanji curriculum
 
