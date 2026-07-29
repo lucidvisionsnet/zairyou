@@ -1,0 +1,24 @@
+set euo pipefail
+
+if [ ! -d "site" ]; then
+  echo "site dir not found. Are you running from the project root?"
+  exit 1
+fi
+
+if [ "$(git branch --show-current 2>/dev/null)" != "master" ]; then
+  echo "Not on master. You can only deploy to prod from the master branch."
+  exit 1
+fi
+
+git branch -D prod || true
+git checkout -b prod
+npx tsc --sourceMap || exit 1
+rm -r docs || true
+cp -r site docs
+rm -r docs/src
+git add docs
+# Our .gitignore ignores map files. Add them explicitly here.
+git add -f docs/scripts/*.js.map
+git commit -m "deployed from tools/deploy.sh"
+git push -f --set-upstream origin prod
+git checkout master

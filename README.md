@@ -56,3 +56,15 @@ To generate the curriculum from scratch:
    ```
    python3 tools/generate_curriculum.py
    ```
+
+# Deployment
+
+From the project root on the master branch, run
+
+```
+./tools/deploy.sh
+```
+
+This will delete and then recreate the `prod` branch, build the site, copy the
+site contents to a `docs` directory, make a commit on `prod`, push `prod` to
+remote, and then return to the `master` branch.
