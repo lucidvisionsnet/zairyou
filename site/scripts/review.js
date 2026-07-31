@@ -82,18 +82,30 @@ let learnBatchCache = [];
  */
 let allKanji = new Map();
 /** The entire collection of radicals. Used when providing info about an item. */
-let radicals = [];
+let allRadicals = [];
 /**
  * The number of times a user can accept an incorrect answer in challenge mode
  * before the session is ended.
  */
 let challengeMissesRemaining = 0;
+const staticPageElements = {
+    infoButton: document.getElementById("btn-show-info"),
+    infoContainer: document.getElementById("item-info"),
+    kanjiDisplay: document.getElementById("kanji-display"),
+    overrideButton: document.getElementById("btn-override"),
+    progressLabel: document.getElementById("progress"),
+    promptElement: document.getElementById("prompt"),
+    reviewCard: document.getElementById("review-card"),
+    showInfoButton: document.getElementById("btn-show-info"),
+    submitButton: document.getElementById("btn-submit"),
+    suspendButton: document.getElementById("btn-suspend"),
+    answerInput: document.getElementById("answer-input"),
+};
 async function init() {
-    const reviewCard = document.getElementById("review-card");
-    const suspendButton = document.getElementById("btn-suspend");
-    if (!reviewCard || !suspendButton) {
-        console.error("Couldn't get a handle to one or more required UI elements.");
-        return;
+    for (const [k, v] of Object.entries(staticPageElements)) {
+        if (!v) {
+            throw new Error(`Required page element ${k} was not found.`);
+        }
     }
     db = await Database.init();
     await loadFullKanjiData();
@@ -123,13 +135,13 @@ async function init() {
     else if (state === State.CHALLENGE_STATE) {
         queue = await loadChallengeBatch();
         challengeMissesRemaining = Number(params.get("max_incorrect")) - 1;
-        suspendButton.style.display = "none";
+        staticPageElements.suspendButton.style.display = "none";
     }
     else {
         console.error(`review: invalid state: ${state}`);
     }
     if (queue.length === 0) {
-        reviewCard.innerHTML =
+        staticPageElements.reviewCard.innerHTML =
             "<p>No items to review at this time.</p>";
         return;
     }
@@ -152,8 +164,8 @@ function getAllKanji() {
     });
 }
 async function loadRadicalData() {
-    const radicals_list = await getAllRadicals();
-    radicals = radicals_list.sort((a, b) => a.number - b.number);
+    const radicalsList = await getAllRadicals();
+    allRadicals = radicalsList.sort((a, b) => a.number - b.number);
 }
 function getAllRadicals() {
     return new Promise((resolve, reject) => {
@@ -167,22 +179,15 @@ function getAllRadicals() {
     });
 }
 function attachEventListeners() {
-    const suspendButton = document.getElementById("btn-suspend");
-    const overrideButton = document.getElementById("btn-override");
-    const showInfoButton = document.getElementById("btn-show-info");
-    const submitButton = document.getElementById("btn-submit");
-    if (!suspendButton || !overrideButton) {
-        throw new Error("Couldn't get a handle to one or more required UI elements.");
-    }
-    suspendButton.addEventListener("click", () => toggleSuspend());
-    overrideButton.addEventListener("click", () => {
+    staticPageElements.suspendButton.addEventListener("click", () => toggleSuspend());
+    staticPageElements.overrideButton.addEventListener("click", () => {
         if ((state === State.REVIEW_STATE || state === State.CHALLENGE_STATE)
             && currentItemIsGraded) {
             toggleOverride();
         }
     });
-    showInfoButton.addEventListener("click", () => toggleItemInfo());
-    submitButton.addEventListener("click", () => handleSubmitOrContinue());
+    staticPageElements.showInfoButton.addEventListener("click", () => toggleItemInfo());
+    staticPageElements.submitButton.addEventListener("click", () => handleSubmitOrContinue());
     // Have to attach to `document`, not the user-facing `input`, here because
     // we disable that `input` when presenting the answer correctness. Disabling
     // stops the `keydown` event from triggering on the `input`.
@@ -263,17 +268,10 @@ async function handleSubmitOrContinue() {
     }
 }
 async function submitAnswer() {
-    const input = document.getElementById("answer-input");
-    const submit = document.getElementById("btn-submit");
-    const overrideButton = document.getElementById("btn-override");
-    const showInfoButton = document.getElementById("btn-show-info");
-    if (!input || !submit || !overrideButton || !showInfoButton) {
-        throw new Error("Couldn't get a handle to one or more required UI elements.");
-    }
     if (!currentItem) {
         throw new Error("Wanted to submit answer but current item is null.");
     }
-    const userAnswer = input.value.trim();
+    const userAnswer = staticPageElements.answerInput.value.trim();
     if (!userAnswer)
         return;
     const correctAnswer = await getCorrectAnswer();
@@ -284,15 +282,15 @@ async function submitAnswer() {
         correct: isCorrect,
         accepted: false,
     };
-    input.classList.remove("correct", "incorrect");
-    input.classList.add(isCorrect ? "correct" : "incorrect");
-    input.disabled = true;
+    staticPageElements.answerInput.classList.remove("correct", "incorrect");
+    staticPageElements.answerInput.classList.add(isCorrect ? "correct" : "incorrect");
+    staticPageElements.answerInput.disabled = true;
     if (state === State.LEARN_STATE_STUDY_PHASE || state === State.LEARN_STATE_REVIEW_PHASE) {
-        showInfoButton.classList.remove("disabled");
+        staticPageElements.showInfoButton.classList.remove("disabled");
     }
     else {
-        overrideButton.classList.remove("disabled");
-        showInfoButton.classList.remove("disabled");
+        staticPageElements.overrideButton.classList.remove("disabled");
+        staticPageElements.showInfoButton.classList.remove("disabled");
     }
     // If the user was showing item info before submitting their answer, the
     // item info display will be for a different state than we are now in.
@@ -300,7 +298,7 @@ async function submitAnswer() {
     showItemInfo = false;
     renderItemInfo();
     currentItemIsGraded = true;
-    submit.textContent = "continue";
+    staticPageElements.submitButton.textContent = "continue";
 }
 async function toggleSuspend() {
     if (!currentItem) {
@@ -311,20 +309,15 @@ async function toggleSuspend() {
         return;
     }
     currentItem.suspended = !currentItem.suspended;
-    const suspendButton = document.getElementById("btn-suspend");
-    const answerInput = document.getElementById("answer-input");
-    if (!suspendButton || !answerInput) {
-        throw new Error("Couldn't get a handle to one or more required UI elements.");
-    }
     if (currentItem.suspended) {
-        suspendButton.innerHTML = "unsuspend";
-        suspendButton.classList.add("suspended");
-        answerInput.classList.add("suspended");
+        staticPageElements.suspendButton.innerHTML = "unsuspend";
+        staticPageElements.suspendButton.classList.add("suspended");
+        staticPageElements.answerInput.classList.add("suspended");
     }
     else {
-        suspendButton.innerHTML = "suspend";
-        suspendButton.classList.remove("suspended");
-        answerInput.classList.remove("suspended");
+        staticPageElements.suspendButton.innerHTML = "suspend";
+        staticPageElements.suspendButton.classList.remove("suspended");
+        staticPageElements.answerInput.classList.remove("suspended");
     }
 }
 function toggleOverride() {
@@ -337,15 +330,14 @@ function toggleOverride() {
     if (currentItem.suspended) {
         return;
     }
-    const input = document.getElementById("answer-input");
-    if (!input) {
+    if (!staticPageElements.answerInput) {
         throw new Error("Couldn't get a handle to a required UI element.");
     }
     const component = currentComponent;
     const reviewComponent = currentItem[component];
     reviewComponent.correct = !reviewComponent.correct;
-    input.classList.remove("correct", "incorrect");
-    input.classList.add(reviewComponent.correct ? "correct" : "incorrect");
+    staticPageElements.answerInput.classList.remove("correct", "incorrect");
+    staticPageElements.answerInput.classList.add(reviewComponent.correct ? "correct" : "incorrect");
 }
 function toggleItemInfo() {
     showItemInfo = !showItemInfo;
@@ -356,12 +348,8 @@ async function renderItemInfo() {
         throw new Error("One or more required resources are not initialized.");
         return;
     }
-    let infoContainer = document.getElementById("item-info");
-    if (!infoContainer) {
-        throw new Error("Couldn't get a handle to a required UI element.");
-    }
     if (!showItemInfo) {
-        infoContainer.style.display = "none";
+        staticPageElements.infoContainer.style.display = "none";
         return;
     }
     let userState = await Database.getUserStateForItem(db, currentItem.literal);
@@ -369,7 +357,7 @@ async function renderItemInfo() {
     if (!fullKanjiData) {
         throw new Error(`No kanji data for ${currentItem.literal}.`);
     }
-    const radical = radicals[fullKanjiData.radical - 1];
+    const radical = allRadicals[fullKanjiData.radical - 1];
     if (!radical) {
         throw new Error(`No radical corresponding to radical number ${fullKanjiData.radical - 1}.`);
     }
@@ -442,8 +430,8 @@ async function renderItemInfo() {
         html += svgHtml;
         html += userHint;
     }
-    infoContainer.innerHTML = html;
-    infoContainer.style.display = "block";
+    staticPageElements.infoContainer.innerHTML = html;
+    staticPageElements.infoContainer.style.display = "block";
     configureUserDataAutosave();
 }
 function configureUserDataAutosave() {
@@ -664,33 +652,19 @@ function getNextAvailableAt(intervalId, fromTimeString) {
     return futureInstant.toString();
 }
 function resetForNextItem() {
-    const input = document.getElementById("answer-input");
-    const submit = document.getElementById("btn-submit");
-    const info = document.getElementById("item-info");
-    const override = document.getElementById("btn-override");
-    const show = document.getElementById("btn-show-info");
-    if (!input || !submit || !info || !override || !show) {
-        console.error("Couldn't get a handle to one or more required UI elements.");
-        return;
-    }
-    input.disabled = false;
-    input.classList.remove("correct", "incorrect", "suspended");
-    submit.textContent = "submit";
+    staticPageElements.answerInput.disabled = false;
+    staticPageElements.answerInput.classList.remove("correct", "incorrect", "suspended");
+    staticPageElements.submitButton.textContent = "submit";
     currentItemIsGraded = false;
     showItemInfo = false;
     if (state !== State.CHALLENGE_STATE) {
-        const suspendButton = document.getElementById("btn-suspend");
-        if (!suspendButton) {
-            console.error("Couldn't get a handle to a required UI element.");
-            return;
-        }
-        suspendButton.style.display = "";
-        suspendButton.innerHTML = "suspend";
-        suspendButton.classList.remove("suspended");
+        staticPageElements.suspendButton.style.display = "";
+        staticPageElements.suspendButton.innerHTML = "suspend";
+        staticPageElements.suspendButton.classList.remove("suspended");
     }
-    override.style.display = "";
-    show.style.display = "";
-    info.style.display = "none";
+    staticPageElements.overrideButton.style.display = "";
+    staticPageElements.showInfoButton.style.display = "";
+    staticPageElements.answerInput.style.display = "none";
 }
 async function getCorrectAnswer() {
     if (!db || !currentItem) {
@@ -855,32 +829,19 @@ function showCurrentItem() {
             return;
         }
         currentItem = nextItem;
-        const submitButton = document.getElementById("btn-submit");
-        const suspendButton = document.getElementById("btn-suspend");
-        const overrideButton = document.getElementById("btn-override");
-        const infoButton = document.getElementById("btn-show-info");
-        const kanjiDisplay = document.getElementById("kanji-display");
-        const progressElement = document.getElementById("progress");
-        const promptElement = document.getElementById("prompt");
-        const answerInput = document.getElementById("answer-input");
-        if (!submitButton || !suspendButton || !overrideButton || !infoButton ||
-            !kanjiDisplay || !progressElement || !promptElement || !answerInput) {
-            console.error("Failed to get a handle to one or more required UI elements.");
-            return;
-        }
         if (currentItem === null) {
             console.error("Wanted to show an item to the user, but currentItem is null.");
             return;
         }
-        submitButton.textContent = "next";
-        kanjiDisplay.textContent = currentItem.literal;
-        progressElement.textContent = `Learning: ${learnStateStudyIndex + 1} / ${queue.length}`;
-        suspendButton.innerHTML = "suspend";
-        suspendButton.classList.remove("suspended");
-        overrideButton.style.display = "none";
-        infoButton.style.display = "none";
-        promptElement.style.display = "none";
-        answerInput.style.display = "none";
+        staticPageElements.submitButton.textContent = "next";
+        staticPageElements.kanjiDisplay.textContent = currentItem.literal;
+        staticPageElements.progressLabel.textContent = `Learning: ${learnStateStudyIndex + 1} / ${queue.length}`;
+        staticPageElements.suspendButton.innerHTML = "suspend";
+        staticPageElements.suspendButton.classList.remove("suspended");
+        staticPageElements.overrideButton.style.display = "none";
+        staticPageElements.infoButton.style.display = "none";
+        staticPageElements.promptElement.style.display = "none";
+        staticPageElements.answerInput.style.display = "none";
         renderItemInfo();
     }
     else {
@@ -889,28 +850,21 @@ function showCurrentItem() {
             console.error("review: wanted to show next item but queue is empty");
             return;
         }
-        const overrideButton = document.getElementById("btn-override");
-        const kanjiDisplay = document.getElementById("kanji-display");
-        const progressLabel = document.getElementById("progress");
-        if (!overrideButton || !kanjiDisplay || !progressLabel) {
-            console.error("Couldn't get a handle to one or more required UI elements.");
-            return;
-        }
-        kanjiDisplay.textContent = currentItem.literal;
-        overrideButton.classList.add("disabled");
-        let status_verb = "";
+        staticPageElements.kanjiDisplay.textContent = currentItem.literal;
+        staticPageElements.overrideButton.classList.add("disabled");
+        let statusVerb = "";
         if (state === State.REVIEW_STATE) {
-            status_verb = "Reviewed";
+            statusVerb = "Reviewed";
         }
         else if (state === State.CHALLENGE_STATE) {
-            status_verb = "Completed";
+            statusVerb = "Completed";
         }
         else {
-            status_verb = "Learned";
+            statusVerb = "Learned";
         }
-        progressLabel.textContent = `${status_verb}: ${getCompletedCount()} / ${queue.length}`;
+        staticPageElements.progressLabel.textContent = `${statusVerb}: ${getCompletedCount()} / ${queue.length}`;
         if (state === State.CHALLENGE_STATE) {
-            progressLabel.textContent += `; Misses remaining: ${challengeMissesRemaining}`;
+            staticPageElements.progressLabel.textContent += `; Misses remaining: ${challengeMissesRemaining}`;
         }
         // Show a component that the user has not already completed.
         const readingDone = currentItem.reading.accepted === true;
@@ -944,24 +898,18 @@ function getCompletedCount() {
     }).length;
 }
 function showPrompt() {
-    const promptElement = document.getElementById("prompt");
-    const input = document.getElementById("answer-input");
-    if (!promptElement || !input) {
-        console.error("Failed to get a handle to one or more required UI elements.");
-        return;
-    }
-    promptElement.style.display = "";
-    input.style.display = "";
+    staticPageElements.promptElement.style.display = "";
+    staticPageElements.answerInput.style.display = "";
     if (currentComponent === "reading") {
-        promptElement.textContent = "Reading";
-        input.placeholder = "読み方";
-        wanakana.bind(input);
+        staticPageElements.promptElement.textContent = "Reading";
+        staticPageElements.answerInput.placeholder = "読み方";
+        wanakana.bind(staticPageElements.answerInput);
     }
     else {
-        promptElement.textContent = "Meaning";
-        input.placeholder = "meaning";
+        staticPageElements.promptElement.textContent = "Meaning";
+        staticPageElements.answerInput.placeholder = "meaning";
         try {
-            wanakana.unbind(input);
+            wanakana.unbind(staticPageElements.answerInput);
         }
         catch (err) {
             // We'll get an error if we try to unbind on an elmement that we never
@@ -969,8 +917,8 @@ function showPrompt() {
             // before reading. It's fine to do nothing here.
         }
     }
-    input.value = "";
-    input.focus();
+    staticPageElements.answerInput.value = "";
+    staticPageElements.answerInput.focus();
 }
 init();
 //# sourceMappingURL=review.js.map
