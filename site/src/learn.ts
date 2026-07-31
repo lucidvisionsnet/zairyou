@@ -5,7 +5,7 @@ import * as Constants from "./constants.js";
 import * as Types     from "./types.js";
 
 let db: IDBDatabase | null = null;
-let recommendedBatch: Types.KanjiState[] = [];
+let recommendedBatch: string[] = [];
 const selectedKanji: Set<string> = new Set();
 
 async function init() {
@@ -52,10 +52,11 @@ async function loadData() {
   recommendedBatch = Database.getRecommendedBatch(curriculum, userMap, batchSize);
   renderRecommendedBatch(recommendedBatch);
 
-  renderUnlearnedGrid(unlearned);
+  const unlearnedLiterals = unlearned.map(k => { return k.literal;});
+  renderUnlearnedGrid(unlearnedLiterals);
 }
 
-function renderRecommendedBatch(batch: Types.KanjiState[]) {
+function renderRecommendedBatch(batch: string[]) {
   const container = document.getElementById("recommended-grid");
   const info = document.getElementById("batch-info");
   if (!container || !info) {
@@ -72,15 +73,15 @@ function renderRecommendedBatch(batch: Types.KanjiState[]) {
 
   info.textContent = `Next ${batch.length} kanji in curriculum order:`;
 
-  batch.forEach(item => {
+  batch.forEach(literal => {
     const div = document.createElement("div");
     div.className = "kanji-box kanji-box-learn-table";
-    div.textContent = item.literal;
+    div.textContent = literal;
     container.appendChild(div);
   });
 }
 
-function renderUnlearnedGrid(unlearned: Types.Kanji[]) {
+function renderUnlearnedGrid(unlearned: string[]) {
   const container = document.getElementById("all-unlearned-grid");
   if (!container) {
     console.error("Couldn't get a handle to the unlearned kanji grid.");
@@ -93,18 +94,18 @@ function renderUnlearnedGrid(unlearned: Types.Kanji[]) {
   // being called again in the lifetime of the page.
   updateSelectionUi();
 
-  unlearned.forEach(kanji => {
+  unlearned.forEach(literal => {
     const div = document.createElement("div");
     div.className = "kanji-box kanji-box-learn-table";
-    div.textContent = kanji.literal;
-    div.dataset["literal"] = kanji.literal;
+    div.textContent = literal;
+    div.dataset["literal"] = literal;
 
     div.addEventListener("click", () => {
-      if (selectedKanji.has(kanji.literal)) {
-        selectedKanji.delete(kanji.literal);
+      if (selectedKanji.has(literal)) {
+        selectedKanji.delete(literal);
         div.classList.remove("selected");
       } else {
-        selectedKanji.add(kanji.literal);
+        selectedKanji.add(literal);
         div.classList.add("selected");
       }
       updateSelectionUi();
@@ -141,7 +142,7 @@ function attachEventListeners() {
   }
 
   startRecommendedButton.addEventListener("click", () => {
-    startBatch(recommendedBatch.map(k => k.literal));
+    startBatch(recommendedBatch);
   });
 
   startCustomButton.addEventListener("click", () => {

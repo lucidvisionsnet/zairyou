@@ -4,7 +4,7 @@
  * `Review` is a state machine with discrete states in `State`.
  *
  * In review mode, we populate a queue with items that are available for review
- * right now, determined by comparing the item's `available_at` property with
+ * right now, determined by comparing the item's `availableAt` property with
  * the current time. Once the user has accepted the grading provided for all
  * user answers given in review, the review is finished, and we navigate away.
  *
@@ -44,19 +44,24 @@ class ComponentState {
   accepted: boolean = false;
 };
 
-class ReviewState {
+class ItemState {
+  literal: string;
   meaning: ComponentState = new ComponentState();
   reading: ComponentState = new ComponentState();
   suspended: boolean = false;
+
+  constructor(literal: string) {
+    this.literal = literal;
+  }
 };
 
 let db: IDBDatabase | null = null;
 
 /** Holds items to review. */
-let queue: Array<Types.KanjiState> = [];
+let queue: ItemState[] = [];
 
-/** The item we are currently presenting to the user. */
-let currentItem: Types.KanjiState | null = null;
+/** The queued item we are currently presenting to the user. */
+let currentItem: ItemState | null = null;
 
 /** Tracks whether we are in answer-not-yet-graded or answer-graded state. */
 let currentItemIsGraded = false;
@@ -86,10 +91,7 @@ let repopulateBatch = true;
  * A list of additional items that can be added to the queue in the event the
  * user suspends an item. This is only used in the learning state.
  */
-let learnBatchCache: Types.KanjiState[] = [];
-
-/** This tracks the review state of items. kanji_literal -> review_state. */
-let reviewStates: Record<string, ReviewState> = {};
+let learnBatchCache: ItemState[] = [];
 
 /**
  * All kanji from the backing database; we'll need this to look up readings,
@@ -136,9 +138,9 @@ async function init() {
     queue = await loadDueItems();
   } else if (state === State.LEARN_STATE_STUDY_PHASE) {
     showItemInfo = true;
-    await loadLearnBatch();
+    queue = await loadLearnBatch();
   } else if (state === State.CHALLENGE_STATE) {
-    await loadChallengeBatch();
+    queue = await loadChallengeBatch();
     challengeMissesRemaining = Number(params.get("max_incorrect")) - 1;
     suspendButton.style.display = "none";
   } else {
@@ -251,15 +253,11 @@ async function handleSubmitOrContinue() {
   }
 
   if (state === State.LEARN_STATE_STUDY_PHASE) {
-    const itemSuspended = reviewStates[currentItem.literal]?.suspended === true;
-    if (itemSuspended) {
+    if (currentItem.suspended) {
       // We need to adjust the queue. Save the state of the suspended item,
       // remove it from the queue.
       saveSuspendedResult(currentItem);
       queue.splice(learnStateStudyIndex, 1);
-      // We mutated item states to track suspended state. Have to clean up our
-      // tracking artifacts.
-      delete reviewStates[currentItem.literal];
 
       if (repopulateBatch) {
         // Try to replace the suspended item in the queue with a new item.
@@ -268,7 +266,9 @@ async function handleSubmitOrContinue() {
           const userKanjiList = await Database.getAllUserKanjiStates(db);
           const userMap = new Map(userKanjiList.map(u => [u.literal, u]));
           const batchSize = 5;
-          learnBatchCache = Database.getRecommendedBatch(curriculum, userMap, batchSize, queue);
+          const exclude = queue.map(is => { return is.literal; });
+          const literalsCache = Database.getRecommendedBatch(curriculum, userMap, batchSize, exclude);
+          learnBatchCache = literalsCache.map(l => { return new ItemState(l); });
         }
         const newItem = learnBatchCache.shift();
         if (newItem) {
@@ -288,7 +288,7 @@ async function handleSubmitOrContinue() {
       resetForNextItem();
     }
     showCurrentItem();
-  } else if (!currentItemIsGraded && reviewStates[currentItem.literal]?.suspended !== true) {
+  } else if (!currentItemIsGraded && !currentItem.suspended) {
     await submitAnswer();
   } else {
     advance();
@@ -318,12 +318,7 @@ async function submitAnswer() {
   // as characters that are not kana, as such input is likely an accident.
   const isCorrect = compareAnswer(userAnswer, correctAnswer);
 
-  const itemKey = currentItem.literal;
-  if (!reviewStates[itemKey]) {
-    reviewStates[itemKey] = new ReviewState();
-  }
-
-  reviewStates[itemKey][currentComponent] = {
+  currentItem[currentComponent] = {
     correct: isCorrect,
     accepted: false,
   };
@@ -360,14 +355,7 @@ async function toggleSuspend() {
     return;
   }
 
-  const itemKey = currentItem.literal;
-  if (!reviewStates[itemKey]) {
-    const rs = new ReviewState();
-    rs.suspended = true;
-    reviewStates[itemKey] = rs;
-  } else {
-    reviewStates[itemKey].suspended = !reviewStates[itemKey].suspended;
-  }
+  currentItem.suspended = !currentItem.suspended;
 
   const suspendButton = document.getElementById("btn-suspend") as HTMLButtonElement;
   const answerInput = document.getElementById("answer-input") as HTMLInputElement;
@@ -375,7 +363,7 @@ async function toggleSuspend() {
     throw new Error("Couldn't get a handle to one or more required UI elements.");
   }
 
-  if (reviewStates[itemKey].suspended) {
+  if (currentItem.suspended) {
     suspendButton.innerHTML = "unsuspend";
     suspendButton.classList.add("suspended");
     answerInput.classList.add("suspended");
@@ -393,21 +381,15 @@ function toggleOverride() {
     throw new Error("Current item is null.");
   }
 
-  if (reviewStates[currentItem.literal]?.suspended) { return; }
+  if (currentItem.suspended) { return; }
 
   const input = document.getElementById("answer-input") as HTMLInputElement;
   if (!input) {
     throw new Error("Couldn't get a handle to a required UI element.");
   }
 
-  const itemKey = currentItem.literal;
   const component = currentComponent;
-  const reviewState = reviewStates[itemKey];
-  if (!reviewState) {
-    throw new Error(`No review state for kanji ${itemKey}.`);
-  }
-  const reviewComponent = reviewState[component];
-
+  const reviewComponent = currentItem[component];
   reviewComponent.correct = !reviewComponent.correct;
 
   input.classList.remove("correct", "incorrect");
@@ -595,12 +577,7 @@ function advance() {
     throw new Error("Wanted to advance, but current item is null.");
   }
 
-  const itemKey = currentItem.literal;
-  const reviewState = reviewStates[itemKey];
-  if (!reviewState) {
-    throw new Error("Wanted to advance, but current item has no state.");
-  }
-  const itemSuspended = reviewState.suspended === true;
+  const itemSuspended = currentItem.suspended === true;
 
   if (!currentItemIsGraded && !itemSuspended) { return; }
 
@@ -609,12 +586,12 @@ function advance() {
   } else if (state === State.LEARN_STATE_STUDY_PHASE || state === State.LEARN_STATE_REVIEW_PHASE) {
     // When learning, only mark an answer as accepted if the answer was
     // correct. In other words, require the user to get the answer correct.
-    const component: ComponentState = reviewState[currentComponent];
+    const component: ComponentState = currentItem[currentComponent];
     if (component.correct) {
       component.accepted = true;
     }
   } else {
-    const component: ComponentState = reviewState[currentComponent];
+    const component: ComponentState = currentItem[currentComponent];
     component.accepted = true;
   }
 
@@ -622,7 +599,7 @@ function advance() {
     // @todo(orphen): Consolidate exit routine with the exit handling below,
     // likely by addressing the todo about not calling `getNextItem` to
     // check if we should finish.
-    const component: ComponentState = reviewState[currentComponent];
+    const component: ComponentState = currentItem[currentComponent];
     if (!component.correct) {
       challengeMissesRemaining -= 1;
       if (challengeMissesRemaining < 0) {
@@ -634,8 +611,10 @@ function advance() {
     // Don't touch any user progress when in challenge mode.
   } else if (itemSuspended) {
     saveSuspendedResult(currentItem);
-  } else if (reviewState.reading?.accepted && reviewState.meaning?.accepted) {
-    saveReviewResult(currentItem, reviewState);
+    const currentItemIndex = queue.indexOf(currentItem);
+    queue.splice(currentItemIndex, 1);
+  } else if (currentItem.reading.accepted && currentItem.meaning.accepted) {
+    saveReviewResult(currentItem);
   }
 
   // @perf(orphen): A bit inefficient to call this here. Track state globally
@@ -649,7 +628,7 @@ function advance() {
   showCurrentItem();
 }
 
-async function saveSuspendedResult(item: Types.KanjiState) {
+async function saveSuspendedResult(item: ItemState) {
   if (!db) {
     throw new Error("Database is not initialized.");
   }
@@ -666,7 +645,7 @@ async function saveSuspendedResult(item: Types.KanjiState) {
   await Database.updateUserStateLastUpdateTime(db);
 }
 
-async function saveReviewResult(item: Types.KanjiState, result: ReviewState) {
+async function saveReviewResult(item: ItemState) {
   if (!db) {
     throw new Error("Database is not initialized.");
   }
@@ -674,7 +653,7 @@ async function saveReviewResult(item: Types.KanjiState, result: ReviewState) {
   const now = new Date().toISOString();
   let userState = await Database.getUserStateForItem(db, item.literal);
 
-  const wasCorrect = result.reading.correct && result.meaning.correct;
+  const wasCorrect = item.reading.correct && item.meaning.correct;
   const incorrectBehavior = await Database.getUserConfiguredIncorrectBehavior(db);
 
   let newInterval = userState.intervalId;
@@ -875,16 +854,15 @@ function compareAnswer(userAnswer: string, correctAnswers: string): boolean {
   return possibilities.some(correct => userAnswerLower === correct);
 }
 
-async function loadDueItems(): Promise<Array<Types.KanjiState>> {
+async function loadDueItems(): Promise<ItemState[]> {
   if (!db) {
     console.error("Database is not initialized.");
     return [];
   }
 
   const now = new Date().toISOString();
-  const userKanji = await Database.getAllUserKanjiStates(db);
-
-  return userKanji.filter(item => {
+  let userKanji = await Database.getAllUserKanjiStates(db);
+  userKanji = userKanji.filter(item => {
     if (!item.availableAt) {
       // An item in this state is likely suspended before having ever been
       // reviewed via SRS.
@@ -897,31 +875,31 @@ async function loadDueItems(): Promise<Array<Types.KanjiState>> {
 
     return intervalOk && new Date(item.availableAt) <= new Date(now);
   });
+
+  const queue = userKanji.map(kanji => { return new ItemState(kanji.literal); });
+  return queue;
 }
 
-async function loadLearnBatch() {
+async function loadLearnBatch(): Promise<ItemState[]> {
   if (!db) {
-    console.error("Database is not initialized.");
-    return;
+    throw new Error("Database is not initialized.");
   }
 
   const params = new URLSearchParams(window.location.search);
   const literalsParam = params.get("literals");
 
   if (!literalsParam) {
-    console.error("review: want to load learn batch but received no literals param");
-    queue = [];
-    return;
+    throw new Error("Want to load learn batch but received no literals param");
   }
 
   const literals = literalsParam.split(",");
 
   const userKanjiStates = await Database.getAllUserKanjiStates(db);
-  const userMap = new Map<string, Types.KanjiState>(
+  const userStateMap = new Map<string, Types.KanjiState>(
     userKanjiStates.map(item => [item.literal, item]));
 
-  queue = literals.map(lit => {
-    const existing = userMap.get(lit);
+  let states = literals.map(lit => {
+    const existing = userStateMap.get(lit);
     return existing ||
       new Types.KanjiState(lit, { intervalId: Constants.interval.NEW });
   });
@@ -929,13 +907,14 @@ async function loadLearnBatch() {
   // If the user suspends an item in Learn mode and then refreshes the page
   // with items to learn embedded in the URL, we will present those items
   // even though they are suspended. We need to remove such from the queue.
-  queue = queue.filter(i => i.intervalId !== Constants.interval.SUSPENDED);
+  states = states.filter(s => s.intervalId !== Constants.interval.SUSPENDED);
+
+  return states.map(s => { return new ItemState(s.literal); });
 }
 
-async function loadChallengeBatch() {
+async function loadChallengeBatch(): Promise<ItemState[]> {
   if (!db || !allKanji) {
-    console.error("One or more required resources are not initialized.");
-    return;
+    throw new Error("One or more required resources are not initialized.");
   }
 
   const params = new URLSearchParams(window.location.search);
@@ -944,7 +923,6 @@ async function loadChallengeBatch() {
   const gradesStr = params.get("grades")
 
   const userKanji = await Database.getAllUserKanjiStates(db);
-  const userMap = new Map(userKanji.map(item => [item.literal, item]));
 
   let literals: Array<string> = [];
   if (content === "all") {
@@ -961,11 +939,11 @@ async function loadChallengeBatch() {
       if (curriculum[groupKey as keyof Types.Curriculum]) {
         literals = literals.concat(curriculum[groupKey as keyof Types.Curriculum]);
       } else {
-        console.error(`review: invalid curriculum group key: ${groupKey}`);
+        console.error(`Invalid curriculum group key: ${groupKey}.`);
       }
     });
   } else {
-    console.error(`review: unexpected content state: ${content}`);
+    console.error(`Unexpected content state: ${content}.`);
   }
 
   // Deduplicate the literals. We should never need to do this, but maybe the
@@ -973,48 +951,40 @@ async function loadChallengeBatch() {
   // results in duplicates.
   literals = [...new Set(literals)];
 
-  queue = literals.map(lit => {
-    const userState = userMap.get(lit) ||
-      new Types.KanjiState(lit, { intervalId: Constants.interval.NEW });
-    return userState;
-  });
+  const queue = literals.map(lit => { return new ItemState(lit); });
 
   // If the user is quizzing on a specific component, preset correct/accepted
   // to `true` for the component they are not quizzing on.
   if (components !== "both") {
     queue.forEach(item => {
       if (components === "reading") {
-        const rs = new ReviewState();
-        rs.meaning.correct = true;
-        rs.meaning.accepted = true;
-        reviewStates[item.literal] = rs;
+        item.meaning.correct = true;
+        item.meaning.accepted = true;
       } else {
-        const rs = new ReviewState();
-        rs.reading.correct = true;
-        rs.reading.accepted = true;
-        reviewStates[item.literal] = rs;
+        item.reading.correct = true;
+        item.reading.accepted = true;
       }
     });
   }
 
-  console.log(`review: loaded challenge batch of ${queue.length} items`);
+  console.log(`Loaded challenge batch of ${queue.length} items.`);
+  return queue;
 }
 
-function getNextItem(): Types.KanjiState | null {
+function getNextItem(): ItemState | null {
   const incomplete = queue.filter(item => {
-    const state = reviewStates[item.literal];
-    const suspended = state?.suspended === true;
-    const reading_done = state?.reading?.accepted === true;
-    const meaning_done = state?.meaning?.accepted === true;
-    return !(reading_done && meaning_done) && !suspended;
+    const suspended = item.suspended === true;
+    const readingDone = item.reading.accepted === true;
+    const meaningDone = item.meaning.accepted === true;
+    return !(readingDone && meaningDone) && !suspended;
   });
 
   if (incomplete.length === 0) return null;
 
-  const random_index = Math.floor(Math.random() * incomplete.length);
+  const randomIndex = Math.floor(Math.random() * incomplete.length);
   // Shouldn't need the fallback `?? null`, but tsc does not realize that
   // index is always in bounds.
-  return incomplete[random_index] ?? null;
+  return incomplete[randomIndex] ?? null;
 }
 
 function showCurrentItem() {
@@ -1093,14 +1063,14 @@ function showCurrentItem() {
     }
 
     // Show a component that the user has not already completed.
-    const reading_done = reviewStates[currentItem.literal]?.reading?.accepted === true;
-    const meaning_done = reviewStates[currentItem.literal]?.meaning?.accepted === true;
+    const readingDone = currentItem.reading.accepted === true;
+    const meaningDone = currentItem.meaning.accepted === true;
 
-    if (!reading_done && !meaning_done) {
+    if (!readingDone && !meaningDone) {
       currentComponent = Math.random() < 0.5 ? "reading" : "meaning";
-    } else if (!reading_done) {
+    } else if (!readingDone) {
       currentComponent = "reading";
-    } else if (!meaning_done) {
+    } else if (!meaningDone) {
       currentComponent = "meaning";
     } else {
       // Should be unreachable.
@@ -1115,8 +1085,12 @@ function showCurrentItem() {
 
 function getCompletedCount(): number {
   return queue.filter(item => {
-    const state = reviewStates[item.literal];
-    return (state?.reading?.accepted && state?.meaning?.accepted) || state?.suspended;
+    if (item.suspended) {
+      // Older implementations left suspended items in the queue. We don't
+      // expect any, but just in case...
+      console.error("Found a suspended item in the queue.");
+    }
+    return (item.reading.accepted && item.meaning.accepted) || item.suspended;
   }).length;
 }
 

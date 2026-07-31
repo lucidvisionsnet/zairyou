@@ -283,32 +283,29 @@ export async function saveApplicationSettings(db, applicationSettings) {
 /**
  * @param {Types.Curriculum} curriculum - The curriculum to use when filtering
  * for kanji to build the batch.
- * @param {Types.LiteralToKanjiState} user_map - A map of user kanji progress.
- * @param {number} batch_size - The maximum length of the batch we will build.
+ * @param {Types.LiteralToKanjiState} userMap - A map of user kanji progress.
+ * @param {number} batchSize - The maximum length of the batch we will build.
  * The batch will be smaller than this if there are not enough unlearned
  * items to fill the batch.
- * @param {Types.KanjiState[]} exclude - A list of literals to exclude from the
+ * @param {string[]} exclude - A list of literals to exclude from the
  * curriculum when building the batch.
  *
- * @return {Types.KanjiState[]} A list of kanji states in curriculum order that
+ * @return {string[]} A list of kanji literals in curriculum order that
  * the user has not yet learned.
  */
-export function getRecommendedBatch(curriculum, user_map, batch_size, exclude = []) {
+export function getRecommendedBatch(curriculum, userMap, batchSize, exclude = []) {
     const batch = [];
     const groups = Object.entries(curriculum).filter(([key]) => key.startsWith("group_"));
     for (const [_, group] of groups) {
         for (const literal of group) {
-            if (exclude.some(o => o.literal === literal)) {
+            if (exclude.some(l => l === literal)) {
                 continue;
             }
-            let state = user_map.get(literal);
-            if (!state) {
-                state = new Types.KanjiState(literal);
-            }
-            const isUnlearned = state.intervalId === Constants.interval.NEW;
+            let state = userMap.get(literal);
+            const isUnlearned = !state || state.intervalId === Constants.interval.NEW;
             if (isUnlearned) {
-                batch.push(state);
-                if (batch.length >= batch_size) {
+                batch.push(literal);
+                if (batch.length >= batchSize) {
                     return batch;
                 }
             }

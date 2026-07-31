@@ -40,7 +40,8 @@ async function loadData() {
         Constants.defaultBatchSize;
     recommendedBatch = Database.getRecommendedBatch(curriculum, userMap, batchSize);
     renderRecommendedBatch(recommendedBatch);
-    renderUnlearnedGrid(unlearned);
+    const unlearnedLiterals = unlearned.map(k => { return k.literal; });
+    renderUnlearnedGrid(unlearnedLiterals);
 }
 function renderRecommendedBatch(batch) {
     const container = document.getElementById("recommended-grid");
@@ -55,10 +56,10 @@ function renderRecommendedBatch(batch) {
         return;
     }
     info.textContent = `Next ${batch.length} kanji in curriculum order:`;
-    batch.forEach(item => {
+    batch.forEach(literal => {
         const div = document.createElement("div");
         div.className = "kanji-box kanji-box-learn-table";
-        div.textContent = item.literal;
+        div.textContent = literal;
         container.appendChild(div);
     });
 }
@@ -72,18 +73,18 @@ function renderUnlearnedGrid(unlearned) {
     // Have to call this so that button states get reset in the event we are
     // being called again in the lifetime of the page.
     updateSelectionUi();
-    unlearned.forEach(kanji => {
+    unlearned.forEach(literal => {
         const div = document.createElement("div");
         div.className = "kanji-box kanji-box-learn-table";
-        div.textContent = kanji.literal;
-        div.dataset["literal"] = kanji.literal;
+        div.textContent = literal;
+        div.dataset["literal"] = literal;
         div.addEventListener("click", () => {
-            if (selectedKanji.has(kanji.literal)) {
-                selectedKanji.delete(kanji.literal);
+            if (selectedKanji.has(literal)) {
+                selectedKanji.delete(literal);
                 div.classList.remove("selected");
             }
             else {
-                selectedKanji.add(kanji.literal);
+                selectedKanji.add(literal);
                 div.classList.add("selected");
             }
             updateSelectionUi();
@@ -113,7 +114,7 @@ function attachEventListeners() {
         return;
     }
     startRecommendedButton.addEventListener("click", () => {
-        startBatch(recommendedBatch.map(k => k.literal));
+        startBatch(recommendedBatch);
     });
     startCustomButton.addEventListener("click", () => {
         startBatch(Array.from(selectedKanji), Constants.reviewModeUrlParam.LEARN_CUSTOM);
