@@ -25,13 +25,6 @@ import * as Constants from "./constants.js";
 import * as Database from "./database.js";
 import * as Types from "./types.js";
 import * as wanakana from "wanakana";
-const State = {
-    LEARN_STATE_STUDY_PHASE: 0,
-    LEARN_STATE_REVIEW_PHASE: 1,
-    REVIEW_STATE: 2,
-    CHALLENGE_STATE: 3,
-    UNKNOWN: 4,
-};
 class ComponentState {
     correct = false;
     accepted = false;
@@ -59,7 +52,7 @@ let showItemInfo = false;
 /** A `PromptedComponent` tracking which component we're asking for. */
 let currentComponent = "reading";
 /** A `State` value representing the current state of the state machine. */
-let state = State.UNKNOWN;
+let state = "unknown";
 /**
  * The index into our queue, used only when in the study phase of the learning
  * mode.
@@ -113,32 +106,29 @@ async function init() {
     const params = new URLSearchParams(window.location.search);
     const mode = params.get("mode");
     if (mode === Constants.reviewModeUrlParam.LEARN) {
-        state = State.LEARN_STATE_STUDY_PHASE;
+        state = "learn_state_study_phase";
     }
     else if (mode === Constants.reviewModeUrlParam.LEARN_CUSTOM) {
-        state = State.LEARN_STATE_STUDY_PHASE;
+        state = "learn_state_study_phase";
         repopulateBatch = false;
     }
     else if (mode === Constants.reviewModeUrlParam.CHALLENGE) {
-        state = State.CHALLENGE_STATE;
+        state = "challenge";
     }
     else {
-        state = State.REVIEW_STATE;
+        state = "review";
     }
-    if (state === State.REVIEW_STATE) {
+    if (state === "review") {
         queue = await loadDueItems();
     }
-    else if (state === State.LEARN_STATE_STUDY_PHASE) {
+    else if (state === "learn_state_study_phase") {
         showItemInfo = true;
         queue = await loadLearnBatch();
     }
-    else if (state === State.CHALLENGE_STATE) {
+    else if (state === "challenge") {
         queue = await loadChallengeBatch();
         challengeMissesRemaining = Number(params.get("max_incorrect")) - 1;
         staticPageElements.suspendButton.style.display = "none";
-    }
-    else {
-        console.error(`review: invalid state: ${state}`);
     }
     if (queue.length === 0) {
         staticPageElements.reviewCard.innerHTML =
@@ -181,7 +171,7 @@ function getAllRadicals() {
 function attachEventListeners() {
     staticPageElements.suspendButton.addEventListener("click", () => toggleSuspend());
     staticPageElements.overrideButton.addEventListener("click", () => {
-        if ((state === State.REVIEW_STATE || state === State.CHALLENGE_STATE)
+        if ((state === "review" || state === "challenge")
             && currentItemIsGraded) {
             toggleOverride();
         }
@@ -205,12 +195,12 @@ function attachEventListeners() {
             handleSubmitOrContinue();
         }
         else if (e.key.toLowerCase() === "o" &&
-            (state === State.REVIEW_STATE || state === State.CHALLENGE_STATE)
+            (state === "review" || state === "challenge")
             && currentItemIsGraded) {
             toggleOverride();
         }
         else if (e.key.toLowerCase() === "s" &&
-            (state === State.LEARN_STATE_STUDY_PHASE || currentItemIsGraded)) {
+            (state === "learn_state_study_phase" || currentItemIsGraded)) {
             e.preventDefault();
             toggleSuspend();
         }
@@ -223,7 +213,7 @@ async function handleSubmitOrContinue() {
     if (!db || !currentItem) {
         throw new Error("Wanted to handle submit or continue but one or more required resource are null.");
     }
-    if (state === State.LEARN_STATE_STUDY_PHASE) {
+    if (state === "learn_state_study_phase") {
         if (currentItem.suspended) {
             // We need to adjust the queue. Save the state of the suspended item,
             // remove it from the queue.
@@ -255,7 +245,7 @@ async function handleSubmitOrContinue() {
             learnStateStudyIndex++;
         }
         if (learnStateStudyIndex >= queue.length) {
-            state = State.LEARN_STATE_REVIEW_PHASE;
+            state = "learn_state_review_phase";
             resetForNextItem();
         }
         showCurrentItem();
@@ -285,7 +275,7 @@ async function submitAnswer() {
     staticPageElements.answerInput.classList.remove("correct", "incorrect");
     staticPageElements.answerInput.classList.add(isCorrect ? "correct" : "incorrect");
     staticPageElements.answerInput.disabled = true;
-    if (state === State.LEARN_STATE_STUDY_PHASE || state === State.LEARN_STATE_REVIEW_PHASE) {
+    if (state === "learn_state_study_phase" || state === "learn_state_review_phase") {
         staticPageElements.showInfoButton.classList.remove("disabled");
     }
     else {
@@ -305,7 +295,7 @@ async function toggleSuspend() {
         console.error("review: tried to suspend an item, but there is no current item");
         return;
     }
-    if (state === State.CHALLENGE_STATE) {
+    if (state === "challenge") {
         return;
     }
     currentItem.suspended = !currentItem.suspended;
@@ -402,7 +392,7 @@ async function renderItemInfo() {
     // The branch order here is important. Checking if the item is graded must
     // come after we check if we are in the learning phase but before we check
     // if we are testing for a specific component.
-    if (state === State.LEARN_STATE_STUDY_PHASE) {
+    if (state === "learn_state_study_phase") {
         html += meanings;
         html += userMeanings;
         html += readings;
@@ -494,7 +484,7 @@ function advance() {
     if (itemSuspended) {
         // No special logic.
     }
-    else if (state === State.LEARN_STATE_STUDY_PHASE || state === State.LEARN_STATE_REVIEW_PHASE) {
+    else if (state === "learn_state_study_phase" || state === "learn_state_review_phase") {
         // When learning, only mark an answer as accepted if the answer was
         // correct. In other words, require the user to get the answer correct.
         const component = currentItem[currentComponent];
@@ -506,7 +496,7 @@ function advance() {
         const component = currentItem[currentComponent];
         component.accepted = true;
     }
-    if (state === State.CHALLENGE_STATE) {
+    if (state === "challenge") {
         // @todo(orphen): Consolidate exit routine with the exit handling below,
         // likely by addressing the todo about not calling `getNextItem` to
         // check if we should finish.
@@ -657,7 +647,7 @@ function resetForNextItem() {
     staticPageElements.submitButton.textContent = "submit";
     currentItemIsGraded = false;
     showItemInfo = false;
-    if (state !== State.CHALLENGE_STATE) {
+    if (state !== "challenge") {
         staticPageElements.suspendButton.style.display = "";
         staticPageElements.suspendButton.innerHTML = "suspend";
         staticPageElements.suspendButton.classList.remove("suspended");
@@ -680,10 +670,6 @@ async function getCorrectAnswer() {
         return [...onyomi, ...kunyomi].join(",");
     }
     else {
-        // @todo(orphen): Remove `allKanji` entirely and always look up item
-        // state on demand? See comment immediately below.
-        // Can't rely on `allKanji` because that state may be stale if the
-        // user has added custom meanings to kanji during the review session.
         const userState = await Database.getUserStateForItem(db, currentItem.literal);
         let meanings = kanjiData.meanings;
         if (userState.userMeanings) {
@@ -822,7 +808,7 @@ function getNextItem() {
     return incomplete[randomIndex] ?? null;
 }
 function showCurrentItem() {
-    if (state === State.LEARN_STATE_STUDY_PHASE) {
+    if (state === "learn_state_study_phase") {
         const nextItem = queue[learnStateStudyIndex];
         if (!nextItem) {
             console.error("Learn state study index is out of queue bounds.");
@@ -853,17 +839,17 @@ function showCurrentItem() {
         staticPageElements.kanjiDisplay.textContent = currentItem.literal;
         staticPageElements.overrideButton.classList.add("disabled");
         let statusVerb = "";
-        if (state === State.REVIEW_STATE) {
+        if (state === "review") {
             statusVerb = "Reviewed";
         }
-        else if (state === State.CHALLENGE_STATE) {
+        else if (state === "challenge") {
             statusVerb = "Completed";
         }
         else {
             statusVerb = "Learned";
         }
         staticPageElements.progressLabel.textContent = `${statusVerb}: ${getCompletedCount()} / ${queue.length}`;
-        if (state === State.CHALLENGE_STATE) {
+        if (state === "challenge") {
             staticPageElements.progressLabel.textContent += `; Misses remaining: ${challengeMissesRemaining}`;
         }
         // Show a component that the user has not already completed.
