@@ -62,16 +62,22 @@ let queue: ItemState[] = [];
 /** The queued item we are currently presenting to the user. */
 let currentItem: ItemState | null = null;
 
-/** Tracks whether we are in answer-not-yet-graded or answer-graded state. */
+/**
+* Tracks whether we are prompting the user for an answer or confirming a grading
+* with the user.
+*/
 let currentItemIsGraded = false;
 
-/** If true, additional item information is rendered. */
+/** Whether to render item info (readings, meanings, stroke diagram, etc.) */
 let showItemInfo = false;
 
-/** A `PromptedComponent` tracking which component we're asking for. */
+/** Which component we're prompting the user for. */
 let currentComponent: PromptedComponent = "reading";
 
-/** A `State` value representing the current state of the state machine. */
+/**
+* This value determines what kind of review we're doing. Features available to
+* the user vary depending on the review state.
+*/
 let state: State = "unknown";
 
 /**
@@ -128,8 +134,8 @@ async function init() {
   }
 
   db = await Database.init();
-  await loadFullKanjiData();
-  await loadRadicalData();
+  allKanji = await loadFullKanjiData(db);
+  allRadicals = await loadRadicalData(db);
 
   const params = new URLSearchParams(window.location.search);
   const mode = params.get("mode");
@@ -165,40 +171,24 @@ async function init() {
   showCurrentItem();
 }
 
-async function loadFullKanjiData() {
-  const kanjiList = await getAllKanji();
-  allKanji = new Map(kanjiList.map(k => [k.literal, k]));
-}
-
-function getAllKanji(): Promise<Types.Kanji[]> {
-  return new Promise<Types.Kanji[]>((resolve, reject) => {
-    if (!db) {
-      reject(new Error("Database is not initialized."));
-      return;
-    }
-
+async function loadFullKanjiData(db: IDBDatabase): Promise<Map<string, Types.Kanji>> {
+  const kanjiList = await new Promise<Types.Kanji[]>((resolve, reject) => {
     const tx = Database.getTransaction(db, ["kanji"]);
     const req = tx.objectStore("kanji").getAll();
     req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e);
   });
+  return new Map(kanjiList.map(k => [k.literal, k]));
 }
 
-async function loadRadicalData() {
-  const radicalsList = await getAllRadicals();
-  allRadicals = radicalsList.sort((a, b) => a.number - b.number);
-}
-
-function getAllRadicals(): Promise<Types.Radical[]> {
-  return new Promise<Types.Radical[]>((resolve, reject) => {
-    if (!db) {
-      reject(new Error("Database is not initialized."));
-      return;
-    }
-
+async function loadRadicalData(db: IDBDatabase): Promise<Types.Radical[]> {
+  const radicalsList = await new Promise<Types.Radical[]>((resolve, reject) => {
     const tx = Database.getTransaction(db, ["radicals"]);
     const req = tx.objectStore("radicals").getAll();
     req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e);
   });
+  return radicalsList.sort((a, b) => a.number - b.number);
 }
 
 function attachEventListeners() {

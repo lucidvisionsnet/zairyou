@@ -45,13 +45,19 @@ let db = null;
 let queue = [];
 /** The queued item we are currently presenting to the user. */
 let currentItem = null;
-/** Tracks whether we are in answer-not-yet-graded or answer-graded state. */
+/**
+* Tracks whether we are prompting the user for an answer or confirming a grading
+* with the user.
+*/
 let currentItemIsGraded = false;
-/** If true, additional item information is rendered. */
+/** Whether to render item info (readings, meanings, stroke diagram, etc.) */
 let showItemInfo = false;
-/** A `PromptedComponent` tracking which component we're asking for. */
+/** Which component we're prompting the user for. */
 let currentComponent = "reading";
-/** A `State` value representing the current state of the state machine. */
+/**
+* This value determines what kind of review we're doing. Features available to
+* the user vary depending on the review state.
+*/
 let state = "unknown";
 /**
  * The index into our queue, used only when in the study phase of the learning
@@ -101,8 +107,8 @@ async function init() {
         }
     }
     db = await Database.init();
-    await loadFullKanjiData();
-    await loadRadicalData();
+    allKanji = await loadFullKanjiData(db);
+    allRadicals = await loadRadicalData(db);
     const params = new URLSearchParams(window.location.search);
     const mode = params.get("mode");
     if (mode === Constants.reviewModeUrlParam.LEARN) {
@@ -138,35 +144,23 @@ async function init() {
     attachEventListeners();
     showCurrentItem();
 }
-async function loadFullKanjiData() {
-    const kanjiList = await getAllKanji();
-    allKanji = new Map(kanjiList.map(k => [k.literal, k]));
-}
-function getAllKanji() {
-    return new Promise((resolve, reject) => {
-        if (!db) {
-            reject(new Error("Database is not initialized."));
-            return;
-        }
+async function loadFullKanjiData(db) {
+    const kanjiList = await new Promise((resolve, reject) => {
         const tx = Database.getTransaction(db, ["kanji"]);
         const req = tx.objectStore("kanji").getAll();
         req.onsuccess = () => resolve(req.result);
+        req.onerror = (e) => reject(e);
     });
+    return new Map(kanjiList.map(k => [k.literal, k]));
 }
-async function loadRadicalData() {
-    const radicalsList = await getAllRadicals();
-    allRadicals = radicalsList.sort((a, b) => a.number - b.number);
-}
-function getAllRadicals() {
-    return new Promise((resolve, reject) => {
-        if (!db) {
-            reject(new Error("Database is not initialized."));
-            return;
-        }
+async function loadRadicalData(db) {
+    const radicalsList = await new Promise((resolve, reject) => {
         const tx = Database.getTransaction(db, ["radicals"]);
         const req = tx.objectStore("radicals").getAll();
         req.onsuccess = () => resolve(req.result);
+        req.onerror = (e) => reject(e);
     });
+    return radicalsList.sort((a, b) => a.number - b.number);
 }
 function attachEventListeners() {
     staticPageElements.suspendButton.addEventListener("click", () => toggleSuspend());
