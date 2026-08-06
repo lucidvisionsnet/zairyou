@@ -880,10 +880,10 @@ function showCurrentItem() {
         }
         else {
             // Should be unreachable.
-            console.error("review: a review-complete item was still in the queue");
-            advance();
-            return;
+            throw new Error(`review-complete item ${currentItem.literal} was still in the queue`);
         }
+        showItemInfo = false;
+        renderItemInfo();
         showPrompt();
     }
 }
