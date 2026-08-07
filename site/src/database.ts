@@ -121,6 +121,19 @@ export async function getAllKanji(db: IDBDatabase): Promise<Types.Kanji[]> {
 }
 
 /**
+ * @return {Promise<Types.Kanji>} A promise containing info for the queried
+ * kanji on success or an error on failure.
+ */
+export async function getKanji(db: IDBDatabase, literal: string): Promise<Types.Kanji> {
+  return new Promise<Types.Kanji>((resolve, reject) => {
+    const tx = getTransaction(db, ["kanji"]);
+    const req = tx.objectStore("kanji").get(literal);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/**
  * @return {Promise<Types.Radical[]>} A promise containing an array of all
  * radicals, ordered by radical number, on success; the promise otherwise
  * contains an error.

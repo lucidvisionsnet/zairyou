@@ -93,6 +93,18 @@ export async function getAllKanji(db) {
     });
 }
 /**
+ * @return {Promise<Types.Kanji>} A promise containing info for the queried
+ * kanji on success or an error on failure.
+ */
+export async function getKanji(db, literal) {
+    return new Promise((resolve, reject) => {
+        const tx = getTransaction(db, ["kanji"]);
+        const req = tx.objectStore("kanji").get(literal);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+/**
  * @return {Promise<Types.Radical[]>} A promise containing an array of all
  * radicals, ordered by radical number, on success; the promise otherwise
  * contains an error.

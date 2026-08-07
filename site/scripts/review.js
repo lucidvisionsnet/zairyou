@@ -102,14 +102,7 @@ class AppState {
 let db = await Database.init();
 let config = new Config();
 let appState = new AppState();
-/**
- * All kanji from the backing database; we'll need this to look up readings,
- * meanings, etc. We keep the entire collection around in case the user
- * suspends many items, causing us to frequently repopulate our queue.
- */
-let allKanji = new Map();
-/** The entire collection of radicals. Used when providing info about an item. */
-let allRadicals = [];
+let allRadicals = await loadRadicalData(db);
 const staticPageElements = {
     infoButton: document.getElementById("btn-show-info"),
     infoContainer: document.getElementById("item-info"),
@@ -129,8 +122,6 @@ async function init() {
             throw new Error(`Required page element ${k} was not found.`);
         }
     }
-    allKanji = await loadFullKanjiData(db);
-    allRadicals = await loadRadicalData(db);
     const params = new URLSearchParams(window.location.search);
     const mode = params.get("mode");
     if (mode === Constants.reviewModeUrlParam.LEARN) {
@@ -173,15 +164,6 @@ function setDefaultReviewConfiguration() {
     config.allowAnswerOverride = true;
     config.allowSuspend = true;
     config.saveReviewResult = true;
-}
-async function loadFullKanjiData(db) {
-    const kanjiList = await new Promise((resolve, reject) => {
-        const tx = Database.getTransaction(db, ["kanji"]);
-        const req = tx.objectStore("kanji").getAll();
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = (e) => reject(e);
-    });
-    return new Map(kanjiList.map(k => [k.literal, k]));
 }
 async function loadRadicalData(db) {
     const radicalsList = await new Promise((resolve, reject) => {
@@ -372,7 +354,7 @@ async function renderItemInfo() {
         return;
     }
     let userState = await Database.getUserStateForItem(db, appState.currentItem.literal);
-    const fullKanjiData = allKanji.get(appState.currentItem.literal);
+    const fullKanjiData = await Database.getKanji(db, appState.currentItem.literal);
     if (!fullKanjiData) {
         throw new Error(`No kanji data for ${appState.currentItem.literal}.`);
     }
@@ -679,7 +661,7 @@ async function getCorrectAnswer() {
     if (!appState.currentItem) {
         throw new Error("Current item is null.");
     }
-    const kanjiData = allKanji.get(appState.currentItem.literal);
+    const kanjiData = await Database.getKanji(db, appState.currentItem.literal);
     if (!kanjiData) {
         throw new Error(`No such data for kanji ${appState.currentItem.literal}.`);
     }
@@ -754,6 +736,8 @@ async function loadChallengeBatch() {
     const content = params.get("content");
     const components = params.get("component");
     const gradesStr = params.get("grades");
+    const allKanjiArray = await Database.getAllKanji(db);
+    const allKanji = new Map(allKanjiArray.map(k => [k.literal, k]));
     const userKanji = await Database.getAllUserKanjiStates(db);
     let literals = [];
     if (content === "all") {
