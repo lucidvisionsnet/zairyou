@@ -1,35 +1,45 @@
-/*
+/**
  * This script handles content on review.html.
  *
- * `Review` is a state machine with discrete states in `State`.
+ * There are two states (see the `State` type here): learning and review. These
+ * states determine the features available to the user.
  *
- * In review mode, we populate a queue with items that are available for review
- * right now, determined by comparing the item's `availableAt` property with
- * the current time. Once the user has accepted the grading provided for all
- * user answers given in review, the review is finished, and we navigate away.
+ * In learn mode, we show the user all items in the learning queue sequentially
+ * so the user can familiarize themselves with the items. If the user is
+ * learning a recommended (curriculum-order) batch, the user can suspend items
+ * they already know, and we will replace suspended items with the next
+ * (curriculum-order) unlearned item if one exists. If the user is learning a
+ * custom batch, we do not replace suspended items. Once the user has advanced
+ * through the entire batch, we transition to review mode.
  *
- * In learning mode, we assume the user has come from the Learn feature, and the
- * items to "review" are provided to us as parameters encoded in the URL. This
- * mode has two phases: study and review. In study, we present items in the
- * queue in order to the user, and the user advances through the items at their
- * leisure. After the user has advanced through all items, we switch to the
- * review phase which is similar to review mode except some features are
- * limited (ex: the user cannot override an answer) and the user must eventually
- * answer all prompts correctly to complete the review.
+ * In review mode, we alternate between prompting the user for an answer for
+ * some component (see the `PromptedComponent` type here) and then grading the
+ * user's answer and asking the user to confirm the grading. The review progress
+ * per item is tracked in `ComponentState`. Depending on the configuration, the
+ * user can override grading. This is useful if the user made a simple mistake.
  *
- * In all forms of review, the user provides an answer, we determine its
- * correctness, and then the user has a chance to inspect additional item
- * information before accepting the grading.
+ * Static app configuration is stored in an instance of `Config` and more
+ * dynamic app state is stored in an instance of `AppState`.
+ *
+ * To trace the code, read the type definitions and the globals first, then
+ * proceed to `init`. Note that event handlers on the UI mutate state as well.
  */
+// @design(orphen): I'm not fully satisfied with the current design. I
+// experimented with mode-specific (learn, review, challenge) classes with
+// state transition logic and a general state machine, but there was so much
+// code reuse that shared code was branching on state (or--to abstract from
+// specific state--function-specific configuration) so much that in the end
+// keeping state awareness in the functions themselves was the most practical.
 import * as Constants from "./constants.js";
 import * as Database from "./database.js";
 import * as Types from "./types.js";
 import * as wanakana from "wanakana";
+/** The review state of a (prompted) component for an item. */
 class ComponentState {
     correct = false;
     accepted = false;
 }
-;
+/** An item literal and its corresponding state in the learn/review queue. */
 class ItemState {
     literal;
     meaning = new ComponentState();
@@ -39,41 +49,59 @@ class ItemState {
         this.literal = literal;
     }
 }
-;
-let db = null;
-/** Holds items to review. */
-let queue = [];
-/** The queued item we are currently presenting to the user. */
-let currentItem = null;
-/**
-* Tracks whether we are prompting the user for an answer or confirming a grading
-* with the user.
-*/
-let currentItemIsGraded = false;
-/** Whether to render item info (readings, meanings, stroke diagram, etc.) */
-let showItemInfo = false;
-/** Which component we're prompting the user for. */
-let currentComponent = "reading";
-/**
-* This value determines what kind of review we're doing. Features available to
-* the user vary depending on the review state.
-*/
-let state = "unknown";
-/**
- * The index into our queue, used only when in the study phase of the learning
- * mode.
- */
-let learnStateStudyIndex = 0;
-/**
- * Whether to repopulate the batch using the batch cache when the user
- * suspends items in the queue.
- */
-let repopulateBatch = true;
-/**
- * A list of additional items that can be added to the queue in the event the
- * user suspends an item. This is only used in the learning state.
- */
-let learnBatchCache = [];
+// The idea behind Config is that values in an instance rarely change throughout
+// a review session. It's a loose distinction from AppState but seems useful.
+class Config {
+    allowAnswerOverride = false;
+    allowSuspend = false;
+    repopulateBatch = false;
+    requireCorrectAnswer = false;
+    saveReviewResult = false;
+    constructor(props) {
+        if (props) {
+            Object.assign(this, props);
+        }
+    }
+}
+class LearningState {
+    // An index into the item queue. This allows us to march through the queue
+    // sequentially instead of the otherwise random selection done in reviews.
+    studyIndex = 0;
+    // A list of additional items that can be added to the queue in the event the
+    // user suspends an item. This is only used in the learning state.
+    batchCache = [];
+}
+class ReviewState {
+    currentComponent = "reading";
+    // If false, we're prompting the user for an answer. If true, we're confirming
+    // a grading with the user.
+    currentItemIsGraded = false;
+    // If null, we're in regular review mode. If non-null, we're in a challenge
+    // mode.
+    // @todo(orphen): Disentangle this? That allows for optional unlimited misses.
+    missesRemaining = null;
+}
+// The idea behind AppState is that values in an instance change throughout
+// a review session. It's a loose distinction from Config but seems useful.
+// Session data particular to a specific state (learning, review, etc.) is
+// nested in a property with a name similar to the state to distinguish
+// data unique to some state, so hopefully things like
+//   `if (appState.state === "review") { appState.learning.[...] }`
+// stands out to us (why are we touching learning state if current state is
+// review?).
+class AppState {
+    showItemInfo = false;
+    state = "review";
+    // State specific to the "learning" state.
+    learning = new LearningState();
+    // State specific to the "review" state.
+    review = new ReviewState();
+    queue = [];
+    currentItem = null;
+}
+let db = await Database.init();
+let config = new Config();
+let appState = new AppState();
 /**
  * All kanji from the backing database; we'll need this to look up readings,
  * meanings, etc. We keep the entire collection around in case the user
@@ -82,11 +110,6 @@ let learnBatchCache = [];
 let allKanji = new Map();
 /** The entire collection of radicals. Used when providing info about an item. */
 let allRadicals = [];
-/**
- * The number of times a user can accept an incorrect answer in challenge mode
- * before the session is ended.
- */
-let challengeMissesRemaining = 0;
 const staticPageElements = {
     infoButton: document.getElementById("btn-show-info"),
     infoContainer: document.getElementById("item-info"),
@@ -106,43 +129,50 @@ async function init() {
             throw new Error(`Required page element ${k} was not found.`);
         }
     }
-    db = await Database.init();
     allKanji = await loadFullKanjiData(db);
     allRadicals = await loadRadicalData(db);
     const params = new URLSearchParams(window.location.search);
     const mode = params.get("mode");
     if (mode === Constants.reviewModeUrlParam.LEARN) {
-        state = "learn_state_study_phase";
+        appState.state = "learn";
+        appState.showItemInfo = true;
+        appState.queue = await loadLearnBatch();
+        config.allowSuspend = true;
+        config.repopulateBatch = true;
+        config.saveReviewResult = true;
     }
     else if (mode === Constants.reviewModeUrlParam.LEARN_CUSTOM) {
-        state = "learn_state_study_phase";
-        repopulateBatch = false;
+        appState.state = "learn";
+        appState.showItemInfo = true;
+        appState.queue = await loadLearnBatch();
+        config.allowSuspend = true;
+        config.saveReviewResult = true;
     }
     else if (mode === Constants.reviewModeUrlParam.CHALLENGE) {
-        state = "challenge";
+        appState.state = "review";
+        appState.queue = await loadChallengeBatch();
+        config.allowAnswerOverride = true;
+        appState.review.missesRemaining = Number(params.get("max_incorrect")) - 1;
     }
     else {
-        state = "review";
+        // If you update logic here, confirm state/config parity with the transition
+        // from learn to review near the end of `handleSubmitOrContinue`.
+        appState.state = "review";
+        appState.queue = await loadDueItems();
+        setDefaultReviewConfiguration();
     }
-    if (state === "review") {
-        queue = await loadDueItems();
-    }
-    else if (state === "learn_state_study_phase") {
-        showItemInfo = true;
-        queue = await loadLearnBatch();
-    }
-    else if (state === "challenge") {
-        queue = await loadChallengeBatch();
-        challengeMissesRemaining = Number(params.get("max_incorrect")) - 1;
-        staticPageElements.suspendButton.style.display = "none";
-    }
-    if (queue.length === 0) {
+    if (appState.queue.length === 0) {
         staticPageElements.reviewCard.innerHTML =
             "<p>No items to review at this time.</p>";
         return;
     }
     attachEventListeners();
     showCurrentItem();
+}
+function setDefaultReviewConfiguration() {
+    config.allowAnswerOverride = true;
+    config.allowSuspend = true;
+    config.saveReviewResult = true;
 }
 async function loadFullKanjiData(db) {
     const kanjiList = await new Promise((resolve, reject) => {
@@ -165,8 +195,7 @@ async function loadRadicalData(db) {
 function attachEventListeners() {
     staticPageElements.suspendButton.addEventListener("click", () => toggleSuspend());
     staticPageElements.overrideButton.addEventListener("click", () => {
-        if ((state === "review" || state === "challenge")
-            && currentItemIsGraded) {
+        if (appState.state === "review" && appState.review.currentItemIsGraded) {
             toggleOverride();
         }
     });
@@ -188,63 +217,73 @@ function attachEventListeners() {
             e.preventDefault();
             handleSubmitOrContinue();
         }
-        else if (e.key.toLowerCase() === "o" &&
-            (state === "review" || state === "challenge")
-            && currentItemIsGraded) {
-            toggleOverride();
+        else if (e.key.toLowerCase() === "o") {
+            if (appState.state === "review" && appState.review.currentItemIsGraded) {
+                toggleOverride();
+            }
         }
-        else if (e.key.toLowerCase() === "s" &&
-            (state === "learn_state_study_phase" || currentItemIsGraded)) {
-            e.preventDefault();
-            toggleSuspend();
+        else if (e.key.toLowerCase() === "s") {
+            if (appState.state === "learn" || appState.review.currentItemIsGraded) {
+                e.preventDefault();
+                toggleSuspend();
+            }
         }
-        else if (e.key.toLowerCase() === "i" && currentItemIsGraded) {
-            toggleItemInfo();
+        else if (e.key.toLowerCase() === "i") {
+            if (appState.review.currentItemIsGraded) {
+                toggleItemInfo();
+            }
         }
     });
 }
 async function handleSubmitOrContinue() {
-    if (!db || !currentItem) {
-        throw new Error("Wanted to handle submit or continue but one or more required resource are null.");
+    if (!appState.currentItem) {
+        throw new Error("Wanted to handle submit or continue but one or more required resources are null.");
     }
-    if (state === "learn_state_study_phase") {
-        if (currentItem.suspended) {
+    if (appState.state === "learn") {
+        if (appState.currentItem.suspended) {
             // We need to adjust the queue. Save the state of the suspended item,
             // remove it from the queue.
-            saveSuspendedResult(currentItem);
-            queue.splice(learnStateStudyIndex, 1);
-            if (repopulateBatch) {
+            saveSuspendedResult(appState.currentItem);
+            appState.queue.splice(appState.learning.studyIndex, 1);
+            if (config.repopulateBatch) {
                 // Try to replace the suspended item in the queue with a new item.
-                if (!learnBatchCache.length) {
+                if (!appState.learning.batchCache.length) {
                     const curriculum = await Database.getCurriculum(db);
                     const userKanjiList = await Database.getAllUserKanjiStates(db);
                     const userMap = new Map(userKanjiList.map(u => [u.literal, u]));
                     const batchSize = 5;
-                    const exclude = queue.map(is => { return is.literal; });
+                    const exclude = appState.queue.map(is => { return is.literal; });
                     const literalsCache = Database.getRecommendedBatch(curriculum, userMap, batchSize, exclude);
-                    learnBatchCache = literalsCache.map(l => { return new ItemState(l); });
+                    appState.learning.batchCache = literalsCache.map(l => { return new ItemState(l); });
                 }
-                const newItem = learnBatchCache.shift();
+                const newItem = appState.learning.batchCache.shift();
                 if (newItem) {
-                    queue.push(newItem);
+                    appState.queue.push(newItem);
                 }
             }
-            else if (queue.length === 0) {
+            else if (appState.queue.length === 0) {
                 // @todo(orphen): Consolidate exit handling.
                 window.location.href = "index.html";
                 return;
             }
         }
         else {
-            learnStateStudyIndex++;
+            appState.learning.studyIndex++;
         }
-        if (learnStateStudyIndex >= queue.length) {
-            state = "learn_state_review_phase";
+        if (appState.learning.studyIndex >= appState.queue.length) {
+            // State transition
+            appState.state = "review";
+            config = new Config();
+            setDefaultReviewConfiguration();
+            // We require users to get answers exactly correct when coming from the
+            // learning state.
+            config.allowAnswerOverride = false;
+            config.requireCorrectAnswer = true;
             resetForNextItem();
         }
         showCurrentItem();
     }
-    else if (!currentItemIsGraded && !currentItem.suspended) {
+    else if (!appState.review.currentItemIsGraded && !appState.currentItem.suspended) {
         await submitAnswer();
     }
     else {
@@ -252,7 +291,7 @@ async function handleSubmitOrContinue() {
     }
 }
 async function submitAnswer() {
-    if (!currentItem) {
+    if (!appState.currentItem) {
         throw new Error("Wanted to submit answer but current item is null.");
     }
     const userAnswer = staticPageElements.answerInput.value.trim();
@@ -262,38 +301,35 @@ async function submitAnswer() {
     // @todo(orphen): Give user a chance to correct impossible readings, such
     // as characters that are not kana, as such input is likely an accident.
     const isCorrect = compareAnswer(userAnswer, correctAnswer);
-    currentItem[currentComponent] = {
+    appState.currentItem[appState.review.currentComponent] = {
         correct: isCorrect,
         accepted: false,
     };
     staticPageElements.answerInput.classList.remove("correct", "incorrect");
     staticPageElements.answerInput.classList.add(isCorrect ? "correct" : "incorrect");
     staticPageElements.answerInput.disabled = true;
-    if (state === "learn_state_study_phase" || state === "learn_state_review_phase") {
-        staticPageElements.showInfoButton.classList.remove("disabled");
-    }
-    else {
+    if (config.allowAnswerOverride) {
         staticPageElements.overrideButton.classList.remove("disabled");
-        staticPageElements.showInfoButton.classList.remove("disabled");
     }
+    staticPageElements.showInfoButton.classList.remove("disabled");
     // If the user was showing item info before submitting their answer, the
     // item info display will be for a different state than we are now in.
     // Simply hide the item info.
-    showItemInfo = false;
+    appState.showItemInfo = false;
     renderItemInfo();
-    currentItemIsGraded = true;
+    appState.review.currentItemIsGraded = true;
     staticPageElements.submitButton.textContent = "continue";
 }
 async function toggleSuspend() {
-    if (!currentItem) {
+    if (!config.allowSuspend) {
+        return;
+    }
+    if (!appState.currentItem) {
         console.error("review: tried to suspend an item, but there is no current item");
         return;
     }
-    if (state === "challenge") {
-        return;
-    }
-    currentItem.suspended = !currentItem.suspended;
-    if (currentItem.suspended) {
+    appState.currentItem.suspended = !appState.currentItem.suspended;
+    if (appState.currentItem.suspended) {
         staticPageElements.suspendButton.innerHTML = "unsuspend";
         staticPageElements.suspendButton.classList.add("suspended");
         staticPageElements.answerInput.classList.add("suspended");
@@ -305,41 +341,40 @@ async function toggleSuspend() {
     }
 }
 function toggleOverride() {
-    if (!currentItemIsGraded) {
+    if (!config.allowAnswerOverride) {
         return;
     }
-    if (!currentItem) {
+    if (!appState.review.currentItemIsGraded) {
+        return;
+    }
+    if (!appState.currentItem) {
         throw new Error("Current item is null.");
     }
-    if (currentItem.suspended) {
+    if (appState.currentItem.suspended) {
         return;
     }
-    if (!staticPageElements.answerInput) {
-        throw new Error("Couldn't get a handle to a required UI element.");
-    }
-    const component = currentComponent;
-    const reviewComponent = currentItem[component];
+    const component = appState.review.currentComponent;
+    const reviewComponent = appState.currentItem[component];
     reviewComponent.correct = !reviewComponent.correct;
     staticPageElements.answerInput.classList.remove("correct", "incorrect");
     staticPageElements.answerInput.classList.add(reviewComponent.correct ? "correct" : "incorrect");
 }
 function toggleItemInfo() {
-    showItemInfo = !showItemInfo;
+    appState.showItemInfo = !appState.showItemInfo;
     renderItemInfo();
 }
 async function renderItemInfo() {
-    if (!db || !currentItem) {
-        throw new Error("One or more required resources are not initialized.");
-        return;
+    if (!appState.currentItem) {
+        throw new Error("The current item is not initialized.");
     }
-    if (!showItemInfo) {
+    if (!appState.showItemInfo) {
         staticPageElements.infoContainer.style.display = "none";
         return;
     }
-    let userState = await Database.getUserStateForItem(db, currentItem.literal);
-    const fullKanjiData = allKanji.get(currentItem.literal);
+    let userState = await Database.getUserStateForItem(db, appState.currentItem.literal);
+    const fullKanjiData = allKanji.get(appState.currentItem.literal);
     if (!fullKanjiData) {
-        throw new Error(`No kanji data for ${currentItem.literal}.`);
+        throw new Error(`No kanji data for ${appState.currentItem.literal}.`);
     }
     const radical = allRadicals[fullKanjiData.radical - 1];
     if (!radical) {
@@ -368,7 +403,7 @@ async function renderItemInfo() {
     </div>
   `;
     const radicalHtml = `<p><strong>Radical:</strong> ${radicalString}</p>`;
-    const svg = await Database.getStrokeDiagramFor(db, currentItem.literal);
+    const svg = await Database.getStrokeDiagramFor(db, appState.currentItem.literal);
     const svgHtml = `
     <p><strong>Stroke Diagram:</strong></p>
     <div class="stroke-diagram">
@@ -384,9 +419,9 @@ async function renderItemInfo() {
   `;
     let html = "";
     // The branch order here is important. Checking if the item is graded must
-    // come after we check if we are in the learning phase but before we check
+    // come after we check if we are in the learn state but before we check
     // if we are testing for a specific component.
-    if (state === "learn_state_study_phase") {
+    if (appState.state === "learn") {
         html += meanings;
         html += userMeanings;
         html += readings;
@@ -395,11 +430,11 @@ async function renderItemInfo() {
         html += svgHtml;
         html += userHint;
     }
-    else if (!currentItemIsGraded) {
+    else if (!appState.review.currentItemIsGraded) {
         html += elements;
         html += userHint;
     }
-    else if (currentComponent === "reading") {
+    else if (appState.review.currentComponent === "reading") {
         html += readings;
         html += radicalHtml;
         html += elements;
@@ -419,21 +454,18 @@ async function renderItemInfo() {
     configureUserDataAutosave();
 }
 function configureUserDataAutosave() {
-    if (!db) {
-        throw new Error("Database is not initialized.");
-    }
     const userMeaningsInput = document.getElementById("user-meanings-input");
     if (userMeaningsInput) {
         userMeaningsInput.addEventListener("blur", async () => {
-            if (!db || !currentItem) {
-                console.error("Cannot save user meanings input when db or current item are null.");
+            if (!appState.currentItem) {
+                console.error("Cannot save user meanings input when current item is null.");
                 return;
             }
             const newMeanings = userMeaningsInput.value.trim();
-            let userState = await Database.getUserStateForItem(db, currentItem.literal);
+            let userState = await Database.getUserStateForItem(db, appState.currentItem.literal);
             const tx = Database.getTransaction(db, ["userKanji"], "readwrite");
             const store = tx.objectStore("userKanji");
-            const newState = new Types.KanjiState(currentItem.literal, { ...userState, userMeanings: newMeanings });
+            const newState = new Types.KanjiState(appState.currentItem.literal, { ...userState, userMeanings: newMeanings });
             store.put(newState);
             await new Promise((resolve, reject) => {
                 tx.oncomplete = () => { resolve(); };
@@ -447,15 +479,15 @@ function configureUserDataAutosave() {
     const userHintInput = document.getElementById("user-hint-input");
     if (userHintInput) {
         userHintInput.addEventListener("blur", async () => {
-            if (!db || !currentItem) {
-                console.error("Cannot save user hint input when db or current item are null.");
+            if (!appState.currentItem) {
+                console.error("Cannot save user hint input when current item is null.");
                 return;
             }
             const newHint = userHintInput.value.trim();
-            let userState = await Database.getUserStateForItem(db, currentItem.literal);
+            let userState = await Database.getUserStateForItem(db, appState.currentItem.literal);
             const tx = Database.getTransaction(db, ["userKanji"], "readwrite");
             const store = tx.objectStore("userKanji");
-            const newState = new Types.KanjiState(currentItem.literal, { ...userState, userHint: newHint });
+            const newState = new Types.KanjiState(appState.currentItem.literal, { ...userState, userHint: newHint });
             store.put(newState);
             await new Promise((resolve, reject) => {
                 tx.oncomplete = () => { resolve(); };
@@ -468,53 +500,52 @@ function configureUserDataAutosave() {
     }
 }
 function advance() {
-    if (!currentItem) {
+    if (!appState.currentItem) {
         throw new Error("Wanted to advance, but current item is null.");
     }
-    const itemSuspended = currentItem.suspended === true;
-    if (!currentItemIsGraded && !itemSuspended) {
+    const itemSuspended = appState.currentItem.suspended === true;
+    if (!appState.review.currentItemIsGraded && !itemSuspended) {
         return;
     }
     if (itemSuspended) {
-        // No special logic.
+        // Intentionally do nothing.
     }
-    else if (state === "learn_state_study_phase" || state === "learn_state_review_phase") {
-        // When learning, only mark an answer as accepted if the answer was
-        // correct. In other words, require the user to get the answer correct.
-        const component = currentItem[currentComponent];
-        if (component.correct) {
+    else {
+        const component = appState.currentItem[appState.review.currentComponent];
+        if (config.requireCorrectAnswer) {
+            if (component.correct) {
+                component.accepted = true;
+            }
+        }
+        else {
             component.accepted = true;
         }
     }
-    else {
-        const component = currentItem[currentComponent];
-        component.accepted = true;
-    }
-    if (state === "challenge") {
+    if (appState.review.missesRemaining !== null) {
         // @todo(orphen): Consolidate exit routine with the exit handling below,
         // likely by addressing the todo about not calling `getNextItem` to
         // check if we should finish.
-        const component = currentItem[currentComponent];
+        const component = appState.currentItem[appState.review.currentComponent];
         if (!component.correct) {
-            challengeMissesRemaining -= 1;
-            if (challengeMissesRemaining < 0) {
+            appState.review.missesRemaining -= 1;
+            if (appState.review.missesRemaining < 0) {
                 // @todo(orphen): Implement a challenge results/statistics page?
                 window.location.href = "index.html";
                 return;
             }
         }
-        // Don't touch any user progress when in challenge mode.
+        // `missesRemaining` implies we are in a custom review mode, like challenge
+        // mode. Don't touch write progress to the database in this mode.
     }
     else if (itemSuspended) {
-        saveSuspendedResult(currentItem);
-        const currentItemIndex = queue.indexOf(currentItem);
-        queue.splice(currentItemIndex, 1);
+        saveSuspendedResult(appState.currentItem);
+        const currentItemIndex = appState.queue.indexOf(appState.currentItem);
+        appState.queue.splice(currentItemIndex, 1);
     }
-    else if (currentItem.reading.accepted && currentItem.meaning.accepted) {
-        saveReviewResult(currentItem);
+    else if (appState.currentItem.reading.accepted && appState.currentItem.meaning.accepted) {
+        saveReviewResult(appState.currentItem);
     }
-    // @perf(orphen): A bit inefficient to call this here. Track state globally
-    // instead?
+    // @perf(orphen): Clumsy to call this here. Track done-state globally instead?
     if (getNextItem() === null) {
         window.location.href = "index.html";
         return;
@@ -523,9 +554,6 @@ function advance() {
     showCurrentItem();
 }
 async function saveSuspendedResult(item) {
-    if (!db) {
-        throw new Error("Database is not initialized.");
-    }
     let userState = await Database.getUserStateForItem(db, item.literal);
     const tx = Database.getTransaction(db, ["userKanji"], "readwrite");
     const newState = new Types.KanjiState(item.literal, { ...userState, intervalId: Constants.interval.SUSPENDED });
@@ -534,9 +562,6 @@ async function saveSuspendedResult(item) {
     await Database.updateUserStateLastUpdateTime(db);
 }
 async function saveReviewResult(item) {
-    if (!db) {
-        throw new Error("Database is not initialized.");
-    }
     const now = new Date().toISOString();
     let userState = await Database.getUserStateForItem(db, item.literal);
     const wasCorrect = item.reading.correct && item.meaning.correct;
@@ -617,7 +642,7 @@ function getNextInterval(currentInterval, now, lastReviewed) {
 }
 /**
  * @return {string | null} A date represented as an RFC 9557 string if the
- * received interval ID participates in schedule; null otherwise.
+ * received interval ID participates in scheduling null otherwise.
  */
 function getNextAvailableAt(intervalId, fromTimeString) {
     if (intervalId == Constants.interval.COMPLETE ||
@@ -629,8 +654,6 @@ function getNextAvailableAt(intervalId, fromTimeString) {
         console.error("review: interval out of range for duration lookup");
         return null;
     }
-    // We intentionally do math on instants and not timezoned times because
-    // Zairyou treats "one month" as 30 days.
     const fromInstant = Temporal.Instant.from(fromTimeString);
     const futureInstant = fromInstant.add(duration);
     return futureInstant.toString();
@@ -639,32 +662,34 @@ function resetForNextItem() {
     staticPageElements.answerInput.disabled = false;
     staticPageElements.answerInput.classList.remove("correct", "incorrect", "suspended");
     staticPageElements.submitButton.textContent = "submit";
-    currentItemIsGraded = false;
-    showItemInfo = false;
-    if (state !== "challenge") {
+    appState.review.currentItemIsGraded = false;
+    appState.showItemInfo = false;
+    if (config.allowSuspend) {
         staticPageElements.suspendButton.style.display = "";
         staticPageElements.suspendButton.innerHTML = "suspend";
         staticPageElements.suspendButton.classList.remove("suspended");
     }
-    staticPageElements.overrideButton.style.display = "";
+    if (config.allowAnswerOverride) {
+        staticPageElements.overrideButton.style.display = "";
+    }
     staticPageElements.showInfoButton.style.display = "";
     staticPageElements.answerInput.style.display = "none";
 }
 async function getCorrectAnswer() {
-    if (!db || !currentItem) {
-        throw new Error("Required resources are not initialized.");
+    if (!appState.currentItem) {
+        throw new Error("Current item is null.");
     }
-    const kanjiData = allKanji.get(currentItem.literal);
+    const kanjiData = allKanji.get(appState.currentItem.literal);
     if (!kanjiData) {
-        throw new Error(`No such data for kanji ${currentItem.literal}.`);
+        throw new Error(`No such data for kanji ${appState.currentItem.literal}.`);
     }
-    if (currentComponent === "reading") {
+    if (appState.review.currentComponent === "reading") {
         const onyomi = (kanjiData.onyomi || []).map(r => wanakana.toHiragana(r));
         const kunyomi = (kanjiData.kunyomi || []).map(r => wanakana.toHiragana(r));
         return [...onyomi, ...kunyomi].join(",");
     }
     else {
-        const userState = await Database.getUserStateForItem(db, currentItem.literal);
+        const userState = await Database.getUserStateForItem(db, appState.currentItem.literal);
         let meanings = kanjiData.meanings;
         if (userState.userMeanings) {
             meanings = [...meanings, userState.userMeanings];
@@ -688,10 +713,6 @@ function compareAnswer(userAnswer, correctAnswers) {
     return possibilities.some(correct => userAnswerLower === correct);
 }
 async function loadDueItems() {
-    if (!db) {
-        console.error("Database is not initialized.");
-        return [];
-    }
     const now = new Date().toISOString();
     let userKanji = await Database.getAllUserKanjiStates(db);
     userKanji = userKanji.filter(item => {
@@ -709,9 +730,6 @@ async function loadDueItems() {
     return queue;
 }
 async function loadLearnBatch() {
-    if (!db) {
-        throw new Error("Database is not initialized.");
-    }
     const params = new URLSearchParams(window.location.search);
     const literalsParam = params.get("literals");
     if (!literalsParam) {
@@ -732,9 +750,6 @@ async function loadLearnBatch() {
     return states.map(s => { return new ItemState(s.literal); });
 }
 async function loadChallengeBatch() {
-    if (!db || !allKanji) {
-        throw new Error("One or more required resources are not initialized.");
-    }
     const params = new URLSearchParams(window.location.search);
     const content = params.get("content");
     const components = params.get("component");
@@ -788,7 +803,7 @@ async function loadChallengeBatch() {
     return queue;
 }
 function getNextItem() {
-    const incomplete = queue.filter(item => {
+    const incomplete = appState.queue.filter(item => {
         const suspended = item.suspended === true;
         const readingDone = item.reading.accepted === true;
         const meaningDone = item.meaning.accepted === true;
@@ -797,25 +812,20 @@ function getNextItem() {
     if (incomplete.length === 0)
         return null;
     const randomIndex = Math.floor(Math.random() * incomplete.length);
-    // Shouldn't need the fallback `?? null`, but tsc does not realize that
-    // index is always in bounds.
-    return incomplete[randomIndex] ?? null;
+    // The index is always in bounds.
+    return incomplete[randomIndex];
 }
 function showCurrentItem() {
-    if (state === "learn_state_study_phase") {
-        const nextItem = queue[learnStateStudyIndex];
+    if (appState.state === "learn") {
+        const nextItem = appState.queue[appState.learning.studyIndex];
         if (!nextItem) {
             console.error("Learn state study index is out of queue bounds.");
             return;
         }
-        currentItem = nextItem;
-        if (currentItem === null) {
-            console.error("Wanted to show an item to the user, but currentItem is null.");
-            return;
-        }
+        appState.currentItem = nextItem;
         staticPageElements.submitButton.textContent = "next";
-        staticPageElements.kanjiDisplay.textContent = currentItem.literal;
-        staticPageElements.progressLabel.textContent = `Learning: ${learnStateStudyIndex + 1} / ${queue.length}`;
+        staticPageElements.kanjiDisplay.textContent = appState.currentItem.literal;
+        staticPageElements.progressLabel.textContent = `Learned: ${appState.learning.studyIndex} / ${appState.queue.length}`;
         staticPageElements.suspendButton.innerHTML = "suspend";
         staticPageElements.suspendButton.classList.remove("suspended");
         staticPageElements.overrideButton.style.display = "none";
@@ -825,50 +835,48 @@ function showCurrentItem() {
         renderItemInfo();
     }
     else {
-        currentItem = getNextItem();
-        if (!currentItem) {
+        appState.currentItem = getNextItem();
+        if (!appState.currentItem) {
             console.error("review: wanted to show next item but queue is empty");
             return;
         }
-        staticPageElements.kanjiDisplay.textContent = currentItem.literal;
+        staticPageElements.kanjiDisplay.textContent = appState.currentItem.literal;
         staticPageElements.overrideButton.classList.add("disabled");
+        staticPageElements.suspendButton.style.display = config.allowSuspend ? "" : "none";
         let statusVerb = "";
-        if (state === "review") {
-            statusVerb = "Reviewed";
-        }
-        else if (state === "challenge") {
+        if (appState.review.missesRemaining !== null) {
             statusVerb = "Completed";
         }
         else {
-            statusVerb = "Learned";
+            statusVerb = "Reviewed";
         }
-        staticPageElements.progressLabel.textContent = `${statusVerb}: ${getCompletedCount()} / ${queue.length}`;
-        if (state === "challenge") {
-            staticPageElements.progressLabel.textContent += `; Misses remaining: ${challengeMissesRemaining}`;
+        staticPageElements.progressLabel.textContent = `${statusVerb}: ${getCompletedCount()} / ${appState.queue.length}`;
+        if (appState.review.missesRemaining !== null) {
+            staticPageElements.progressLabel.textContent += `; Misses remaining: ${appState.review.missesRemaining}`;
         }
         // Show a component that the user has not already completed.
-        const readingDone = currentItem.reading.accepted === true;
-        const meaningDone = currentItem.meaning.accepted === true;
+        const readingDone = appState.currentItem.reading.accepted === true;
+        const meaningDone = appState.currentItem.meaning.accepted === true;
         if (!readingDone && !meaningDone) {
-            currentComponent = Math.random() < 0.5 ? "reading" : "meaning";
+            appState.review.currentComponent = Math.random() < 0.5 ? "reading" : "meaning";
         }
         else if (!readingDone) {
-            currentComponent = "reading";
+            appState.review.currentComponent = "reading";
         }
         else if (!meaningDone) {
-            currentComponent = "meaning";
+            appState.review.currentComponent = "meaning";
         }
         else {
             // Should be unreachable.
-            throw new Error(`review-complete item ${currentItem.literal} was still in the queue`);
+            throw new Error(`review-complete item ${appState.currentItem.literal} was still in the queue`);
         }
-        showItemInfo = false;
+        appState.showItemInfo = false;
         renderItemInfo();
         showPrompt();
     }
 }
 function getCompletedCount() {
-    return queue.filter(item => {
+    return appState.queue.filter(item => {
         if (item.suspended) {
             // Older implementations left suspended items in the queue. We don't
             // expect any, but just in case...
@@ -880,7 +888,7 @@ function getCompletedCount() {
 function showPrompt() {
     staticPageElements.promptElement.style.display = "";
     staticPageElements.answerInput.style.display = "";
-    if (currentComponent === "reading") {
+    if (appState.review.currentComponent === "reading") {
         staticPageElements.promptElement.textContent = "Reading";
         staticPageElements.answerInput.placeholder = "読み方";
         wanakana.bind(staticPageElements.answerInput);
