@@ -32,10 +32,11 @@
 // specific state--function-specific configuration) so much that in the end
 // keeping state awareness in the functions themselves was the most practical.
 
-import * as Constants from "./constants.js";
-import * as Database  from "./database.js";
-import * as Types     from "./types.js";
-import * as wanakana  from "wanakana";
+import * as Constants   from "./constants.js";
+import * as Database    from "./database.js";
+import * as Levenshtein from "./levenshtein.js";
+import * as Types       from "./types.js";
+import * as wanakana    from "wanakana";
 
 type State = "learn" | "review";
 
@@ -308,15 +309,21 @@ async function submitAnswer() {
   const correctAnswer = await getCorrectAnswer();
   // @todo(orphen): Give user a chance to correct impossible readings, such
   // as characters that are not kana, as such input is likely an accident.
-  const isCorrect = compareAnswer(userAnswer, correctAnswer);
+  const matchType = compareAnswer(userAnswer, correctAnswer);
 
   appState.currentItem[appState.review.currentComponent] = {
-    correct: isCorrect,
+    correct: matchType === "exact" || matchType === "partial",
     accepted: false,
   };
 
-  staticPageElements.answerInput.classList.remove("correct", "incorrect");
-  staticPageElements.answerInput.classList.add(isCorrect ? "correct" : "incorrect");
+  staticPageElements.answerInput.classList.remove("correct", "incorrect", "partial");
+  if (matchType === "exact") {
+    staticPageElements.answerInput.classList.add("correct");
+  } else if (matchType === "partial") {
+    staticPageElements.answerInput.classList.add("partial");
+  } else {
+    staticPageElements.answerInput.classList.add("incorrect");
+  }
   staticPageElements.answerInput.disabled = true;
 
   if (config.allowAnswerOverride) {
@@ -365,7 +372,7 @@ function toggleOverride() {
   const reviewComponent = appState.currentItem[component];
   reviewComponent.correct = !reviewComponent.correct;
 
-  staticPageElements.answerInput.classList.remove("correct", "incorrect");
+  staticPageElements.answerInput.classList.remove("correct", "incorrect", "partial");
   staticPageElements.answerInput.classList.add(reviewComponent.correct ? "correct" : "incorrect");
 }
 
@@ -721,7 +728,7 @@ function getNextAvailableAt(intervalId: Constants.IntervalValue, fromTimeString:
 
 function resetForNextItem() {
   staticPageElements.answerInput.disabled = false;
-  staticPageElements.answerInput.classList.remove("correct", "incorrect", "suspended");
+  staticPageElements.answerInput.classList.remove("correct", "incorrect", "partial", "suspended");
 
   staticPageElements.submitButton.textContent = "submit";
 
@@ -771,16 +778,28 @@ async function getCorrectAnswer() {
   }
 }
 
-function compareAnswer(userAnswer: string, correctAnswers: string): boolean {
-  if (!userAnswer || !correctAnswers) { return false; }
+type MatchType = "exact" | "partial" | "none";
 
-  const userAnswerLower = userAnswer.toLowerCase().trim();
-  const possibilities = correctAnswers.toLowerCase()
+function compareAnswer(userAnswer: string, correctAnswers: string): MatchType {
+  if (!userAnswer || !correctAnswers) { return "none"; }
+
+  const comparisons = correctAnswers
     .split(",")
-    .map(a => a.trim())
-    .filter(a => a.length > 0);
+    .map(ca => Levenshtein.compare(userAnswer, ca));
 
-  return possibilities.some(correct => userAnswerLower === correct);
+  let bestResult = comparisons[0] || new Levenshtein.CompareResult();
+  for (let i = 1; i < comparisons.length; i++) {
+    const current = comparisons[i]!;
+    if (current.distance < bestResult.distance) { bestResult = current; }
+  }
+
+  if (bestResult.match) {
+    if (bestResult.distance == 0) {
+      return "exact";
+    }
+    return "partial";
+  }
+  return "none";
 }
 
 async function loadDueItems(): Promise<ItemState[]> {

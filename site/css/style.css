@@ -7,6 +7,7 @@
   --shadow-light-gray: rgba(0, 0, 0, 0.1);
   --shadow-light-blue: rgba(33, 150, 243, 0.2);
   --success: #d4edda;
+  --partial-success: #feeada;
   --error: #f8d7da;
   --status-info: #3498db;
 
@@ -504,6 +505,11 @@ h2, h3, h4, h5, h6 {
 #answer-input.correct {
   background-color: var(--success);
   border-color: #27ae60;
+}
+
+#answer-input.partial {
+  background-color: var(--partial-success);
+  border-color: #ffbd88;
 }
 
 #answer-input.incorrect {
