@@ -299,10 +299,16 @@ async function submitAnswer() {
   const userAnswer = staticPageElements.answerInput.value.trim();
   if (!userAnswer) return;
 
+  // Simple test for impossible answers. In this case, non-kana characters
+  // when we are asking for kana-only input.
+  if (appState.review.currentComponent === "reading" && !wanakana.isKana(userAnswer)) {
+    staticPageElements.answerInputExplain.textContent = "Input contains non-kana characters.";
+    staticPageElements.answerInputExplain.style.color = "var(--pico-del-color)";
+    staticPageElements.answerInputExplain.style.display = "";
+    return;
+  }
+
   const correctAnswer = await getCorrectAnswer();
-  // @todo(orphen): Give user a chance to correct impossible readings, such
-  // as characters that are not kana, as such input is likely an accident.
-  // Do this by setting the text of `answer-input-explain`.
   const matchType = compareAnswer(userAnswer, correctAnswer);
 
   appState.currentItem[appState.review.currentComponent] = {
@@ -312,6 +318,7 @@ async function submitAnswer() {
 
   if (matchType === "exact") {
     staticPageElements.answerInput.setAttribute("aria-invalid", "false");
+    staticPageElements.answerInputExplain.style.display = "none";
   } else if (matchType === "partial") {
     staticPageElements.answerInput.setAttribute("aria-invalid", "false");
     staticPageElements.answerInputExplain.textContent = "Partially correct.";
@@ -319,6 +326,7 @@ async function submitAnswer() {
     staticPageElements.answerInputExplain.style.display = "";
   } else {
     staticPageElements.answerInput.setAttribute("aria-invalid", "true");
+    staticPageElements.answerInputExplain.style.display = "none";
   }
   staticPageElements.answerInput.readOnly = true;
 
