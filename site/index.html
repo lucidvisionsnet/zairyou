@@ -1,39 +1,50 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>材料</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pico.slate.min.css">
+  <link rel="stylesheet" href="css/zairyou.css">
+  <script>/*Firefox flash-of-unstyled-content fix.*/</script>
 </head>
 <body>
-  <header class="banner">
-    <div class="banner-content">
-      <a href="index.html" class="site-name">材料</a>
-      <a href="about.html" class="about-link">?</a>
+  <header class="custom-header">
+    <div class="container">
+      <nav>
+        <ul>
+          <li><a href="index.html"><strong>材料</strong></a></li>
+        </ul>
+
+        <ul>
+          <li><a href="settings.html"><strong>settings</strong></a></li>
+          <li><a href="about.html"><strong>?</strong></a></li>
+        </ul>
+      </nav>
     </div>
   </header>
 
-  <main class="content">
-    <div class="controls">
-      <a href="learn.html" class="control-btn">Learn</a>
-      <a href="review.html" id="review-btn" class="control-btn">Review</a>
-      <a href="challenge.html" class="control-btn">Challenge</a>
-      <a href="kanji_and_radicals.html" class="control-btn">Kanji &amp; Radicals</a>
-      <a href="settings.html" class="control-btn">Settings</a>
-    </div>
+  <main class="container">
+    <section>
+      <div class="grid">
+        <a href="learn.html" role="button">Learn</a>
+        <a href="review.html" id="review-btn" role="button">Review</a>
+        <a href="challenge.html" role="button">Challenge</a>
+        <a href="kanji_and_radicals.html" role="button">Kanji &amp; Radicals</a>
+      </div>
+    </section>
 
     <div>
       <span id="next-review-time"></span>
     </div>
 
-    <section class="progress-section">
-      <h2>Progress</h2>
-      <table id="progress-table-wide" class="zairyou-table table-wide-only">
+    <section>
+      <h1>Progress</h2>
+      <table id="progress-table-wide" class="striped">
         <thead id="progress-table-wide-header"></thead>
         <tbody id="progress-table-wide-body"></tbody>
       </table>
-      <table id="progress-table-narrow" class="zairyou-table table-narrow-only">
+      <table id="progress-table-narrow" class="striped">
         <thead id="progress-table-narrow-header"></thead>
         <tbody id="progress-table-narrow-body"></tbody>
       </table>

@@ -45,22 +45,18 @@ async function loadData() {
 }
 function renderRecommendedBatch(batch) {
     const container = document.getElementById("recommended-grid");
-    const info = document.getElementById("batch-info");
-    if (!container || !info) {
-        console.error("Couldn't get a handle to the recommended kanji grid or batch info.");
+    if (!container) {
+        console.error("Couldn't get a handle to the recommended kanji grid.");
         return;
     }
     container.innerHTML = "";
     if (batch.length === 0) {
-        info.textContent = "No new kanji to learn in curriculum.";
         return;
     }
-    info.textContent = `Next ${batch.length} kanji in curriculum order:`;
     batch.forEach(literal => {
-        const div = document.createElement("div");
-        div.className = "kanji-box kanji-box-learn-table";
-        div.textContent = literal;
-        container.appendChild(div);
+        const kbd = document.createElement("kbd");
+        kbd.textContent = literal;
+        container.appendChild(kbd);
     });
 }
 function renderUnlearnedGrid(unlearned) {

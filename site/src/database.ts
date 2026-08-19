@@ -149,6 +149,20 @@ export async function getAllRadicals(db: IDBDatabase): Promise<Types.Radical[]> 
 }
 
 /**
+ * @return {Promise<Types.Radical>} A promise containing a radical on
+ * success; the promise otherwise contains an error.
+ */
+export async function getRadical(db: IDBDatabase, kangxiNumber: number): Promise<Types.Radical> {
+  return new Promise<Types.Radical>((resolve, reject) => {
+    const tx = getTransaction(db, ["radicals"]);
+    const store = tx.objectStore("radicals");
+    const req = store.get(kangxiNumber);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/**
  * @return {Promise<Types.Curriculum>} A promise wrapping a curriculum instance
  * on success or an error otherwise.
  */

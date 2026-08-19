@@ -135,7 +135,7 @@ async function pushToRemote() {
   const repo = repoElement.value.trim();
 
   if (!token || !username || !repo) {
-    showStatus("Token, username, and repo name are required to push remote state.", "error");
+    showStatus("Token, username, and repo name are required to push state to remote.", "error");
     return;
   }
 
@@ -460,25 +460,31 @@ async function deleteAllLocalData() {
 }
 
 function showStatus(message: string, type: StatusType = "info") {
-  const statusElement = document.getElementById("global-status");
-  const messageElement = document.getElementById("status-message");
+  const container = document.getElementById("status-container");
+  const text = document.getElementById("status-text");
 
-  if (!statusElement || !messageElement) {
+  if (!container || !text) {
     console.error("Failed to get a handle to one or more required UI elements.");
     return;
   }
 
-  messageElement.textContent = message;
-  statusElement.className = `status-bar ${type} show`;
+  text.textContent = message;
+
+  container.className = "status-banner";
+  if (type != "info") {
+    container.classList.add(type);
+  }
+
+  container.style.display = "block";
 }
 
 function hideStatus() {
-  const statusElement = document.getElementById("global-status");
+  const statusElement = document.getElementById("status-container");
   if (!statusElement) {
     console.error("Failed to get a handle on the status element.");
     return;
   }
-  statusElement.classList.remove("show");
+  statusElement.style.display = "none";
 }
 
 init();

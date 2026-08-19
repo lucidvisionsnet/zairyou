@@ -32,8 +32,13 @@
 // specific state--function-specific configuration) so much that in the end
 // keeping state awareness in the functions themselves was the most practical.
 
+// @todo(orphen): change `stroke=#000000` to `stroke="currentColor"` in SVGs
+// so that we can control the stroke coloring with CSS. Only do this for
+// paths, not for stroke numbering, at this time.
+
 import * as Constants   from "./constants.js";
 import * as Database    from "./database.js";
+import * as ItemHTML    from "./itemHtml.js";
 import * as Levenshtein from "./levenshtein.js";
 import * as Types       from "./types.js";
 import * as wanakana    from "wanakana";
@@ -117,20 +122,19 @@ class AppState {
 let db: IDBDatabase = await Database.init();
 let config = new Config();
 let appState = new AppState();
-let allRadicals: Types.Radical[] = await loadRadicalData(db);
 
 const staticPageElements = {
   infoButton: document.getElementById("btn-show-info") as HTMLButtonElement,
   infoContainer: document.getElementById("item-info") as HTMLDivElement,
-  kanjiDisplay: document.getElementById("kanji-display") as HTMLDivElement,
+  kanjiDisplay: document.getElementById("kanji-review-display") as HTMLDivElement,
   overrideButton: document.getElementById("btn-override") as HTMLButtonElement,
   progressLabel: document.getElementById("progress") as HTMLSpanElement,
-  promptElement: document.getElementById("prompt") as HTMLDivElement,
-  reviewCard: document.getElementById("review-card") as HTMLDivElement,
+  promptElement: document.getElementById("kanji-review-prompt") as HTMLDivElement,
   showInfoButton: document.getElementById("btn-show-info") as HTMLButtonElement,
   submitButton: document.getElementById("btn-submit") as HTMLButtonElement,
   suspendButton: document.getElementById("btn-suspend") as HTMLButtonElement,
   answerInput: document.getElementById("answer-input") as HTMLInputElement,
+  answerInputExplain: document.getElementById("answer-input-explain") as HTMLElement,
 };
 
 async function init() {
@@ -171,8 +175,7 @@ async function init() {
   }
 
   if (appState.queue.length === 0) {
-    staticPageElements.reviewCard.innerHTML =
-      "<p>No items to review at this time.</p>";
+    // @todo(orphen): Display message about no items being available for review.
     return;
   }
 
@@ -184,16 +187,6 @@ function setDefaultReviewConfiguration() {
   config.allowAnswerOverride = true;
   config.allowSuspend = true;
   config.saveReviewResult = true;
-}
-
-async function loadRadicalData(db: IDBDatabase): Promise<Types.Radical[]> {
-  const radicalsList = await new Promise<Types.Radical[]>((resolve, reject) => {
-    const tx = Database.getTransaction(db, ["radicals"]);
-    const req = tx.objectStore("radicals").getAll();
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = (e) => reject(e);
-  });
-  return radicalsList.sort((a, b) => a.number - b.number);
 }
 
 function attachEventListeners() {
@@ -309,6 +302,7 @@ async function submitAnswer() {
   const correctAnswer = await getCorrectAnswer();
   // @todo(orphen): Give user a chance to correct impossible readings, such
   // as characters that are not kana, as such input is likely an accident.
+  // Do this by setting the text of `answer-input-explain`.
   const matchType = compareAnswer(userAnswer, correctAnswer);
 
   appState.currentItem[appState.review.currentComponent] = {
@@ -316,15 +310,17 @@ async function submitAnswer() {
     accepted: false,
   };
 
-  staticPageElements.answerInput.classList.remove("correct", "incorrect", "partial");
   if (matchType === "exact") {
-    staticPageElements.answerInput.classList.add("correct");
+    staticPageElements.answerInput.setAttribute("aria-invalid", "false");
   } else if (matchType === "partial") {
-    staticPageElements.answerInput.classList.add("partial");
+    staticPageElements.answerInput.setAttribute("aria-invalid", "false");
+    staticPageElements.answerInputExplain.textContent = "Partially correct.";
+    staticPageElements.answerInputExplain.style.color = "var(--pico-ins-color)";
+    staticPageElements.answerInputExplain.style.display = "";
   } else {
-    staticPageElements.answerInput.classList.add("incorrect");
+    staticPageElements.answerInput.setAttribute("aria-invalid", "true");
   }
-  staticPageElements.answerInput.disabled = true;
+  staticPageElements.answerInput.readOnly = true;
 
   if (config.allowAnswerOverride) {
     staticPageElements.overrideButton.classList.remove("disabled");
@@ -353,12 +349,10 @@ async function toggleSuspend() {
 
   if (appState.currentItem.suspended) {
     staticPageElements.suspendButton.innerHTML = "unsuspend";
-    staticPageElements.suspendButton.classList.add("suspended");
-    staticPageElements.answerInput.classList.add("suspended");
+    staticPageElements.suspendButton.classList.add("outline");
   } else {
     staticPageElements.suspendButton.innerHTML = "suspend";
-    staticPageElements.suspendButton.classList.remove("suspended");
-    staticPageElements.answerInput.classList.remove("suspended");
+    staticPageElements.suspendButton.classList.remove("outline");
   }
 }
 
@@ -372,8 +366,7 @@ function toggleOverride() {
   const reviewComponent = appState.currentItem[component];
   reviewComponent.correct = !reviewComponent.correct;
 
-  staticPageElements.answerInput.classList.remove("correct", "incorrect", "partial");
-  staticPageElements.answerInput.classList.add(reviewComponent.correct ? "correct" : "incorrect");
+  staticPageElements.answerInput.setAttribute("aria-invalid", reviewComponent.correct ? "false" : "true");
 }
 
 function toggleItemInfo() {
@@ -389,91 +382,42 @@ async function renderItemInfo() {
     return;
   }
 
-  let userState = await Database.getUserStateForItem(db, appState.currentItem.literal);
-  const fullKanjiData = await Database.getKanji(db, appState.currentItem.literal);
-  if (!fullKanjiData) {
-    throw new Error(`No kanji data for ${appState.currentItem.literal}.`);
-  }
-
-  const radical = allRadicals[fullKanjiData.radical - 1];
-  if (!radical) {
-    throw new Error(`No radical corresponding to radical number ${fullKanjiData.radical - 1}.`);
-  }
-  let radicalString = `${radical.glyph}`;
-  if (radical.variants.length) {
-    radicalString += ` (${radical.variants.map(v => v.glyph).join(", ")})`;
-  }
-  radicalString += ` (${radical.meanings.join(", ")})`;
-
-  let elements = `
-    <p><strong>Elements:</strong> ${fullKanjiData.elements.join(", ")}</p>
-  `;
-
-  let readings = `
-    <p><strong>Onyomi:</strong> ${(fullKanjiData.onyomi || []).join(", ")}</p>
-    <p><strong>Kunyomi:</strong> ${(fullKanjiData.kunyomi || []).join(", ")}</p>
-  `;
-  let meanings = `
-    <p><strong>Meanings:</strong> ${fullKanjiData.meanings.join(", ")}</p>
-  `;
-
-  const userMeanings = `
-    <div class="user-section">
-      <strong>User Meanings</strong>
-      <input type="text" id="user-meanings-input" value="${userState.userMeanings}"
-             placeholder="(add comma-separated meanings here)">
-    </div>
-  `;
-
-  const radicalHtml = `<p><strong>Radical:</strong> ${radicalString}</p>`;
-
-  const svg = await Database.getStrokeDiagramFor(db, appState.currentItem.literal);
-  const svgHtml = `
-    <p><strong>Stroke Diagram:</strong></p>
-    <div class="stroke-diagram">
-      ${svg}
-    </div>
-  `;
-
-  const userHint = `
-    <div class="user-section">
-      <strong>User Hint</strong>
-      <input type="text" id="user-hint-input" value="${userState.userHint}"
-             placeholder="(add your own hint here)">
-    </div>
-  `;
-
-
-  let html = "";
+  let config = new ItemHTML.KanjiInfoConfig();
   // The branch order here is important. Checking if the item is graded must
   // come after we check if we are in the learn state but before we check
   // if we are testing for a specific component.
   if (appState.state === "learn") {
-    html += meanings;
-    html += userMeanings;
-    html += readings;
-    html += radicalHtml;
-    html += elements;
-    html += svgHtml;
-    html += userHint;
+    config = new ItemHTML.KanjiInfoConfig({
+      meanings: true,
+      readings: true,
+      radical: true,
+      strokeDiagram: true,
+      userHint: true
+    });
   } else if (!appState.review.currentItemIsGraded) {
-    html += elements;
-    html += userHint;
+    config = new ItemHTML.KanjiInfoConfig({
+      elements: true,
+      userHint: true
+    });
   } else if (appState.review.currentComponent === "reading") {
-    html += readings;
-    html += radicalHtml;
-    html += elements;
-    html += svgHtml;
-    html += userHint;
+    config = new ItemHTML.KanjiInfoConfig({
+      elements: true,
+      readings: true,
+      radical: true,
+      strokeDiagram: true,
+      userHint: true
+    });
   } else {
-    html += meanings;
-    html += userMeanings;
-    html += radicalHtml;
-    html += elements;
-    html += svgHtml;
-    html += userHint;
+    config = new ItemHTML.KanjiInfoConfig({
+      elements: true,
+      meanings: true,
+      radical: true,
+      strokeDiagram: true,
+      userHint: true
+    });
   }
 
+  const html = await ItemHTML.getKanjiInfoHTML(db, appState.currentItem.literal, config);
   staticPageElements.infoContainer.innerHTML = html;
   staticPageElements.infoContainer.style.display = "block";
 
@@ -727,8 +671,10 @@ function getNextAvailableAt(intervalId: Constants.IntervalValue, fromTimeString:
 }
 
 function resetForNextItem() {
-  staticPageElements.answerInput.disabled = false;
-  staticPageElements.answerInput.classList.remove("correct", "incorrect", "partial", "suspended");
+  staticPageElements.answerInput.readOnly = false;
+  staticPageElements.answerInput.removeAttribute("aria-invalid");
+  staticPageElements.answerInput.style.display = "none";
+  staticPageElements.answerInputExplain.style.display = "none";
 
   staticPageElements.submitButton.textContent = "submit";
 
@@ -738,7 +684,7 @@ function resetForNextItem() {
   if (config.allowSuspend) {
     staticPageElements.suspendButton.style.display = "";
     staticPageElements.suspendButton.innerHTML = "suspend";
-    staticPageElements.suspendButton.classList.remove("suspended");
+    staticPageElements.suspendButton.classList.remove("outline");
   }
 
   if (config.allowAnswerOverride) {
@@ -746,8 +692,6 @@ function resetForNextItem() {
   }
 
   staticPageElements.showInfoButton.style.display = "";
-
-  staticPageElements.answerInput.style.display = "none";
 }
 
 async function getCorrectAnswer() {
@@ -936,11 +880,12 @@ function showCurrentItem() {
     staticPageElements.kanjiDisplay.textContent = appState.currentItem.literal;
     staticPageElements.progressLabel.textContent = `Learned: ${appState.learning.studyIndex} / ${appState.queue.length}`;
     staticPageElements.suspendButton.innerHTML = "suspend";
-    staticPageElements.suspendButton.classList.remove("suspended");
+    staticPageElements.suspendButton.classList.remove("outline");
     staticPageElements.overrideButton.style.display = "none";
     staticPageElements.infoButton.style.display = "none";
     staticPageElements.promptElement.style.display = "none";
     staticPageElements.answerInput.style.display = "none";
+    staticPageElements.answerInputExplain.style.display = "none";
 
     renderItemInfo();
   } else {

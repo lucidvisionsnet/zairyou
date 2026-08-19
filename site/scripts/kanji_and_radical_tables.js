@@ -73,25 +73,17 @@ function renderKanjiTable(kanjiList, userMap, radicalsList) {
             return;
         }
         row.innerHTML = `
-      <td><span class="kanji-glyph" data-literal="${kanji.literal}">${kanji.literal}</span></td>
+      <td><a href="kanji_and_radical_detail.html?type=kanji&literal=${kanji.literal}">
+        <kbd data-literal="${kanji.literal}">${kanji.literal}</kbd>
+      </a></td>
       <td>${radical.glyph}</td>
       <td>${kanji.meanings.slice(0, 2).join(", ")}</td>
       <td>${kanji.onyomi.slice(0, 2).join(", ")}</td>
       <td>${kanji.kunyomi.slice(0, 2).join(", ")}</td>
       <td>${kanji.grade}</td>
       <td>${intervalText}</td>
-      <td>
-        <button class="action-btn" data-literal="${kanji.literal}" data-action="reschedule">Reschedule</button>
-      </td>
     `;
         tbody.appendChild(row);
-    });
-    tbody.querySelectorAll(".kanji-glyph").forEach(el => {
-        el.addEventListener("click", (e) => {
-            const span = e.target;
-            const literal = span.dataset["literal"];
-            window.location.href = `kanji_and_radical_detail.html?type=kanji&literal=${literal}`;
-        });
     });
 }
 function renderRadicalsTable(radicalsList) {
@@ -108,7 +100,9 @@ function renderRadicalsTable(radicalsList) {
         }
         const row = document.createElement("tr");
         row.innerHTML = `
-      <td><span class="kanji-glyph" data-number="${radical.number}">${radical.glyph}</span></td>
+      <td><a href="kanji_and_radical_detail.html?type=radical&number=${radical.number}">
+        <kbd data-number="${radical.number}">${radical.glyph}</kbd>
+      </a></td>
       <td>${radical.variants.map(r => r.glyph).join(", ")}</td>
       <td>${radical.reading}</td>
       <td>${radical.meanings.join(", ")}</td>
@@ -116,12 +110,6 @@ function renderRadicalsTable(radicalsList) {
     `;
         tbody.appendChild(row);
     }
-    tbody.querySelectorAll(".kanji-glyph").forEach(el => {
-        el.addEventListener("click", () => {
-            const number = el.dataset["number"];
-            window.location.href = `kanji_and_radical_detail.html?type=radical&number=${number}`;
-        });
-    });
 }
 function switchView(view) {
     const kanjiSection = document.getElementById("kanji-list-section");
@@ -145,6 +133,9 @@ function switchView(view) {
         radicalsButton.classList.add("active");
     }
 }
+// @todo(orphen): Improve UX. Searching `にち` while filtering across
+// `All Fields` does not discover 日, but doing the same for `All Readings`
+// does discover it.
 function filterKanjiTable() {
     const queryElement = document.getElementById("kanji-search");
     const filterFieldElement = document.getElementById("filter-field");

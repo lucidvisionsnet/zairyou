@@ -1,20 +1,31 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>材料</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pico.slate.min.css">
+  <link rel="stylesheet" href="css/zairyou.css">
+
+  <script>/*Firefox flash-of-unstyled-content fix.*/</script>
 </head>
 <body>
-  <header class="banner">
-    <div class="banner-content">
-      <a href="index.html" class="site-name">材料</a>
-      <a href="about.html" class="about-link">?</a>
+  <header class="custom-header">
+    <div class="container">
+      <nav>
+        <ul>
+          <li><a href="index.html"><strong>材料</strong></a></li>
+        </ul>
+
+        <ul>
+          <li><a href="settings.html"><strong>settings</strong></a></li>
+          <li><a href="about.html"><strong>?</strong></a></li>
+        </ul>
+      </nav>
     </div>
   </header>
 
-  <main class="content about">
+  <main class="container">
     <h1>About</h1>
     <p>
      This page explains what Zairyou is, how it works, and how the language data
@@ -23,7 +34,7 @@
 
     <hr />
 
-    <h1>Zairyou</h1>
+    <h2>Zairyou</h2>
     <p>
      Zairyou (材料) is a free and open-source Japanese language-learning tool.
      It exists to provide an open, accurate, convenient, user-customizable
@@ -32,22 +43,21 @@
      are already familiar with.
     </p>
 
-    <h2>User Data</h2>
+    <h3>User Data</h3>
     <p>
      Zairyou runs entirely on your device, meaning that with the exception of
      downloading the required site content, your learning progress is stored
-     entirely on your device and nowhere else. There are no user accounts,
+     on your device and nowhere else. There are no user accounts,
      no subscriptions or paywalls, no remote servers with your data. You have
      full control of and responsibility for your user data. It is important that
-     you understand how to save and synchronize your data (including across
-     devices). For more on this, see the section on
-     <a href="#synchronization">synchronization</a>.
+     you understand how to save and synchronize your data. For more on this, see
+     the section on <a href="#synchronization">synchronization</a>.
     </p>
 
     <hr />
 
-    <h1>Curriculum</h1>
-    <h2>Kanji</h2>
+    <h2>Curriculum</h2>
+    <h3>Kanji</h3>
     <p>
       Zairyou features the complete set of jouyou kanji (常用漢字), the subset of
       kanji the Japanese Ministry of Education, Culture, Sports, Science, and
@@ -105,7 +115,7 @@
       score is extracted as-is from kanjidic2.
     </p>
 
-    <h2>Radicals</h2>
+    <h3>Radicals</h3>
 
     <p>
       Zairyou uses a subset of the de facto standard 214 Kangxi radicals used to
@@ -144,22 +154,20 @@
 
     <hr />
 
-    <h1>Usage</h1>
+    <h2>Usage</h2>
 
-    <h2>Learn</h2>
+    <h3>Learn</h3>
 
-    <h2>Review</h2>
+    <h3>Review</h3>
 
-    <h2>Progress</h2>
+    <h3>Progress</h3>
 
-    <h2>Challenge</h2>
+    <h3>Challenge</h3>
 
-    <h2>Tables</h2>
+    <h3>Tables</h3>
 
-    <h2>Settings</h2>
-    <h3 id="synchronization">Synchronization</h3>
-
+    <h3>Settings</h3>
+    <h4 id="synchronization">Synchronization</h4>
   </main>
-  <!-- <script type="module" src="/scripts/about.js"></script> -->
 </body>
 </html>

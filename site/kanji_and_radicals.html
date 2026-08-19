@@ -1,49 +1,67 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>材料</title>
-  <link rel="stylesheet" href="css/style.css">
   <script type="importmap">{ "imports": { "wanakana": "https://esm.unpkg.com/wanakana" } }</script>
+  <link rel="stylesheet" href="css/pico.slate.min.css">
+  <link rel="stylesheet" href="css/zairyou.css">
+  <script>/*Firefox flash-of-unstyled-content fix.*/</script>
 </head>
 <body>
-  <header class="banner">
-    <div class="banner-content">
-      <a href="index.html" class="site-name">材料</a>
-      <a href="about.html" class="about-link">?</a>
+  <header class="custom-header">
+    <div class="container">
+      <nav>
+        <ul>
+          <li><a href="index.html"><strong>材料</strong></a></li>
+        </ul>
+
+        <ul>
+          <li><a href="settings.html"><strong>settings</strong></a></li>
+          <li><a href="about.html"><strong>?</strong></a></li>
+        </ul>
+      </nav>
     </div>
   </header>
 
-  <main class="content">
-    <h1>Kanji &amp; Radicals</h1>
+  <main class="container">
+    <h1>Kanji and Radicals</h1>
 
-    <div class="view-toggle">
-      <button id="btn-show-kanji" class="active">Kanji</button>
-      <button id="btn-show-radicals">Radicals</button>
-    </div>
+    <section>
+      <strong>Show:</strong>
+      <div class="grid">
+        <div id="btn-show-kanji" role="button">Kanji</div>
+        <div id="btn-show-radicals" role="button">Radicals</div>
+      </div>
+    </section>
 
     <!-- Kanji list. -->
     <section id="kanji-list-section">
-      <div class="filter-controls">
-        <input type="text" id="kanji-search" placeholder="Filter kanji...">
+      <form>
+        <fieldset>
+          <label><strong>Filter</strong></label>
+          <input type="text" id="kanji-search" placeholder="criteria">
 
-        <select id="filter-field">
-          <option value="all">All Fields</option>
-          <option value="literal">Kanji</option>
-          <option value="radical">Radical</option>
-          <option value="meanings">Meanings</option>
-          <option value="readings">All Readings</option>
-          <option value="onyomi">Onyomi</option>
-          <option value="kunyomi">Kunyomi</option>
-          <option value="grade">Grade</option>
-        </select>
+          <label><strong>Filter Fields</strong></label>
+          <select id="filter-field">
+            <option value="all">All Fields</option>
+            <option value="literal">Kanji</option>
+            <option value="radical">Radical</option>
+            <option value="meanings">Meanings</option>
+            <option value="readings">All Readings</option>
+            <option value="onyomi">Onyomi</option>
+            <option value="kunyomi">Kunyomi</option>
+            <option value="grade">Grade</option>
+          </select>
 
-        <label>
-          <input type="checkbox" id="exact-reading"> Exact Reading
-        </label>
-      </div>
-      <table id="kanji-table" class="zairyou-table">
+          <label>
+            <input type="checkbox" role="switch" id="exact-reading"> Exact Reading
+          </label>
+        </fieldset>
+      </form>
+
+      <table id="kanji-table" class="striped">
         <thead>
           <tr>
             <th>Kanji</th>
@@ -53,18 +71,15 @@
             <th>Kunyomi</th>
             <th>Grade</th>
             <th>Interval</th>
-            <th>Actions</th>
           </tr>
         </thead>
-        <tbody id="kanji-body">
-          <!-- Populated by scripts. -->
-        </tbody>
+        <tbody id="kanji-body"></tbody>
       </table>
     </section>
 
     <!-- Radicals list. -->
     <section id="radicals-list-section" style="display: none;">
-      <table id="radicals-table" class="zairyou-table">
+      <table id="radicals-table" class="striped">
         <thead>
           <tr>
             <th>Radical</th>
@@ -74,9 +89,7 @@
             <th>Kangxi #</th>
           </tr>
         </thead>
-        <tbody id="radicals-body">
-          <!-- Populated by scripts. -->
-        </tbody>
+        <tbody id="radicals-body"></tbody>
       </table>
     </section>
   </main>

@@ -1,40 +1,50 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>材料</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pico.slate.min.css">
+  <link rel="stylesheet" href="css/zairyou.css">
   <script type="importmap">{ "imports": { "wanakana": "https://esm.unpkg.com/wanakana" } }</script>
+  <script>/*Firefox flash-of-unstyled-content fix.*/</script>
 </head>
 <body>
-  <header class="banner">
-    <div class="banner-content">
-      <a href="index.html" class="site-name">材料</a>
-      <a href="about.html" class="about-link">?</a>
+  <header class="custom-header">
+    <div class="container">
+      <nav>
+        <ul>
+          <li><a href="index.html"><strong>材料</strong></a></li>
+        </ul>
+
+        <ul>
+          <li><a href="settings.html"><strong>settings</strong></a></li>
+          <li><a href="about.html"><strong>?</strong></a></li>
+        </ul>
+      </nav>
     </div>
   </header>
 
-  <main class="content review-page">
-    <div id="review-header">
-      <span id="progress"></span>
-    </div>
+  <main class="container">
+    <section>
+      <div id="progress"></div>
+      <div id="kanji-review-display" class="large-centered-kanji"></div>
+      <div id="kanji-review-prompt" class="centered-text"></div>
 
-    <div id="review-card" class="review-card">
-      <div id="kanji-display" class="huge-kanji"></div>
-      <div id="prompt"></div>
+      <input type="text" id="answer-input" autocomplete="off" autocorrect="off" placeholder="...">
+      <small id="answer-input-explain" style="display: none;"></small>
 
-      <input type="text" id="answer-input" autocomplete="off" placeholder="Type your answer...">
+      <section>
+        <div class="grid">
+          <div role="button" id="btn-suspend">suspend</div>
+          <div role="button" id="btn-override">override</div>
+          <div role="button" id="btn-show-info">info</div>
+          <div role="button" id="btn-submit">submit</div>
+        </div>
+      </section>
 
-      <div class="review-controls">
-        <button id="btn-suspend">suspend</button>
-        <button id="btn-override">override</button>
-        <button id="btn-show-info">info</button>
-        <button id="btn-submit">submit</button>
-      </div>
-
-      <div id="item-info" class="item-info"></div>
-    </div>
+      <article id="item-info"></article>
+    </section>
   </main>
 
   <script type="module" src="scripts/review.js"></script>
