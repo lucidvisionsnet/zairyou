@@ -124,54 +124,22 @@ async function renderProgressTable() {
     return;
   }
 
-  const isNarrowDisplay = window.innerWidth < Constants.minWideWindowSizePx;
-
-  let tbody = null;
-  if (isNarrowDisplay) {
-    const header = document.getElementById("progress-table-narrow-header");
-    if (!header) {
-      console.error("Couldn't get a handle to the progress table header element.");
-      return;
-    }
-    header.innerHTML = "";
-    const headerRow = document.createElement("tr");
-    headerRow.innerHTML = `
-        <tr>
-          <th>Group</th>
-          <th>${Constants.intervalDisplay[Constants.interval.NEW]}</th>
-          <th>Scheduled</th>
-          <th>Completion</th>
-        </tr>
-    `;
-    header.appendChild(headerRow);
-    tbody = document.getElementById("progress-table-narrow-body");
-  } else {
-    const header = document.getElementById("progress-table-wide-header");
-    if (!header) {
-      console.error("Couldn't get a handle to the progress table header element.");
-      return;
-    }
-    header.innerHTML = "";
-    const headerRow = document.createElement("tr");
-    headerRow.innerHTML = `
-        <tr>
-          <th>Group</th>
-          <th>${Constants.intervalDisplay[Constants.interval.NEW]}</th>
-          <th>${Constants.intervalDisplay[Constants.interval.HOURS_6]}</th>
-          <th>${Constants.intervalDisplay[Constants.interval.HOURS_12]}</th>
-          <th>${Constants.intervalDisplay[Constants.interval.DAYS_1]}</th>
-          <th>${Constants.intervalDisplay[Constants.interval.DAYS_2]}</th>
-          <th>${Constants.intervalDisplay[Constants.interval.DAYS_4]}</th>
-          <th>${Constants.intervalDisplay[Constants.interval.DAYS_8]}</th>
-          <th>${Constants.intervalDisplay[Constants.interval.DAYS_16]}</th>
-          <th>${Constants.intervalDisplay[Constants.interval.MONTHS_1]}</th>
-          <th>${Constants.intervalDisplay[Constants.interval.MONTHS_2]}</th>
-          <th>Completion</th>
-        </tr>
-    `;
-    header.appendChild(headerRow);
-    tbody = document.getElementById("progress-table-wide-body");
+  const header = document.getElementById("progress-table-wide-header");
+  if (!header) {
+    console.error("Couldn't get a handle to the progress table header element.");
+    return;
   }
+  header.innerHTML = "";
+  const headerRow = document.createElement("tr");
+  headerRow.innerHTML = `
+      <tr>
+        <th>Group</th>
+        <th>New / Total</th>
+        <th>Progress</th>
+      </tr>
+  `;
+  header.appendChild(headerRow);
+  const tbody = document.getElementById("progress-table-wide-body");
   if (!tbody) {
     console.error("Couldn't get a handle on the table body.");
     return;
@@ -185,8 +153,7 @@ async function renderProgressTable() {
   groupKeys.forEach(groupKey => {
     const kanjiList = curriculum[groupKey];
     const total = kanjiList.length;
-
-    const intervalBucket = new Array(Constants.interval.SUSPENDED + 1).fill(0);
+    let newCount = 0;
     let percentComplete = 0.0;
     // Add 1 to count for both the complete and suspended interval. Since
     // the new interval has value `0`, it is conveniently not counted here.
@@ -197,56 +164,32 @@ async function renderProgressTable() {
       // through the review intervals. If there are 10 items in a group, each
       // item is maximally worth 10% of the completion percentage for that
       // group. Completion percentage per item is weighted by the item's current
-      // interval. "new" is weighted by 0.0, meaning no completion credit is
-      // given. "completed" and "suspended" are weighted by 1.0, meaning full
+      // interval. NEW is weighted by 0.0, meaning no completion credit is
+      // given. COMPLETED and SUSPENDED are weighted by 1.0, meaning full
       // credit.
 
       const state = userMap.get(literal);
-      if (!state) {
-        intervalBucket[Constants.interval.NEW]++;
-      } else if (state.intervalId <= Constants.interval.SUSPENDED) {
-        intervalBucket[state.intervalId]++;
-
+      if (state && state.intervalId <= Constants.interval.SUSPENDED) {
         if (state.intervalId === Constants.interval.COMPLETE ||
             state.intervalId === Constants.interval.SUSPENDED) {
           percentComplete += (1.0 / total) * 100;
         } else {
           percentComplete += (1.0 / total) * (state.intervalId / effectiveNumIntervals) * 100;
         }
-      } else {
-        console.error(`index: invalid interval ID ${state.intervalId} in state for kanji ${literal}`);
+      }
+      if (!state || state.intervalId === Constants.interval.NEW) {
+        newCount +=1 ;
       }
     });
 
     const row = document.createElement("tr");
-    if (isNarrowDisplay) {
-      const learningCount = total -
-        intervalBucket[Constants.interval.NEW] -
-        intervalBucket[Constants.interval.COMPLETE] -
-        intervalBucket[Constants.interval.SUSPENDED];
-
-      row.innerHTML = `
-        <td><strong>${Constants.groupDisplay[groupKey]}</strong></td>
-        <td>${intervalBucket[Constants.interval.NEW]}</td>
-        <td>${learningCount}</td>
-        <td>${Math.trunc(percentComplete)}%</td>
-      `;
-    } else {
-      row.innerHTML = `
-        <td><strong>${Constants.groupDisplay[groupKey]}</strong></td>
-        <td>${intervalBucket[Constants.interval.NEW]}</td>
-        <td>${intervalBucket[Constants.interval.HOURS_6]}</td>
-        <td>${intervalBucket[Constants.interval.HOURS_12]}</td>
-        <td>${intervalBucket[Constants.interval.DAYS_1]}</td>
-        <td>${intervalBucket[Constants.interval.DAYS_2]}</td>
-        <td>${intervalBucket[Constants.interval.DAYS_4]}</td>
-        <td>${intervalBucket[Constants.interval.DAYS_8]}</td>
-        <td>${intervalBucket[Constants.interval.DAYS_16]}</td>
-        <td>${intervalBucket[Constants.interval.MONTHS_1]}</td>
-        <td>${intervalBucket[Constants.interval.MONTHS_2]}</td>
-        <td>${Math.trunc(percentComplete)}%</td>
-      `;
-    }
+    percentComplete = Math.trunc(percentComplete);
+    const progress = percentComplete == 100 ? "done" : `<progress value="${percentComplete}" max="100" />`
+    row.innerHTML = `
+      <td><strong>${Constants.groupDisplay[groupKey]}</strong></td>
+      <td>${newCount} / ${total}</td>
+      <td>${progress}</td>
+    `;
     tbody.appendChild(row);
   });
 }
