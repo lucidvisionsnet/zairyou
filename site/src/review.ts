@@ -560,7 +560,7 @@ async function saveReviewResult(item: ItemState) {
   let newInterval = userState.intervalId;
 
   if (wasCorrect) {
-    newInterval = getNextInterval(userState.intervalId, now, userState.lastReviewed);
+    newInterval = getNextInterval(item.literal, userState.intervalId, now, userState.lastReviewed);
   } else {
     if (incorrectBehavior === "previous") {
       newInterval = Math.max(1, userState.intervalId - 1) as Constants.IntervalValue;
@@ -590,6 +590,8 @@ async function saveReviewResult(item: ItemState) {
 }
 
 /**
+ * @param {string} literal - The current item's literal. Used only for debugging
+ * purposes at this time.
  * @param {Constants.IntervalValue} currentInterval - The interval to increment.
  * @param {string} now - The current time as a Date string.
  * @param {string | null} lastReviewed - The time the item corresponding to
@@ -599,6 +601,7 @@ async function saveReviewResult(item: ItemState) {
  * `COMPLETE`.
  */
 function getNextInterval(
+  literal: string,
   currentInterval: Constants.IntervalValue,
   now: string,
   lastReviewed: string | null
@@ -617,11 +620,6 @@ function getNextInterval(
   const startInstant = Temporal.Instant.from(lastReviewed);
   const endInstant = Temporal.Instant.from(now);
   let accumulatedDuration = endInstant.since(startInstant, { largestUnit: "hour" });
-
-  // Keep this around for debugging's sake for now, until we build empirical
-  // confidence with this function's implementation, introduce tests, etc.
-  console.log(`previous interval: ${currentInterval}, ` +
-              `time since last review: ${accumulatedDuration}`);
 
   let itemInterval = currentInterval;
   let candidateDuration = Constants.intervalDurations[itemInterval];
@@ -645,7 +643,7 @@ function getNextInterval(
     }
   }
 
-  console.log(`next interval: ${itemInterval}`);
+  console.log(`${literal}: current interval: ${currentInterval}; next interval: ${itemInterval}`);
   return itemInterval;
 }
 
