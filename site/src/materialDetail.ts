@@ -1,7 +1,7 @@
-/** This script populates content in kanji_and_radical_detail.html. */
+/** This script populates content in material_details.html. */
 
-// @todo(orphen): Have a kanji's detail page link to its corresponding radical's
-// detail page.
+// @todo(orphen): Hook up event listeners on user meanings and user hints to
+// write modifications into the database.
 
 import * as Database  from "./database.js";
 import * as ItemHTML  from "./itemHtml.js";
