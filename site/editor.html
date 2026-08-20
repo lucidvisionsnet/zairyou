@@ -4,46 +4,55 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>材料</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pico.slate.min.css">
+  <link rel="stylesheet" href="css/zairyou.css">
   <!-- Temporal polyfill for Safari. -->
   <script src="https://cdn.jsdelivr.net/npm/temporal-polyfill@1.0.4/global.min.js"></script>
-  <style>
-  .explanation {
-    padding: 0rem 1rem;
-  }
-  </style>
+  <script>/*Firefox flash-of-unstyled-content fix.*/</script>
 </head>
 <body>
-  <header class="banner">
-    <div class="banner-content">
-      <a href="index.html" class="site-name">材料</a>
-      <a href="about.html" class="about-link">?</a>
+  <header class="custom-header">
+    <div class="container">
+      <nav>
+        <ul>
+          <li><a href="index.html"><strong>材料</strong></a></li>
+        </ul>
+
+        <ul>
+          <li><a href="settings.html"><strong>settings</strong></a></li>
+          <li><a href="about.html"><strong>?</strong></a></li>
+        </ul>
+      </nav>
     </div>
   </header>
 
-  <main class="content">
+  <main class="container">
   <h1>Kanji Data Editor</h1>
 
-  <div class="actions">
-    <button id="btn-export">Export to JSON</button>
-    <button id="btn-import">Import JSON</button>
-  </div>
+  <section>
+    <div class="grid">
+      <div role="button" id="btn-export">Export to JSON</div>
+      <div role="button" id="btn-import">Import JSON</div>
+    </div>
+  </section>
 
-  <div id="progress"></div>
+  <article id="progress" class="not-displayed"></article>
 
-  <p class="explanation">
-    Separate onyomi, kunyomi, and examples with ",". Examples can also be
-    separated with "，" to allow for easier copy-pasting from documents like
-    the MEXT jouyou kanji reference.
-  </p>
-  <p class="explanation">
-    On export, the number of kanji with details
-    completed is shown, and the exported JSON converts comma-separated values
-    to arrays. On import, the arrays are converted back to a single string per
-    input field with values separated by commas. Only "," is used on input.
-  </p>
+  <section>
+    <p>
+      Separate onyomi, kunyomi, and examples with ",". Examples can also be
+      separated with "，" to allow for easier copy-pasting from documents like
+      the MEXT jouyou kanji reference.
+    </p>
+    <p>
+      On export, the number of kanji with details
+      completed is shown, and the exported JSON converts comma-separated values
+      to arrays. On import, the arrays are converted back to a single string per
+      input field with values separated by commas. Only "," is used on input.
+    </p>
+  </section>
 
-  <table class="kanji-editor-table">
+  <table class="striped">
     <thead>
       <tr>
         <th style="width: 80px;">Kanji</th>

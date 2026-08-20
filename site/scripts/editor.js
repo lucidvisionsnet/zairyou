@@ -69,6 +69,7 @@ function exportData() {
     }
     progressElement.innerHTML =
         `Completion: ${numRowsWithUserData} / ${totalKanji} (${percentComplete}%)`;
+    progressElement.classList.toggle("not-displayed", false);
     // Export data.
     const blob = new Blob([JSON.stringify(Object.fromEntries(exportedData), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);

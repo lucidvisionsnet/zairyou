@@ -93,6 +93,7 @@ function exportData() {
 
   progressElement.innerHTML =
     `Completion: ${numRowsWithUserData} / ${totalKanji} (${percentComplete}%)`;
+  progressElement.classList.toggle("not-displayed", false);
 
   // Export data.
   const blob = new Blob(
