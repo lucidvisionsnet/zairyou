@@ -15,50 +15,57 @@ const SETTINGS_ID = "default";
 export async function init() {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onblocked = () => reject(new Error("IndexedDB transactions are being blocked."));
         request.onerror = () => reject(request.error);
         request.onsuccess = () => resolve(request.result);
         request.onupgradeneeded = (event) => {
             const target = event.target;
             if (!target) {
+                reject(new Error("Couldn't open IndexedDB."));
                 return;
             }
-            const db = target.result;
-            console.log(`database: upgrading database from v${event.oldVersion} to v${event.newVersion}`);
-            // Kanji.
-            if (!db.objectStoreNames.contains("kanji")) {
-                db.createObjectStore("kanji", { keyPath: "literal" });
+            try {
+                const db = target.result;
+                console.log(`database: upgrading database from v${event.oldVersion} to v${event.newVersion}`);
+                // Kanji.
+                if (!db.objectStoreNames.contains("kanji")) {
+                    db.createObjectStore("kanji", { keyPath: "literal" });
+                }
+                // Stroke diagrams.
+                if (!db.objectStoreNames.contains("strokeDiagrams")) {
+                    db.createObjectStore("strokeDiagrams", { keyPath: "literal" });
+                }
+                // Radicals.
+                if (!db.objectStoreNames.contains("radicals")) {
+                    db.createObjectStore("radicals", { keyPath: "number" });
+                }
+                // Curriculum.
+                if (!db.objectStoreNames.contains("curriculum")) {
+                    // We store a single curriculum; `id` will be, for example, `default`.
+                    db.createObjectStore("curriculum", { keyPath: "id" });
+                }
+                // User state.
+                if (!db.objectStoreNames.contains("userKanji")) {
+                    const userKanjiStore = db.createObjectStore("userKanji", { keyPath: "literal" });
+                    userKanjiStore.createIndex("intervalId", "intervalId", { unique: false });
+                    userKanjiStore.createIndex("availableAt", "availableAt", { unique: false });
+                }
+                // User settings.
+                if (!db.objectStoreNames.contains("settings")) {
+                    // We store a single `Types.UserSettings` instance. The `id` will be
+                    // `SETTINGS_ID`.
+                    db.createObjectStore("settings", { keyPath: "id" });
+                }
+                // User state metadata.
+                // Things like timestamps tracking the last time user state was updated
+                // live here.
+                if (!db.objectStoreNames.contains("metadata")) {
+                    // Similiar to the `settings` store, this is a simple k:v store.
+                    db.createObjectStore("metadata", { keyPath: "key" });
+                }
             }
-            // Stroke diagrams.
-            if (!db.objectStoreNames.contains("strokeDiagrams")) {
-                db.createObjectStore("strokeDiagrams", { keyPath: "literal" });
-            }
-            // Radicals.
-            if (!db.objectStoreNames.contains("radicals")) {
-                db.createObjectStore("radicals", { keyPath: "number" });
-            }
-            // Curriculum.
-            if (!db.objectStoreNames.contains("curriculum")) {
-                // We store a single curriculum; `id` will be, for example, `default`.
-                db.createObjectStore("curriculum", { keyPath: "id" });
-            }
-            // User state.
-            if (!db.objectStoreNames.contains("userKanji")) {
-                const userKanjiStore = db.createObjectStore("userKanji", { keyPath: "literal" });
-                userKanjiStore.createIndex("intervalId", "intervalId", { unique: false });
-                userKanjiStore.createIndex("availableAt", "availableAt", { unique: false });
-            }
-            // User settings.
-            if (!db.objectStoreNames.contains("settings")) {
-                // We store a single `Types.UserSettings` instance. The `id` will be
-                // `SETTINGS_ID`.
-                db.createObjectStore("settings", { keyPath: "id" });
-            }
-            // User state metadata.
-            // Things like timestamps tracking the last time user state was updated
-            // live here.
-            if (!db.objectStoreNames.contains("metadata")) {
-                // Similiar to the `settings` store, this is a simple k:v store.
-                db.createObjectStore("metadata", { keyPath: "key" });
+            catch (upgradeError) {
+                reject(upgradeError instanceof Error ? upgradeError : new Error("Schema upgrade failed."));
             }
         };
     });
@@ -140,7 +147,12 @@ export async function getCurriculum(db) {
         const tx = getTransaction(db, ["curriculum"]);
         const store = tx.objectStore("curriculum");
         const req = store.get(CURRICULUM_ID);
-        req.onsuccess = () => resolve(req.result);
+        req.onsuccess = () => {
+            // @todo(orphen): Convert Types.Curriculum into a class with a
+            // partially-assigning constructor, and then replace this hack below.
+            delete req.result.id;
+            resolve(req.result);
+        };
         req.onerror = () => reject(req.error);
     });
 }

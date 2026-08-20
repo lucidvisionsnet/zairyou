@@ -28,57 +28,65 @@ export async function init(): Promise<IDBDatabase> {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request: IDBOpenDBRequest = indexedDB.open(DB_NAME, DB_VERSION);
 
+    request.onblocked = () => reject(new Error("IndexedDB transactions are being blocked."));
     request.onerror = () => reject(request.error);
     request.onsuccess = () => resolve(request.result);
 
     request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
       const target = event.target as IDBOpenDBRequest | null;
-      if (!target) { return; }
-
-      const db: IDBDatabase = target.result;
-      console.log(`database: upgrading database from v${event.oldVersion} to v${event.newVersion}`);
-
-      // Kanji.
-      if (!db.objectStoreNames.contains("kanji")) {
-        db.createObjectStore("kanji", { keyPath: "literal" });
+      if (!target) {
+        reject(new Error("Couldn't open IndexedDB."));
+        return;
       }
 
-      // Stroke diagrams.
-      if (!db.objectStoreNames.contains("strokeDiagrams")) {
-        db.createObjectStore("strokeDiagrams", { keyPath: "literal" });
-      }
-  
-      // Radicals.
-      if (!db.objectStoreNames.contains("radicals")) {
-        db.createObjectStore("radicals", { keyPath: "number" });
-      }
-  
-      // Curriculum.
-      if (!db.objectStoreNames.contains("curriculum")) {
-        // We store a single curriculum; `id` will be, for example, `default`.
-        db.createObjectStore("curriculum", { keyPath: "id" });
-      }
-  
-      // User state.
-      if (!db.objectStoreNames.contains("userKanji")) {
-        const userKanjiStore = db.createObjectStore("userKanji", { keyPath: "literal" });
-        userKanjiStore.createIndex("intervalId", "intervalId", { unique: false });
-        userKanjiStore.createIndex("availableAt", "availableAt", { unique: false });
-      }
-  
-      // User settings.
-      if (!db.objectStoreNames.contains("settings")) {
-        // We store a single `Types.UserSettings` instance. The `id` will be
-        // `SETTINGS_ID`.
-        db.createObjectStore("settings", { keyPath: "id" });
-      }
+      try {
+        const db: IDBDatabase = target.result;
+        console.log(`database: upgrading database from v${event.oldVersion} to v${event.newVersion}`);
 
-      // User state metadata.
-      // Things like timestamps tracking the last time user state was updated
-      // live here.
-      if (!db.objectStoreNames.contains("metadata")) {
-        // Similiar to the `settings` store, this is a simple k:v store.
-        db.createObjectStore("metadata", { keyPath: "key" });
+        // Kanji.
+        if (!db.objectStoreNames.contains("kanji")) {
+          db.createObjectStore("kanji", { keyPath: "literal" });
+        }
+
+        // Stroke diagrams.
+        if (!db.objectStoreNames.contains("strokeDiagrams")) {
+          db.createObjectStore("strokeDiagrams", { keyPath: "literal" });
+        }
+  
+        // Radicals.
+        if (!db.objectStoreNames.contains("radicals")) {
+          db.createObjectStore("radicals", { keyPath: "number" });
+        }
+  
+        // Curriculum.
+        if (!db.objectStoreNames.contains("curriculum")) {
+          // We store a single curriculum; `id` will be, for example, `default`.
+          db.createObjectStore("curriculum", { keyPath: "id" });
+        }
+  
+        // User state.
+        if (!db.objectStoreNames.contains("userKanji")) {
+          const userKanjiStore = db.createObjectStore("userKanji", { keyPath: "literal" });
+          userKanjiStore.createIndex("intervalId", "intervalId", { unique: false });
+          userKanjiStore.createIndex("availableAt", "availableAt", { unique: false });
+        }
+  
+        // User settings.
+        if (!db.objectStoreNames.contains("settings")) {
+          // We store a single `Types.UserSettings` instance. The `id` will be
+          // `SETTINGS_ID`.
+          db.createObjectStore("settings", { keyPath: "id" });
+        }
+
+        // User state metadata.
+        // Things like timestamps tracking the last time user state was updated
+        // live here.
+        if (!db.objectStoreNames.contains("metadata")) {
+          // Similiar to the `settings` store, this is a simple k:v store.
+          db.createObjectStore("metadata", { keyPath: "key" });
+        }
+      } catch (upgradeError) {
+        reject(upgradeError instanceof Error ? upgradeError : new Error("Schema upgrade failed."));
       }
     };
   });
