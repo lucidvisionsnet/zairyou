@@ -136,7 +136,7 @@ async function renderProgressTable() {
   headerRow.innerHTML = `
       <tr>
         <th>Group</th>
-        <th>New / Total</th>
+        <th>New / Underway</th>
         <th>Progress</th>
       </tr>
   `;
@@ -156,6 +156,7 @@ async function renderProgressTable() {
     const kanjiList = curriculum[groupKey];
     const total = kanjiList.length;
     let newCount = 0;
+    let underwayCount = 0;
     let percentComplete = 0.0;
     // Add 1 to count for both the complete and suspended interval. Since
     // the new interval has value `0`, it is conveniently not counted here.
@@ -177,6 +178,7 @@ async function renderProgressTable() {
           percentComplete += (1.0 / total) * 100;
         } else {
           percentComplete += (1.0 / total) * (state.intervalId / effectiveNumIntervals) * 100;
+          underwayCount += 1;
         }
       }
       if (!state || state.intervalId === Constants.interval.NEW) {
@@ -186,10 +188,10 @@ async function renderProgressTable() {
 
     const row = document.createElement("tr");
     percentComplete = Math.trunc(percentComplete);
-    const progress = percentComplete == 100 ? "done" : `<progress value="${percentComplete}" max="100" />`
+    const progress = percentComplete == 100 ? "complete" : `<progress value="${percentComplete}" max="100" />`
     row.innerHTML = `
       <td><strong>${Constants.groupDisplay[groupKey]}</strong></td>
-      <td>${newCount} / ${total}</td>
+      <td>${newCount} / ${underwayCount}</td>
       <td>${progress}</td>
     `;
     tbody.appendChild(row);
