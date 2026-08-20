@@ -91,9 +91,8 @@ export async function getKanjiInfoHTML(db, literal, config) {
     <dl>
       <dt><small>Radical</small></dt>
       <dd>
-        <a href="material_detail.html?type=radical&number=${radical.number}">
-          <kbd>${radical.glyph}</kbd>
-        </a>${radical.variants.length ? ` (${radical.variants.map(v => v.glyph).join(", ")})` : ""}
+        <a href="material_detail.html?type=radical&number=${radical.number}"><kbd>${radical.glyph}</kbd></a>
+        ${radical.variants.length ? ` (${radical.variants.map(v => v.glyph).join(", ")})` : ""}
       </dd>
     </dl>
     `;
