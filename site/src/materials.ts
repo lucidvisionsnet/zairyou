@@ -1,4 +1,4 @@
-/** Functionality for kanji and radical tables in kanji_and_radicals.html. */
+/** Functionality for kanji and radical tables in materials.html. */
 
 // @todo(orphen): Allow filtering by interval.
 // @todo(orphen): Allow filtering by user meanings.

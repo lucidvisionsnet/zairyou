@@ -1,4 +1,4 @@
-/** Functionality for kanji and radical tables in kanji_and_radicals.html. */
+/** Functionality for kanji and radical tables in materials.html. */
 // @todo(orphen): Allow filtering by interval.
 // @todo(orphen): Allow filtering by user meanings.
 import * as Constants from "./constants.js";
@@ -230,4 +230,4 @@ if (document.readyState === "loading") {
 else {
     init();
 }
-//# sourceMappingURL=kanji_and_radical_tables.js.map
+//# sourceMappingURL=materials.js.map
