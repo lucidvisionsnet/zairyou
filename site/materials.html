@@ -56,11 +56,11 @@
           <input type="text" id="kanji-search" placeholder="criteria">
           <div role="button" id="filter-button">Filter</div>
         </div>
-        <small id="filter-status" class="is-hidden"></small>
+        <small id="filter-status" class="not-displayed"></small>
       </article>
 
-      <article aria-busy="true" id="kanji-table-placeholder" class="not-displayed"></article>
-      <table class="striped" id="kanji-table">
+      <article aria-busy="true" id="kanji-table-placeholder">loading results...</article>
+      <table class="striped" id="kanji-table" class="not-displayed">
         <thead>
           <tr>
             <th>Kanji</th>

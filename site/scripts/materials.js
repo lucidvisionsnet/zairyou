@@ -107,6 +107,12 @@ function renderRadicalsTable(radicalsList) {
 }
 // @todo(orphen): Add ability to search by grade (1-6, 8) and Zairyou curriculum
 // group.
+// @todo(orphen): There is a graphical gotcha here. Because the table has the
+// `striped` class, if we show only select rows, the every-other-row-is-stiped
+// pattern is typically going to be broken. Rows retain the shading assigned to
+// their place in the full table. Maybe make this nicer. Turning off striping
+// when filtering feels odd, though, especially if the filter turns up a lot
+// of results.
 async function filterKanjiTable() {
     const criteriaInputElement = document.getElementById("kanji-search");
     const filterFieldElement = document.getElementById("filter-field");

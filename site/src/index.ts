@@ -124,9 +124,11 @@ async function renderProgressTable() {
     return;
   }
 
+  const progressTable = document.getElementById("progress-table-wide");
+  const progressTablePlaceholder = document.getElementById("progress-table-placeholder");
   const header = document.getElementById("progress-table-wide-header");
-  if (!header) {
-    console.error("Couldn't get a handle to the progress table header element.");
+  if (!progressTable || !progressTablePlaceholder || !header) {
+    console.error("Couldn't get a handle to one or more progress table elements.");
     return;
   }
   header.innerHTML = "";
@@ -192,6 +194,9 @@ async function renderProgressTable() {
     `;
     tbody.appendChild(row);
   });
+
+  progressTablePlaceholder.classList.toggle("not-displayed", true);
+  progressTable.classList.toggle("not-displayed", false);
 }
 
 async function updateReviewCount() {
