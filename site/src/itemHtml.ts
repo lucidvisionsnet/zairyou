@@ -105,7 +105,7 @@ export async function getKanjiInfoHTML(db: IDBDatabase, literal: string, config:
     <dl>
       <dt><small>Radical</small></dt>
       <dd>
-        <a href="kanji_and_radical_detail.html?type=radical&number=${radical.number}">
+        <a href="material_detail.html?type=radical&number=${radical.number}">
           <kbd>${radical.glyph}</kbd>
         </a>${radical.variants.length ? ` (${radical.variants.map(v => v.glyph).join(", ")})` : ""}
       </dd>
@@ -166,7 +166,7 @@ export async function getRadicalInfoHTML(db: IDBDatabase, radicalNumber: number)
 
   let rootOf = allKanji
     .filter(k => k.radical === radical.number)
-    .map(k => `<a href="kanji_and_radical_detail.html?type=kanji&literal=${k.literal}"><kbd>${k.literal}</kbd></a>`)
+    .map(k => `<a href="material_detail.html?type=kanji&literal=${k.literal}"><kbd>${k.literal}</kbd></a>`)
     .join("");
 
   const html = `

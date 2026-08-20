@@ -93,7 +93,7 @@ function renderKanjiTable(kanjiList: Types.Kanji[], userMap: Map<string, Types.K
       return;
     }
     row.innerHTML = `
-      <td><a href="kanji_and_radical_detail.html?type=kanji&literal=${kanji.literal}">
+      <td><a href="material_detail.html?type=kanji&literal=${kanji.literal}">
         <kbd data-literal="${kanji.literal}">${kanji.literal}</kbd>
       </a></td>
       <td>${radical.glyph}</td>
@@ -122,7 +122,7 @@ function renderRadicalsTable(radicalsList: Types.Radical[]) {
 
     const row = document.createElement("tr");
     row.innerHTML = `
-      <td><a href="kanji_and_radical_detail.html?type=radical&number=${radical.number}">
+      <td><a href="material_detail.html?type=radical&number=${radical.number}">
         <kbd data-number="${radical.number}">${radical.glyph}</kbd>
       </a></td>
       <td>${radical.variants.map(r => r.glyph).join(", ")}</td>
