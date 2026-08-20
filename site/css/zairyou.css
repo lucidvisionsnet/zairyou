@@ -68,6 +68,22 @@
 
 /* End kanji glyph review --------------------------------------------------- */
 
+/* Review controls ---------------------------------------------------------- */
+
+/* Unfortunate that we can't use Pico variables in place of hardcoding the
+ * width; but nonetheless, this is the width at which Pico currently reflows
+ * the layout for narrow displays. We reverse the flow so that more frequently
+ * used elements appear higher (when horizontal, they appear to the right). */
+@media (max-width: 768px) {
+  .reverse-flow-when-vertical {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--pico-spacing);
+  }
+}
+
+/* End review controls ------------------------------------------------------ */
+
 /* Status banner ------------------------------------------------------------ */
 
 .status-banner {
