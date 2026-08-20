@@ -172,7 +172,12 @@ export async function getCurriculum(db: IDBDatabase): Promise<Types.Curriculum> 
     const store = tx.objectStore("curriculum");
     const req = store.get(CURRICULUM_ID);
 
-    req.onsuccess = () => resolve(req.result as Types.Curriculum);
+    req.onsuccess = () => {
+      // @todo(orphen): Convert Types.Curriculum into a class with a
+      // partially-assigning constructor, and then replace this hack below.
+      delete req.result.id;
+      resolve(req.result as Types.Curriculum);
+    };
     req.onerror = () => reject(req.error);
   });
 }

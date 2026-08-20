@@ -9,82 +9,78 @@ let db = null;
 async function init() {
     db = await Database.init();
     attachEventListeners();
+    showKanjiTablePlaceholder(true);
     await loadMaterialAndRenderTables();
+    showKanjiTablePlaceholder(false);
+}
+function showKanjiTablePlaceholder(show) {
+    const kanjiTablePlaceholder = document.getElementById("kanji-table-placeholder");
+    const kanjiTable = document.getElementById("kanji-table");
+    if (!kanjiTablePlaceholder || !kanjiTable) {
+        console.error("Couldn't get a handle to the kanji table or placeholder.");
+        return;
+    }
+    kanjiTablePlaceholder.classList.toggle("not-displayed", !show);
+    kanjiTable.classList.toggle("not-displayed", show);
 }
 function attachEventListeners() {
-    const showKanjiButton = document.getElementById("btn-show-kanji");
-    const showRadicalsButton = document.getElementById("btn-show-radicals");
-    const searchInput = document.getElementById("kanji-search");
+    const kanjiSearch = document.getElementById("kanji-search");
+    const filterButton = document.getElementById("filter-button");
     const filterField = document.getElementById("filter-field");
-    const exactReading = document.getElementById("exact-reading");
-    if (!showKanjiButton || !showRadicalsButton || !searchInput || !filterField || !exactReading) {
+    if (!kanjiSearch || !filterButton || !filterField) {
         console.error("Couldn't get a handle to a required UI element.");
         return;
     }
-    showKanjiButton.addEventListener("click", () => switchView("kanji"));
-    showRadicalsButton.addEventListener("click", () => switchView("radicals"));
-    searchInput.addEventListener("input", () => filterKanjiTable());
-    filterField.addEventListener("change", () => filterKanjiTable());
-    exactReading.addEventListener("change", () => filterKanjiTable());
+    kanjiSearch.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            filterKanjiTable();
+        }
+    });
+    filterButton.addEventListener("click", () => filterKanjiTable());
 }
 async function loadMaterialAndRenderTables() {
     if (!db) {
         console.error("Database is uninitialized.");
         return;
     }
-    const [kanjiList, userKanjiList, curriculum, radicalsList] = await Promise.all([
-        Database.getAllKanji(db),
+    const [userKanjiList, curriculum, radicalsList] = await Promise.all([
         Database.getAllUserKanjiStates(db),
         Database.getCurriculum(db),
         Database.getAllRadicals(db)
     ]);
-    const userMap = new Map(userKanjiList.map(u => [u.literal, u]));
-    const sortedKanji = getCurriculumOrderedKanji(kanjiList, curriculum);
-    renderKanjiTable(sortedKanji, userMap, radicalsList);
+    const userKanjiMap = new Map(userKanjiList.map(u => [u.literal, u]));
+    renderKanjiTable(curriculum, userKanjiMap);
     renderRadicalsTable(radicalsList);
 }
-function getCurriculumOrderedKanji(kanjiList, curriculum) {
-    const kanjiMap = new Map(kanjiList.map(k => [k.literal, k]));
-    const ordered = Object.entries(curriculum)
-        .filter(([key]) => key.startsWith("group_"))
-        .flatMap(([_, groupLiterals]) => groupLiterals)
-        .map(literal => kanjiMap.get(literal))
-        .filter((kanji) => !!kanji);
-    return ordered;
-}
-function renderKanjiTable(kanjiList, userMap, radicalsList) {
-    const tbody = document.getElementById("kanji-body");
-    if (!tbody) {
-        console.error("Failed to get a handle on kanji body UI element.");
+// @todo(orphen): Show an indefinite progress bar while rendering.
+function renderKanjiTable(curriculum, userKanjiMap) {
+    const tableBody = document.getElementById("kanji-table-body");
+    if (!tableBody) {
+        console.error(`Failed to get a handle on the kanji table body.`);
         return;
     }
-    tbody.innerHTML = "";
-    kanjiList.forEach(kanji => {
-        const state = userMap.get(kanji.literal);
-        const interval = state ? state.intervalId : Constants.interval.NEW;
-        let intervalText = "Unknown";
-        if (interval >= Constants.interval.NEW) {
-            intervalText = Constants.intervalDisplay[interval];
-        }
-        const row = document.createElement("tr");
-        const radical = radicalsList[kanji.radical - 1];
-        if (!radical) {
-            console.error(`No such radical with number ${kanji.radical}.`);
-            return;
-        }
-        row.innerHTML = `
-      <td><a href="material_detail.html?type=kanji&literal=${kanji.literal}">
-        <kbd data-literal="${kanji.literal}">${kanji.literal}</kbd>
-      </a></td>
-      <td>${radical.glyph}</td>
-      <td>${kanji.meanings.slice(0, 2).join(", ")}</td>
-      <td>${kanji.onyomi.slice(0, 2).join(", ")}</td>
-      <td>${kanji.kunyomi.slice(0, 2).join(", ")}</td>
-      <td>${kanji.grade}</td>
-      <td>${intervalText}</td>
-    `;
-        tbody.appendChild(row);
+    let html = "";
+    Object.entries(curriculum).forEach(([_, curriculumGroup]) => {
+        curriculumGroup.forEach(literal => {
+            const kanjiState = userKanjiMap.get(literal);
+            const interval = kanjiState ? kanjiState.intervalId : Constants.interval.NEW;
+            let intervalText = "Unknown";
+            if (interval >= Constants.interval.NEW) {
+                intervalText = Constants.intervalDisplay[interval];
+            }
+            html += `
+        <tr data-literal=${literal}>
+          <td>
+            <a href="material_detail.html?type=kanji&literal=${literal}">
+            <kbd>${literal}</kbd>
+          </a>
+          </td>
+          <td>${intervalText}</td>
+        </tr>
+      `;
+        });
     });
+    tableBody.innerHTML = html;
 }
 function renderRadicalsTable(radicalsList) {
     const tbody = document.getElementById("radicals-body");
@@ -104,130 +100,105 @@ function renderRadicalsTable(radicalsList) {
         <kbd data-number="${radical.number}">${radical.glyph}</kbd>
       </a></td>
       <td>${radical.variants.map(r => r.glyph).join(", ")}</td>
-      <td>${radical.reading}</td>
-      <td>${radical.meanings.join(", ")}</td>
       <td>${radical.number}</td>
     `;
         tbody.appendChild(row);
     }
 }
-function switchView(view) {
-    const kanjiSection = document.getElementById("kanji-list-section");
-    const radicalsSection = document.getElementById("radicals-list-section");
-    const kanjiButton = document.getElementById("btn-show-kanji");
-    const radicalsButton = document.getElementById("btn-show-radicals");
-    if (!kanjiSection || !radicalsSection || !kanjiButton || !radicalsButton) {
-        console.error("Couldn't get a handle to required UI elements.");
-        return;
-    }
-    if (view === "kanji") {
-        kanjiSection.style.display = "block";
-        radicalsSection.style.display = "none";
-        kanjiButton.classList.add("active");
-        radicalsButton.classList.remove("active");
-    }
-    else {
-        kanjiSection.style.display = "none";
-        radicalsSection.style.display = "block";
-        kanjiButton.classList.remove("active");
-        radicalsButton.classList.add("active");
-    }
-}
-// @todo(orphen): Improve UX. Searching `にち` while filtering across
-// `All Fields` does not discover 日, but doing the same for `All Readings`
-// does discover it.
-function filterKanjiTable() {
-    const queryElement = document.getElementById("kanji-search");
+// @todo(orphen): Add ability to search by grade (1-6, 8) and Zairyou curriculum
+// group.
+async function filterKanjiTable() {
+    const criteriaInputElement = document.getElementById("kanji-search");
     const filterFieldElement = document.getElementById("filter-field");
-    const exactReadingElement = document.getElementById("exact-reading");
-    const rows = document.querySelectorAll("#kanji-body tr");
-    if (!queryElement || !filterFieldElement || !exactReadingElement || !rows) {
+    if (!criteriaInputElement || !filterFieldElement) {
         console.error("Couldn't get a handle to the required UI elements.");
         return;
     }
-    const query = queryElement.value;
+    const criteria = criteriaInputElement.value;
     const filterField = filterFieldElement.value;
-    const exactReading = exactReadingElement.checked;
-    // `toLowerCase` is also important when searching for kana, as WanaKana will
-    // convert romaji entered in all caps to katakana.
-    const q = query.toLowerCase().trim();
-    rows.forEach(row => {
-        const cells = row.cells;
-        const normalizeKana = (text) => {
-            return wanakana.toHiragana(text);
-        };
-        const getCellOrFail = (index) => {
-            const cell = cells[index];
-            if (!cell) {
-                throw new Error(`${index} is not a valid cell number.`);
-            }
-            return cell;
-        };
-        let match = false;
-        let normalizedText = "";
-        let normalizedQuery = normalizeKana(q);
+    if (!db) {
+        console.error("Database is not ready.");
+        return;
+    }
+    // const kanjiMap = (await Database.getAllKanji(db)).map(k => [k.literal, k]);
+    // const userStateMap = (await Database.getAllUserKanjiStates(db)).map(u => [u.literal, u]);
+    const radicalMap = Object.fromEntries((await Database.getAllRadicals(db))
+        .map(r => [r.glyph, r.number]));
+    const normalizeKana = (text) => {
+        return wanakana.toHiragana(text);
+    };
+    let normalizedCriteria = criteria.toLowerCase().trim();
+    let normalizedKanaCriteria = normalizeKana(normalizedCriteria);
+    // Build a filter.
+    let filter = (k) => { k; return true; };
+    if (normalizedCriteria.length) {
         switch (filterField) {
             case "literal":
-                match = getCellOrFail(0).textContent.toLowerCase().includes(q);
+                filter = (k) => k.literal === normalizedCriteria;
                 break;
             case "radical":
-                match = getCellOrFail(1).textContent.toLowerCase().includes(q);
+                filter = (k) => {
+                    const radicalNumber = radicalMap[normalizedCriteria] || -1;
+                    return k.radical === radicalNumber;
+                };
                 break;
             case "meanings":
-                match = getCellOrFail(2).textContent.toLowerCase().includes(q);
+                filter = (k) => k.meanings.includes(normalizedCriteria);
                 break;
             case "onyomi":
-                // WanaKana will convert ASCII commas to Japanese commas, and we don't
-                // want to have to anticipate that, so we replace our
-                // ASCII-comma-and-space separator with just a space.
-                normalizedText = normalizeKana(getCellOrFail(3).textContent.replace(", ", " "));
-                if (exactReading) {
-                    match = normalizedText.split(" ").includes(normalizedQuery);
-                }
-                else {
-                    match = normalizedText.includes(normalizedQuery);
-                }
+                filter = (k) => {
+                    const normalizedOnyomi = k.onyomi.map(m => normalizeKana(m));
+                    return normalizedOnyomi.includes(normalizedKanaCriteria);
+                };
                 break;
             case "kunyomi":
-                normalizedText = normalizeKana(getCellOrFail(4).textContent.replace(", ", " "));
-                if (exactReading) {
-                    match = normalizedText.split(" ").includes(normalizedQuery);
-                }
-                else {
-                    match = normalizedText.includes(normalizedQuery);
-                }
+                filter = (k) => {
+                    const normalizedKunyomi = k.kunyomi.map(m => normalizeKana(m));
+                    return normalizedKunyomi.includes(normalizedKanaCriteria);
+                };
                 break;
             case "readings":
-                const cell_3 = getCellOrFail(3);
-                const cell_4 = getCellOrFail(4);
-                if (cell_3.textContent && cell_4.textContent) {
-                    normalizedText = normalizeKana((cell_3.textContent + ", " + cell_4.textContent).replace(", ", " "));
-                }
-                else {
-                    normalizedText = normalizeKana((cell_3.textContent + cell_4.textContent).replace(", ", " "));
-                }
-                if (exactReading) {
-                    match = normalizedText.split(" ").includes(normalizedQuery);
-                }
-                else {
-                    match = normalizedText.includes(normalizedQuery);
-                }
+                filter = (k) => {
+                    const normalizedOnyomi = k.onyomi.map(m => normalizeKana(m));
+                    const normalizedKunyomi = k.kunyomi.map(m => normalizeKana(m));
+                    return [...normalizedOnyomi, ...normalizedKunyomi].includes(normalizedKanaCriteria);
+                };
                 break;
-            case "grade":
-                match = getCellOrFail(5).textContent.toLowerCase().includes(q);
-                break;
-            case "all":
             default:
-                match = Array.from(cells).some(cell => cell.textContent.toLowerCase().includes(q));
+                console.error(`Invalid filter field: ${filterField}.`);
                 break;
         }
-        row.style.display = match ? "" : "none";
-    });
+    }
+    // To avoid UI thrashing, hide the table body while we are updating the
+    // display properties of its rows. Restore the view when finished.
+    showKanjiTablePlaceholder(true);
+    // Apply the filter.
+    let matches = 0;
+    const rows = document.querySelectorAll("#kanji-table-body tr");
+    for (const row of rows) {
+        const literal = row.dataset["literal"];
+        if (!literal) {
+            console.error("Row is missing data literal in kanji table.");
+            break;
+        }
+        // Trust that both the database is initialized (it is up above).
+        const kanji = await Database.getKanji(db, literal);
+        if (!kanji) {
+            console.error(`No kanji info for ${literal}.`);
+            break;
+        }
+        const match = filter(kanji);
+        matches += match ? 1 : 0;
+        row.classList.toggle("not-displayed", !match);
+    }
+    showKanjiTablePlaceholder(false);
+    const filterStatus = document.getElementById("filter-status");
+    if (!filterStatus) {
+        console.error("Failed to get a handle on the filter status element.");
+        return;
+    }
+    filterStatus.classList.toggle("not-displayed", !(normalizedCriteria.length > 0));
+    filterStatus.innerHTML = `matches: ${matches}`;
 }
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => init());
-}
-else {
-    init();
-}
+init();
 //# sourceMappingURL=materials.js.map

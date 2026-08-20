@@ -104,7 +104,7 @@ export const group = {
 /**
  * Human-friendlier group display names. Keys come from the curriculum.
  */
-export const groupDisplay = {
+export const groupDisplay: Record<string, string> = {
   group_1: "e1",
   group_2: "e2",
   group_3: "e3",

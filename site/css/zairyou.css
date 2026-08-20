@@ -84,6 +84,16 @@
 
 /* End review controls ------------------------------------------------------ */
 
+/* Material presentation ---------------------------------------------------- */
+
+/* Useful with `.classList.toggle(".not-displayed", ...)` as a performance
+ * optimization over directly changing `style.display`. */
+.not-displayed {
+  display: none;
+}
+
+/* End material presentation ------------------------------------------------ */
+
 /* Status banner ------------------------------------------------------------ */
 
 .status-banner {

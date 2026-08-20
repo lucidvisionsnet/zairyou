@@ -28,66 +28,62 @@
   </header>
 
   <main class="container">
-    <h1>Kanji and Radicals</h1>
+    <h1>Materials</h1>
+
+    <hr />
+
+    <h2 id="kanji-anchor">Kanji</h2>
 
     <section>
-      <strong>Show:</strong>
-      <div class="grid">
-        <div id="btn-show-kanji" role="button">Kanji</div>
-        <div id="btn-show-radicals" role="button">Radicals</div>
-      </div>
+      <a href="#radicals-anchor" id="jump-to-radicals-button">Jump to Radicals</a>
     </section>
 
     <!-- Kanji list. -->
     <section id="kanji-list-section">
-      <form>
-        <fieldset>
-          <label><strong>Filter</strong></label>
+      <article>
+        <label><strong>Filter Fields</strong></label>
+        <select id="filter-field">
+          <option value="literal">Kanji</option>
+          <option value="radical">Radical (Non-Variant)</option>
+          <option value="meanings">Meanings</option>
+          <option value="readings">All Readings</option>
+          <option value="onyomi">Onyomi</option>
+          <option value="kunyomi">Kunyomi</option>
+        </select>
+
+        <label><strong>Filter Criteria</strong></label>
+        <div role="group">
           <input type="text" id="kanji-search" placeholder="criteria">
+          <div role="button" id="filter-button">Filter</div>
+        </div>
+        <small id="filter-status" class="is-hidden"></small>
+      </article>
 
-          <label><strong>Filter Fields</strong></label>
-          <select id="filter-field">
-            <option value="all">All Fields</option>
-            <option value="literal">Kanji</option>
-            <option value="radical">Radical</option>
-            <option value="meanings">Meanings</option>
-            <option value="readings">All Readings</option>
-            <option value="onyomi">Onyomi</option>
-            <option value="kunyomi">Kunyomi</option>
-            <option value="grade">Grade</option>
-          </select>
-
-          <label>
-            <input type="checkbox" role="switch" id="exact-reading"> Exact Reading
-          </label>
-        </fieldset>
-      </form>
-
-      <table id="kanji-table" class="striped">
+      <article aria-busy="true" id="kanji-table-placeholder" class="not-displayed"></article>
+      <table class="striped" id="kanji-table">
         <thead>
           <tr>
             <th>Kanji</th>
-            <th>Radical</th>
-            <th>Meanings</th>
-            <th>Onyomi</th>
-            <th>Kunyomi</th>
-            <th>Grade</th>
             <th>Interval</th>
           </tr>
         </thead>
-        <tbody id="kanji-body"></tbody>
+        <tbody id="kanji-table-body"></tbody>
       </table>
     </section>
 
+    <h2 id="radicals-anchor">Radicals</h2>
+
+    <section>
+      <a href="#kanji-anchor" id="jump-to-kanji-button">Jump to Kanji</a>
+    </section>
+
     <!-- Radicals list. -->
-    <section id="radicals-list-section" style="display: none;">
+    <section id="radicals-list-section">
       <table id="radicals-table" class="striped">
         <thead>
           <tr>
             <th>Radical</th>
             <th>Variants</th>
-            <th>Reading</th>
-            <th>Meanings</th>
             <th>Kangxi #</th>
           </tr>
         </thead>

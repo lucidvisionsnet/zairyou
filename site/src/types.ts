@@ -48,6 +48,9 @@ export class KanjiState {
   }
 }
 
+// @todo(orphen): Make this a class? Then we can have a constructor and do
+// partial property assignment, helping with formatting data coming out of
+// the database.
 export type Curriculum = {
   group_1: string[];
   group_2: string[];
