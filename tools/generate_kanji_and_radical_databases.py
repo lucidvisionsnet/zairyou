@@ -423,7 +423,9 @@ def get_svg(literal: str, svgdir_path: str) -> str:
     Returns:
     A string containing the raw SVG XML with comments stripped to save on
     file size. Embedded view boxes are also padded with 10 px on each side to
-    avoid clipping issues when scaled in the browser.
+    avoid clipping issues when scaled in the browser. Path (not number) stroke
+    color is set to `currentColor` to allow end-user CSS to control the
+    coloring.
     """
     code = f"{ord(literal):05x}"
     svg_filename = Path(svgdir_path) / f"{code}.svg"
@@ -433,6 +435,9 @@ def get_svg(literal: str, svgdir_path: str) -> str:
 
     # Strip comment.
     content = re.sub(r'\s*<!--.*?-->\s*', '', content, flags=re.DOTALL)
+
+    # Replace stroke coloring.
+    content = content.replace("stroke:#000000", "stroke:currentColor")
 
     # Pad view box.
     def add_padding(match: re.Match) -> str:

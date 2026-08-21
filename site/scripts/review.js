@@ -30,9 +30,6 @@
 // code reuse that shared code was branching on state (or--to abstract from
 // specific state--function-specific configuration) so much that in the end
 // keeping state awareness in the functions themselves was the most practical.
-// @todo(orphen): change `stroke=#000000` to `stroke="currentColor"` in SVGs
-// so that we can control the stroke coloring with CSS. Only do this for
-// paths, not for stroke numbering, at this time.
 import * as Constants from "./constants.js";
 import * as Database from "./database.js";
 import * as ItemHTML from "./itemHtml.js";

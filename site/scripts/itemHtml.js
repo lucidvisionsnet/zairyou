@@ -102,7 +102,7 @@ export async function getKanjiInfoHTML(db, literal, config) {
         const svg = await Database.getStrokeDiagramFor(db, literal);
         const svgHtml = `
       <small>Stroke Diagram</small>
-      <div>
+      <div class="stroke-diagram-container">
         ${svg}
       </div>
     `;

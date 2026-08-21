@@ -92,6 +92,24 @@
   display: none;
 }
 
+.stroke-diagram-container svg {
+  width: 200px;
+  height: 200px;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.stroke-diagram-container text {
+  fill: var(--pico-primary);
+  font-size: 0.6rem;
+  opacity: 0.9;
+  /* Draw a different-colored outline around the text. */
+  stroke: var(--pico-background-color);
+  stroke-width: 2px;
+  /* Draw numbers over their outline. */
+  paint-order: stroke fill;
+}
+
 /* End material presentation ------------------------------------------------ */
 
 /* Status banner ------------------------------------------------------------ */
