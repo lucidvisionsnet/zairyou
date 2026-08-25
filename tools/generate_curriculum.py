@@ -1,6 +1,6 @@
 # __doc__ is written directly above `main`.
 
-JOUYOU_KANJI_JSON_FILENAME = "dbs/jouyou_kanji.json"
+JOUYOU_KANJI_JSON_FILENAME = "site/dbs/jouyou_kanji.json"
 CURRICULUM_OUTPUT_FILENAME = "curriculum.json"
 
 import argparse
