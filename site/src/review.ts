@@ -820,6 +820,14 @@ async function loadChallengeBatch(): Promise<ItemState[]> {
       .filter(u => u.intervalId === Constants.interval.COMPLETE ||
                    u.intervalId === Constants.interval.SUSPENDED)
       .map(u => u.literal);
+  } else if (content === "underway_completed") {
+    literals = userKanji
+      .filter(u => (u.intervalId > Constants.interval.NEW &&
+                    u.intervalId < Constants.interval.COMPLETE) ||
+                   u.intervalId === Constants.interval.COMPLETE ||
+                   u.intervalId === Constants.interval.SUSPENDED)
+      .map(u => u.literal);
+
   } else if (content === "specific-grades" && gradesStr) {
     const grades = gradesStr.split(",");
     const curriculum = await Database.getCurriculum(db);
