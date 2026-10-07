@@ -401,6 +401,8 @@ async function renderItemInfo() {
   } else if (!appState.review.currentItemIsGraded) {
     config = new ItemHTML.KanjiInfoConfig({
       elements: true,
+      radical: true,
+      strokeDiagram: true,
       userHint: true
     });
   } else if (appState.review.currentComponent === "reading") {
