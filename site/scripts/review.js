@@ -719,10 +719,16 @@ async function loadChallengeBatch() {
     if (content === "all") {
         literals = Array.from(allKanji.keys());
     }
-    else if (content === "learned") {
+    else if (content === "underway") {
         literals = userKanji
             .filter(u => u.intervalId > Constants.interval.NEW &&
             u.intervalId < Constants.interval.COMPLETE)
+            .map(u => u.literal);
+    }
+    else if (content === "completed") {
+        literals = userKanji
+            .filter(u => u.intervalId === Constants.interval.COMPLETE ||
+            u.intervalId === Constants.interval.SUSPENDED)
             .map(u => u.literal);
     }
     else if (content === "specific-grades" && gradesStr) {
