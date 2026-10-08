@@ -110,6 +110,32 @@
   paint-order: stroke fill;
 }
 
+.stroke-diagram-container-large svg {
+  width: 340px;
+  height: 340px;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.stroke-diagram-container-large text {
+  fill: var(--pico-primary);
+  font-size: 0.3rem;
+  opacity: 0.9;
+  /* Draw a different-colored outline around the text. */
+  stroke: var(--pico-background-color);
+  stroke-width: 2px;
+  /* Draw numbers over their outline. */
+  paint-order: stroke fill;
+}
+
+.centered-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
 /* End material presentation ------------------------------------------------ */
 
 /* Status banner ------------------------------------------------------------ */

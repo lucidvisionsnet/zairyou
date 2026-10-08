@@ -86,3 +86,18 @@ export type UserState = {
   /** A map of kanji literal to kanji state. */
   kanji: Record<string, KanjiState>;
 };
+
+export type StrokeReviewSubset = "underway" | "completed" | "underway_and_completed" | "all";
+export type StrokeReviewOrder = "curriculum" | "random";
+
+export class StrokeReviewConfig {
+  subset: StrokeReviewSubset = "all";
+  order: StrokeReviewOrder = "curriculum";
+  randomize: boolean = false;
+
+  constructor(props?: Partial<StrokeReviewConfig>) {
+    if (props) {
+      Object.assign(this, props);
+    }
+  }
+};

@@ -28,4 +28,15 @@ export class ApplicationSettings {
     }
 }
 ;
+export class StrokeReviewConfig {
+    subset = "all";
+    order = "curriculum";
+    randomize = false;
+    constructor(props) {
+        if (props) {
+            Object.assign(this, props);
+        }
+    }
+}
+;
 //# sourceMappingURL=types.js.map
