@@ -88,16 +88,19 @@ export type UserState = {
 };
 
 export type StrokeReviewSubset = "underway" | "completed" | "underway_and_completed" | "all";
-export type StrokeReviewOrder = "curriculum" | "random";
 
 export class StrokeReviewConfig {
   subset: StrokeReviewSubset = "all";
-  order: StrokeReviewOrder = "curriculum";
   randomize: boolean = false;
 
   constructor(props?: Partial<StrokeReviewConfig>) {
     if (props) {
       Object.assign(this, props);
     }
+  }
+
+  toURLSearchParams(): URLSearchParams {
+    const filteredEntries = Object.entries(this).filter(([_, v]) => v != null);
+    return new URLSearchParams(filteredEntries);
   }
 };

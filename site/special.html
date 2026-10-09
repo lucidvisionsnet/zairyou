@@ -27,20 +27,13 @@
   </header>
 
   <main class="container">
-    <h1>Challenge</h1>
-
-    <hr />
-
     <section>
       <h2>Kanji Challenge</h2>
 
       <p>
-        Answer as many kanji correctly as possible. Configure the challenge
+        Answer as many kanji correctly as possible. Challenge results do not
+        affect your kanji learning and review progress. Configure the challenge
         below.
-      </p>
-      <p>
-        Challenge results do not affect your kanji learning and review
-        progress.
       </p>
       
       <div>
@@ -91,8 +84,35 @@
 
       <div role="button" id="btn-start-kanji-challenge">Start</div>
     </section>
+    <section>
+      <h2>Kanji Stroke Review</h2>
+
+      <p>
+        View larger stroke diagrams for individual kanji. This feature comes in
+        handy when writing out the kanji. If using a keyboard, you can advance
+        through the kanji by pressing <code>Enter</code>. Kanji are presented in
+        curriculum order if not randomized. Configure the kanji subset below.
+      </p>
+
+      <label><strong>Kanji Subset</strong></label>
+      <select id="stroke-subset">
+        <option value="underway">Underway</option>
+        <option value="completed">Completed</option>
+        <option value="underway_and_completed">Underway and Completed</option>
+        <option value="all">All</option>
+      </select>
+
+      <fieldset>
+        <label>
+          <input type="checkbox" role="switch" name="randomize" id="stroke-randomize" />
+          Randomize
+        </label>
+      </fieldset>
+
+      <div role="button" id="start-stroke-review-button">Start</div>
+    </section>
   </main>
 
-  <script type="module" src="scripts/challenge.js"></script>
+  <script type="module" src="scripts/special.js"></script>
 </body>
 </html>

@@ -32,7 +32,6 @@ async function init() {
 
   const params = new URLSearchParams(window.location.search);
   reviewConfig.subset = params.get("subset") ? params.get("subset") as Types.StrokeReviewSubset : reviewConfig.subset;
-  reviewConfig.order = params.get("order") ? params.get("order") as Types.StrokeReviewOrder : reviewConfig.order;
   reviewConfig.randomize = params.get("randomize") === "true";
 
   attachEventListeners();
