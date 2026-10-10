@@ -125,7 +125,6 @@ const staticPageElements = {
   kanjiDisplay: document.getElementById("kanji-review-display") as HTMLDivElement,
   overrideButton: document.getElementById("btn-override") as HTMLButtonElement,
   progressLabel: document.getElementById("progress") as HTMLSpanElement,
-  promptElement: document.getElementById("kanji-review-prompt") as HTMLDivElement,
   showInfoButton: document.getElementById("btn-show-info") as HTMLButtonElement,
   submitButton: document.getElementById("btn-submit") as HTMLButtonElement,
   suspendButton: document.getElementById("btn-suspend") as HTMLButtonElement,
@@ -313,15 +312,15 @@ async function submitAnswer() {
   };
 
   if (matchType === "exact") {
-    staticPageElements.answerInput.setAttribute("aria-invalid", "false");
+    staticPageElements.answerInput.classList.add("okay");
     staticPageElements.answerInputExplain.style.display = "none";
   } else if (matchType === "partial") {
-    staticPageElements.answerInput.setAttribute("aria-invalid", "false");
+    staticPageElements.answerInput.classList.add("okay");
     staticPageElements.answerInputExplain.textContent = "Partially correct.";
     staticPageElements.answerInputExplain.style.color = "var(--pico-ins-color)";
     staticPageElements.answerInputExplain.style.display = "";
   } else {
-    staticPageElements.answerInput.setAttribute("aria-invalid", "true");
+    staticPageElements.answerInput.classList.add("not-okay");
     staticPageElements.answerInputExplain.style.display = "none";
   }
   staticPageElements.answerInput.readOnly = true;
@@ -370,7 +369,7 @@ function toggleOverride() {
   const reviewComponent = appState.currentItem[component];
   reviewComponent.correct = !reviewComponent.correct;
 
-  staticPageElements.answerInput.setAttribute("aria-invalid", reviewComponent.correct ? "false" : "true");
+  staticPageElements.answerInput.classList.add(reviewComponent.correct ? "okay" : "not-okay");
 }
 
 function toggleItemInfo() {
@@ -676,7 +675,7 @@ function getNextAvailableAt(intervalId: Constants.IntervalValue, fromTimeString:
 
 function resetForNextItem() {
   staticPageElements.answerInput.readOnly = false;
-  staticPageElements.answerInput.removeAttribute("aria-invalid");
+  staticPageElements.answerInput.classList.remove("okay", "not-okay");
   staticPageElements.answerInput.style.display = "none";
   staticPageElements.answerInputExplain.style.display = "none";
 
@@ -900,7 +899,6 @@ function showCurrentItem() {
     staticPageElements.suspendButton.classList.remove("outline");
     staticPageElements.overrideButton.style.display = "none";
     staticPageElements.infoButton.style.display = "none";
-    staticPageElements.promptElement.style.display = "none";
     staticPageElements.answerInput.style.display = "none";
     staticPageElements.answerInputExplain.style.display = "none";
 
@@ -964,15 +962,12 @@ function getCompletedCount(): number {
 }
 
 function showPrompt() {
-  staticPageElements.promptElement.style.display = "";
   staticPageElements.answerInput.style.display = "";
 
   if (appState.review.currentComponent === "reading") {
-    staticPageElements.promptElement.textContent = "Reading";
     staticPageElements.answerInput.placeholder = "読み方";
     wanakana.bind(staticPageElements.answerInput);
   } else {
-    staticPageElements.promptElement.textContent = "Meaning";
     staticPageElements.answerInput.placeholder = "meaning";
     try {
       wanakana.unbind(staticPageElements.answerInput);
