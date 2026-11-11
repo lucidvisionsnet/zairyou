@@ -27,43 +27,27 @@
   </header>
 
   <main class="container">
-  <h1>Kanji Data Editor</h1>
+    <h1>MEXT Jouyou Kanji Data Editor</h1>
 
-  <section>
-    <div class="grid">
-      <div role="button" id="btn-export">Export to JSON</div>
-      <div role="button" id="btn-import">Import JSON</div>
-    </div>
-  </section>
+    <section>
+      <div class="grid">
+        <div role="button" id="btn-export">Export to JSON</div>
+        <div role="button" id="btn-import">Import JSON</div>
+      </div>
+    </section>
 
-  <article id="progress" class="not-displayed"></article>
-
-  <section>
-    <p>
-      Separate onyomi, kunyomi, and examples with ",". Examples can also be
-      separated with "，" to allow for easier copy-pasting from documents like
-      the MEXT jouyou kanji reference.
-    </p>
-    <p>
-      On export, the number of kanji with details
-      completed is shown, and the exported JSON converts comma-separated values
-      to arrays. On import, the arrays are converted back to a single string per
-      input field with values separated by commas. Only "," is used on input.
-    </p>
-  </section>
-
-  <table class="striped">
-    <thead>
-      <tr>
-        <th style="width: 80px;">Kanji</th>
-        <th>Onyomi</th>
-        <th>Kunyomi</th>
-        <th>Examples</th>
-      </tr>
-    </thead>
-    <tbody id="kanji-list"></tbody>
-  </table>
-</main>
+    <table class="striped">
+      <thead>
+        <tr>
+          <th style="width: 80px;">Kanji</th>
+          <th>Onyomi</th>
+          <th>Kunyomi</th>
+          <th>Examples</th>
+        </tr>
+      </thead>
+      <tbody id="kanji-list"></tbody>
+    </table>
+  </main>
 
   <script type="module" src="scripts/editor.js"></script>
 </body>

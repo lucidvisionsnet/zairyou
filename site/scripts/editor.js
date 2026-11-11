@@ -1,77 +1,43 @@
 /** Functionality for editor.html. */
 import * as Database from "./database.js";
-let db = null;
+let db = await Database.init();
+const kanjiList = await Database.getAllKanji(db);
+const kanjiMap = new Map(kanjiList.map(k => [k.literal, k]));
+const kanjiListElement = document.getElementById("kanji-list");
+const btnExport = document.getElementById("btn-export");
+const btnImport = document.getElementById("btn-import");
 async function init() {
-    db = await Database.init();
-    // Fetch all kanji data from our database.
-    const kanjiList = await Database.getAllKanji(db);
-    // Build the UI.
-    let html = "";
-    kanjiList.forEach(kanji => {
-        const innerHtml = `
-    <tr data-literal="${kanji.literal}">
-      <td class="kanji-literal">${kanji.literal}</td>
-      <td><input type="text" class="onyomi"   value="" data-literal="${kanji.literal}" placeholder="onyomi"></td>
-      <td><input type="text" class="kunyomi"  value="" data-literal="${kanji.literal}" placeholder="kunyomi"></td>
-      <td><input type="text" class="examples" value="" data-literal="${kanji.literal}" placeholder="examples"></td>
-    </tr>
-    `;
-        html += innerHtml;
-    });
-    const kanjiListElement = document.getElementById("kanji-list");
-    const btnExport = document.getElementById("btn-export");
-    const btnImport = document.getElementById("btn-import");
     if (!kanjiListElement || !btnExport || !btnImport) {
         console.error("Couldn't get a handle to the required UI elements.");
         return;
     }
-    kanjiListElement.innerHTML = html;
     btnExport.addEventListener("click", () => exportData());
     btnImport.addEventListener("click", () => importData());
 }
 function exportData() {
     const rows = document.querySelectorAll("#kanji-list tr");
-    const exportedData = new Map();
-    let numRowsWithUserData = 0;
+    const exportedData = [];
     // Build data to export.
     rows.forEach(row => {
-        const literalData = row.dataset["literal"];
-        if (!literalData) {
-            console.error("Required kanji literal is missing.");
-            return;
-        }
-        const literal = literalData;
+        const literalElement = row.querySelector(".kanji-literal");
         const onyomiElement = row.querySelector(".onyomi");
         const kunyomiElement = row.querySelector(".kunyomi");
         const examplesElement = row.querySelector(".examples");
-        if (!onyomiElement || !kunyomiElement || !examplesElement) {
+        if (!literalElement || !onyomiElement || !kunyomiElement || !examplesElement) {
             console.error("Couldn't get a handle to the kanji item elements on a row.");
             return;
         }
+        const kanji = literalElement.textContent.trim();
         const onyomiString = onyomiElement.value.trim();
         const onyomi = onyomiString === "" ? [] : onyomiString.split(",").map(i => i.trim());
         const kunyomiString = kunyomiElement.value.trim();
         const kunyomi = kunyomiString === "" ? [] : kunyomiString.split(",").map(i => i.trim());
         const examplesString = examplesElement.value.trim();
         const examples = examplesString === "" ? [] : examplesString.split(/[,，]/).map(i => i.trim());
-        exportedData.set(literal, { onyomi, kunyomi, examples });
-        if (onyomi.length || kunyomi.length || examples.length) {
-            numRowsWithUserData += 1;
-        }
+        exportedData.push({ kanji, onyomi, kunyomi, examples });
     });
-    // Update progress.
-    const totalKanji = rows.length;
-    const percentComplete = Math.round((numRowsWithUserData / totalKanji) * 100);
-    const progressElement = document.getElementById("progress");
-    if (!progressElement) {
-        console.error("Couldn't get a handle to the progress element.");
-        return;
-    }
-    progressElement.innerHTML =
-        `Completion: ${numRowsWithUserData} / ${totalKanji} (${percentComplete}%)`;
-    progressElement.classList.toggle("not-displayed", false);
     // Export data.
-    const blob = new Blob([JSON.stringify(Object.fromEntries(exportedData), null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(exportedData, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -99,30 +65,42 @@ function importData() {
                     return;
                 }
                 const imported = JSON.parse(result);
-                const rows = document.querySelectorAll("#kanji-list tr");
-                rows.forEach(row => {
-                    const literal = row.dataset["literal"];
-                    if (!literal) {
-                        console.log("Row has no corresponding kanji literal.");
+                // Build the UI. Only render kanji from the imported data that also
+                // appear in our jouyou database. This is the first filter of mis-parsed
+                // data from the MEXT PDF.
+                let html = "";
+                imported.forEach((kanji, index) => {
+                    const internalKanjiData = kanjiMap.get(kanji.kanji);
+                    if (!internalKanjiData) {
+                        console.log(`Skipping imported kanji ${kanji.kanji} as it's not in our database.`);
                         return;
                     }
-                    const match = imported[literal];
-                    if (match) {
-                        const onyomiInput = row.querySelector(".onyomi");
-                        const kunyomiInput = row.querySelector(".kunyomi");
-                        const examplesInput = row.querySelector(".examples");
-                        if (!onyomiInput || !kunyomiInput || !examplesInput) {
-                            console.error("Couldn't get a handle to a required input element.");
-                            return;
-                        }
-                        onyomiInput.value = match.onyomi.join(", ") || "";
-                        kunyomiInput.value = match.kunyomi.join(", ") || "";
-                        examplesInput.value = match.examples.join(", ") || "";
-                    }
-                    else {
-                        console.error(`missing row for ${literal}`);
+                    const innerHtml = `
+          <tr>
+            <td>
+              <div class="kanji-literal">${kanji.kanji}</div>
+              <small style="font-size:0.5rem;">${index + 1}</small>
+            </td>
+            <td>
+              <input type="text" class="onyomi"   value="${kanji.onyomi.join(",").replaceAll("，", ",")}">
+              <small>${internalKanjiData.onyomi}</small>
+            </td>
+            <td>
+              <input type="text" class="kunyomi"  value="${kanji.kunyomi.join(",").replaceAll("，", ",")}">
+              <small>${internalKanjiData.kunyomi}</small>
+            </td>
+            <td><textarea class="examples">${kanji.examples.join(",").replaceAll("，", ",")}</textarea></td>
+          </tr>
+          `;
+                    html += innerHtml;
+                });
+                const importedMap = new Map(imported.map(k => [k.kanji, k]));
+                kanjiList.forEach(kanji => {
+                    if (!importedMap.has(kanji.literal)) {
+                        console.log(`Missing ${kanji.literal} in imported data.`);
                     }
                 });
+                kanjiListElement.innerHTML = html;
                 console.log("imported successfully");
             }
             catch (err) {
