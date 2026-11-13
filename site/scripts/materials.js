@@ -153,20 +153,20 @@ async function filterKanjiTable() {
                 break;
             case "onyomi":
                 filter = (k) => {
-                    const normalizedOnyomi = k.onyomi.map(m => normalizeKana(m));
+                    const normalizedOnyomi = [...k.primary_onyomi, ...k.other_onyomi].map(m => normalizeKana(m));
                     return normalizedOnyomi.includes(normalizedKanaCriteria);
                 };
                 break;
             case "kunyomi":
                 filter = (k) => {
-                    const normalizedKunyomi = k.kunyomi.map(m => normalizeKana(m));
+                    const normalizedKunyomi = [...k.primary_kunyomi, ...k.other_kunyomi].map(m => normalizeKana(m));
                     return normalizedKunyomi.includes(normalizedKanaCriteria);
                 };
                 break;
             case "readings":
                 filter = (k) => {
-                    const normalizedOnyomi = k.onyomi.map(m => normalizeKana(m));
-                    const normalizedKunyomi = k.kunyomi.map(m => normalizeKana(m));
+                    const normalizedOnyomi = [...k.primary_onyomi, ...k.other_onyomi].map(m => normalizeKana(m));
+                    const normalizedKunyomi = [...k.primary_kunyomi, ...k.other_kunyomi].map(m => normalizeKana(m));
                     return [...normalizedOnyomi, ...normalizedKunyomi].includes(normalizedKanaCriteria);
                 };
                 break;

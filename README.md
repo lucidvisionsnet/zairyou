@@ -54,7 +54,8 @@ To generate the curriculum from scratch:
      --output-to ./site/dbs \
      path/to/kanjidic2.xml \
      path/to/kanjisvg_svg_files \
-     path/to/kradfile-u
+     path/to/kradfile-u \
+     tools/cache/extracted-mext-jouyou-data.json
    ```
 1. generate the kanji curriculum
 

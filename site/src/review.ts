@@ -708,8 +708,8 @@ async function getCorrectAnswer() {
   }
 
   if (appState.review.currentComponent === "reading") {
-    const onyomi = (kanjiData.onyomi || []).map(r => wanakana.toHiragana(r));
-    const kunyomi = (kanjiData.kunyomi || []).map(r => wanakana.toHiragana(r));
+    const onyomi = [...kanjiData.primary_onyomi, ...kanjiData.other_onyomi].map(r => wanakana.toHiragana(r));
+    const kunyomi = [...kanjiData.primary_kunyomi, ...kanjiData.other_kunyomi].map(r => wanakana.toHiragana(r));
     return [...onyomi, ...kunyomi].join(",");
   } else {
     const userState = await Database.getUserStateForItem(db, appState.currentItem.literal);

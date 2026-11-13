@@ -21,8 +21,10 @@ export type Kanji = {
   literal: string;
   radical: number;
   elements: string[];
-  onyomi: string[];
-  kunyomi: string[];
+  primary_onyomi: string[];
+  other_onyomi: string[];
+  primary_kunyomi: string[];
+  other_kunyomi: string[];
   meanings: string[];
   frequency: number | null;
   grade: number;

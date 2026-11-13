@@ -261,9 +261,12 @@ class Kanji:
     """The Kangxi radical number. Values are in {1, `NUM_KANGXI_RADICALS`}."""
     elements: list[str]
     """A list of one or more graphical elements the literal is comprised of."""
-    onyomi: list[str] = field(default_factory=list)
-    kunyomi: list[str] = field(default_factory=list)
+    primary_onyomi: list[str] = field(default_factory=list)
+    other_onyomi: list[str] = field(default_factory=list)
+    primary_kunyomi: list[str] = field(default_factory=list)
+    other_kunyomi: list[str] = field(default_factory=list)
     meanings: list[str] = field(default_factory=list)
+    examples: list[str] = field(default_factory=list)
     frequency: Optional[int] = None
     grade: int = 0
     """The grade taught in school; see `VALID_GRADES` for valid values."""
@@ -289,7 +292,7 @@ def get_kanjidic2_version(root: ET.Element) -> Kanjidic2Version:
         create_date=get_text("date_of_creation"),
     )
 
-def extract_jouyou_kanji(root: ET.Element, elements: dict[str, list[str]]) -> list[Kanji]:
+def extract_jouyou_kanji(root: ET.Element, elements: dict[str, list[str]], mext_data: dict[str, dict]) -> list[Kanji]:
     """
     Params:
     - root: The root of a parsed kanjidic2 XML database.
@@ -325,6 +328,9 @@ def extract_jouyou_kanji(root: ET.Element, elements: dict[str, list[str]]) -> li
         if grade not in VALID_GRADES:
             continue
 
+        mext_kanji_data = mext_data[character]
+        assert mext_kanji_data is not None, f"No MEXT data for {character}"
+
         # Extract frequency.
         freq_elem = misc.find("freq")
         frequency: Optional[int] = int(freq_elem.text.strip()) if freq_elem is not None and freq_elem.text else None
@@ -338,8 +344,8 @@ def extract_jouyou_kanji(root: ET.Element, elements: dict[str, list[str]]) -> li
         assert 0 < radical_num <= NUM_KANGXI_RADICALS
 
         # Extract readings and meanings.
-        onyomi: list[str] = []
-        kunyomi: list[str] = []
+        other_onyomi: list[str] = []
+        other_kunyomi: list[str] = []
         meanings: list[str] = []
         reading_meaning = char_elem.find("reading_meaning")
         if reading_meaning is not None:
@@ -367,12 +373,16 @@ def extract_jouyou_kanji(root: ET.Element, elements: dict[str, list[str]]) -> li
                     rtype = reading.get("r_type")
                     if rtype == "ja_on" and reading.text:
                         filtered_reading = filter_reading(reading.text.strip())
-                        if filtered_reading and filtered_reading not in onyomi:
-                            onyomi.append(filtered_reading)
+                        if filtered_reading and \
+                           filtered_reading not in other_onyomi and \
+                           filtered_reading not in mext_kanji_data["onyomi"]:
+                            other_onyomi.append(filtered_reading)
                     elif rtype == "ja_kun" and reading.text:
                         filtered_reading = filter_reading(reading.text.strip())
-                        if filtered_reading and filtered_reading not in kunyomi:
-                            kunyomi.append(filtered_reading)
+                        if filtered_reading and \
+                           filtered_reading not in other_kunyomi and \
+                           filtered_reading not in mext_kanji_data["kunyomi"]:
+                            other_kunyomi.append(filtered_reading)
 
                 for meaning_elem in rmgroup.findall("meaning"):
                     if meaning_elem.text:
@@ -386,7 +396,8 @@ def extract_jouyou_kanji(root: ET.Element, elements: dict[str, list[str]]) -> li
                             if normalized_meaning:
                                 meanings.append(normalized_meaning)
 
-        assert len(kunyomi) or len(onyomi)
+        assert len(mext_kanji_data["onyomi"]) or len(other_onyomi) or \
+               len(mext_kanji_data["kunyomi"]) or len(other_kunyomi)
         assert len(meanings)
 
         kanji_elements = elements[character]
@@ -396,9 +407,12 @@ def extract_jouyou_kanji(root: ET.Element, elements: dict[str, list[str]]) -> li
             literal=character,
             radical=radical_num,
             elements=kanji_elements,
+            primary_onyomi=mext_kanji_data["onyomi"],
+            other_onyomi=other_onyomi,
+            primary_kunyomi=mext_kanji_data["kunyomi"],
+            other_kunyomi=other_kunyomi,
             meanings=meanings,
-            onyomi=onyomi,
-            kunyomi=kunyomi,
+            examples=mext_kanji_data["examples"],
             frequency=frequency,
             grade=grade
         )
@@ -524,6 +538,7 @@ def main():
     p.add_argument("kanjidic2", help="path to the kanjidic2 XML file")
     p.add_argument("kanjivg", help="path to KanjiVG SVG files")
     p.add_argument("kradfile", help="path to kradfile-u")
+    p.add_argument("mext_data", help="path to extracted MEXT jouyou data JSON file")
     p.add_argument("--output-to", help="directory to write output files to")
     args = p.parse_args()
 
@@ -552,8 +567,14 @@ def main():
         elements = extract_kradfile(lines)
     assert len(elements), "did not expect the map of graphical elements to be empty"
 
+    # Parse MEXT data.
+    with open(args.mext_data, "r") as f:
+        mext_list = json.load(f)
+    assert len(mext_list) == NUM_JOUYOU_KANJI, f"MEXT data does not have {NUM_JOUYOU_KANJI}"
+    mext_data = {e["kanji"]: e for e in mext_list}
+
     # Parse and dump kanji.
-    jouyou = extract_jouyou_kanji(root, elements)
+    jouyou = extract_jouyou_kanji(root, elements, mext_data)
     assert len(jouyou) == NUM_JOUYOU_KANJI, f"expected {NUM_JOUYOU_KANJI} results but only parsed {len(data)}"
     jouyou_dicts = [asdict(kanji) for kanji in jouyou]
     output_path = output_base_path / JOUYOU_KANJI_JSON_FILENAME

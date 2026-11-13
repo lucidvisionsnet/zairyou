@@ -60,9 +60,11 @@ export async function getKanjiInfoHTML(db, literal, config) {
         let readings = `
       <dl>
         <dt><small>Onyomi</small></dt>
-          <dd>${(kanji.onyomi || []).join(", ")}</dd>
+          <dd><small>Primary:</small> ${(kanji.primary_onyomi || []).join(", ")}</dd>
+          <dd><small>Other:</small> ${(kanji.other_onyomi || []).join(", ")}</dd>
         <dt><small>Kunyomi</small></dt>
-          <dd>${(kanji.kunyomi || []).join(", ")}</dd>
+          <dd><small>Primary:</small> ${(kanji.primary_kunyomi || []).join(", ")}</dd>
+          <dd><small>Other:</small> ${(kanji.other_kunyomi || []).join(", ")}</dd>
       </dl>
     `;
         html += readings;
