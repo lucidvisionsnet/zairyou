@@ -191,7 +191,7 @@ async function updateReviewCount() {
         const count = await Database.getNumItemsReviewable(db);
         const reviewButton = document.getElementById("review-btn");
         if (reviewButton) {
-            reviewButton.textContent += ` (${count})`;
+            reviewButton.textContent += `: ${count}`;
             if (count === 0) {
                 reviewButton.classList.add("disabled");
                 reviewButton.style.pointerEvents = "none";

@@ -108,6 +108,15 @@ input.okay:focus {
   display: none;
 }
 
+/* Useful when organizing buttons in groups inside a grid. Without this, if
+ * the groups stack vertically when the display width shrinks, there is a large
+ * gap between the groups caused by the bottom margin of the top group and the
+ * top margin of the bottom group.
+ */
+.button-group-in-grid {
+  margin-bottom: 0;
+}
+
 .stroke-diagram-container svg {
   width: 200px;
   height: 200px;
