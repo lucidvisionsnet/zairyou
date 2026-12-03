@@ -345,6 +345,7 @@ function toggleOverride() {
     const reviewComponent = appState.currentItem[component];
     reviewComponent.correct = !reviewComponent.correct;
     staticPageElements.answerInput.classList.add(reviewComponent.correct ? "okay" : "not-okay");
+    staticPageElements.answerInput.classList.remove(reviewComponent.correct ? "not-okay" : "okay");
 }
 function toggleItemInfo() {
     appState.showItemInfo = !appState.showItemInfo;

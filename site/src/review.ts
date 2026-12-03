@@ -370,6 +370,7 @@ function toggleOverride() {
   reviewComponent.correct = !reviewComponent.correct;
 
   staticPageElements.answerInput.classList.add(reviewComponent.correct ? "okay" : "not-okay");
+  staticPageElements.answerInput.classList.remove(reviewComponent.correct ? "not-okay" : "okay");
 }
 
 function toggleItemInfo() {
