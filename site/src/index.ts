@@ -1,27 +1,21 @@
 import * as Constants from "./constants.js";
 import * as Database  from "./database.js";
 import * as Loader    from "./loader.js";
+import * as StatusBar from "./statusBar.js";
 import * as Types     from "./types.js";
 
 let db: IDBDatabase | null = null;
 
 async function init() {
-  console.log("initializing application");
-
   try {
     db = await Database.init();
-    console.log("database object stores are ready");
-
     await Loader.loadStaticData();
-    console.log("static data is loaded");
-
     renderProgressTable();
     updateReviewCount();
-
-    console.log("application is fully initialized");
+    console.log("Application is fully initialized.");
   } catch (err) {
-    console.error("application initialization failed:", err);
-    showError("Failed to initialize the app. Try refreshing the page.");
+    StatusBar.show(`Application initialization failed: ${err}`, "error");
+    return;
   }
 
   addEventListeners();
@@ -56,7 +50,8 @@ function addEventListeners() {
 async function renderNextAvailableReviewTime() {
   try {
     if (!db) {
-      throw new Error("Database is not initialized.");
+      StatusBar.show("Database is not initialized. Check the web console for more info.", "error");
+      return;
     }
     const userKanji = await Database.getAllUserKanjiStates(db);
     const now = new Date();
@@ -74,7 +69,10 @@ async function renderNextAvailableReviewTime() {
     }
 
     const timeElement = document.getElementById("next-review-time");
-    if (!timeElement) { throw new Error("Couldn't get a handle on the time element."); }
+    if (!timeElement) {
+      StatusBar.show("Can't show next review time: couldn't get a handle on the time element.", "error");
+      return;
+    }
     if (!earliest) {
       // No reviews scheduled.
       timeElement.style.display = "none";
@@ -108,19 +106,19 @@ async function renderNextAvailableReviewTime() {
       timeElement.textContent = `Next review available in about ${diffHours} ${unit}.`;
     }
   } catch (err) {
-    console.error(`index: failed to determine time until next review: ${err}`);
+    StatusBar.show(`Failed to determine time until next review: ${err}`, "error");
   }
 }
 
 async function renderProgressTable() {
   if (!db) {
-    console.error("index: Database is not yet initialized.");
+    StatusBar.show("Can't render progress table: database is not yet initialized.", "error");
     return;
   }
 
   const curriculum = await Database.getCurriculum(db);
   if (!curriculum) {
-    console.error("index: can't populate progress table; missing curriculum");
+    StatusBar.show("Can't populate the progress table; missing curriculum", "error");
     return;
   }
 
@@ -128,7 +126,7 @@ async function renderProgressTable() {
   const progressTablePlaceholder = document.getElementById("progress-table-placeholder");
   const header = document.getElementById("progress-table-wide-header");
   if (!progressTable || !progressTablePlaceholder || !header) {
-    console.error("Couldn't get a handle to one or more progress table elements.");
+    StatusBar.show("Can't show user progress: couldn't get a handle to one or more progress table elements.", "error");
     return;
   }
   header.innerHTML = "";
@@ -143,7 +141,7 @@ async function renderProgressTable() {
   header.appendChild(headerRow);
   const tbody = document.getElementById("progress-table-wide-body");
   if (!tbody) {
-    console.error("Couldn't get a handle on the table body.");
+    StatusBar.show("Can't show user progress: couldn't get a handle on the table body.", "error");
     return;
   }
   tbody.innerHTML = "";
@@ -204,7 +202,8 @@ async function renderProgressTable() {
 async function updateReviewCount() {
   try {
     if (!db) {
-      throw new Error("Database is not initialized yet.");
+      StatusBar.show("Can't update review count: database is not initialized yet.", "error");
+      return;
     }
     const count = await Database.getNumItemsReviewable(db);
     const reviewButton = document.getElementById("review-btn");
@@ -222,23 +221,12 @@ async function updateReviewCount() {
         reviewButton.style.opacity = "1";
       }
     } else {
-      throw new Error("Review button was not found.");
+      StatusBar.show("Can't display updated review count: review button was not found.", "error");
+      return;
     }
   } catch (err) {
-    console.error(`index: failed to fetch number of items available for review: ${err}`);
+    StatusBar.show(`Failed to fetch number of items available for review: ${err}`, "error");
   }
-}
-
-function showError(msg: string) {
-  const errorDiv = document.createElement("div");
-  errorDiv.style.cssText = "background:#fee; color:#c00; padding:1rem; margin:1rem; border-radius:6px;";
-  errorDiv.textContent = msg;
-  const contentElement = document.querySelector(".content");
-  if (!contentElement) {
-    console.error("When showing a message, could not get a handle on the content element.");
-    return;
-  }
-  contentElement.prepend(errorDiv);
 }
 
 if (document.readyState === "loading") {
