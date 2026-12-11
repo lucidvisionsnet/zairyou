@@ -135,7 +135,10 @@ const staticPageElements = {
 
 async function init() {
   for (const [k, v] of Object.entries(staticPageElements)) {
-    if (!v) { throw new Error(`Required page element ${k} was not found.`); }
+    if (!v) {
+      StatusBar.show(`Initialization failed: required page element ${k} was not found.`, "error");
+      return;
+    }
   }
 
   const params = new URLSearchParams(window.location.search);
@@ -143,7 +146,12 @@ async function init() {
   if (mode === Constants.reviewModeUrlParam.LEARN) {
     appState.state = "learn";
     appState.showItemInfo = true;
-    appState.queue = await loadLearnBatch();
+    try {
+      appState.queue = await loadLearnBatch();
+    } catch (err) {
+      StatusBar.show(`Initialization failed: ${err}`, "error");
+      return;
+    }
 
     config.allowSuspend = true;
     config.repopulateBatch = true;
@@ -234,7 +242,8 @@ function attachEventListeners() {
 
 async function handleSubmitOrContinue() {
   if (!appState.currentItem) {
-    throw new Error("Wanted to handle submit or continue but one or more required resources are null.");
+    StatusBar.show("Can't handle submit or continue: current item is null.", "error");
+    return;
   }
 
   if (appState.state === "learn") {
@@ -289,7 +298,8 @@ async function handleSubmitOrContinue() {
 
 async function submitAnswer() {
   if (!appState.currentItem) {
-    throw new Error("Wanted to submit answer but current item is null.");
+    StatusBar.show("Can't submit answer: current item is null.", "error");
+    return;
   }
 
   const userAnswer = staticPageElements.answerInput.value.trim();
@@ -304,7 +314,13 @@ async function submitAnswer() {
     return;
   }
 
-  const correctAnswer = await getCorrectAnswer();
+  let correctAnswer: string;
+  try {
+    correctAnswer = await getCorrectAnswer();
+  } catch (err) {
+    StatusBar.show(`Cannot submit answer: ${err}`, "error");
+    return;
+  }
   const matchType = compareAnswer(userAnswer, correctAnswer);
 
   appState.currentItem[appState.review.currentComponent] = {
@@ -345,7 +361,7 @@ async function submitAnswer() {
 async function toggleSuspend() {
   if (!config.allowSuspend) { return; }
   if (!appState.currentItem) {
-    console.error("review: tried to suspend an item, but there is no current item");
+    StatusBar.show("Cannot toggle suspend: current item is null", "error");
     return;
   }
 
@@ -363,7 +379,10 @@ async function toggleSuspend() {
 function toggleOverride() {
   if (!config.allowAnswerOverride) { return; }
   if (!appState.review.currentItemIsGraded) { return; }
-  if (!appState.currentItem) { throw new Error("Current item is null."); }
+  if (!appState.currentItem) {
+    StatusBar.show("Can't toggle override: current item is null.", "error");
+    return;
+  }
   if (appState.currentItem.suspended) { return; }
 
   const component = appState.review.currentComponent;
@@ -380,7 +399,10 @@ function toggleItemInfo() {
 }
 
 async function renderItemInfo() {
-  if (!appState.currentItem) { throw new Error("The current item is not initialized."); }
+  if (!appState.currentItem) {
+    StatusBar.show("Can't render item info: current item is null.", "error");
+    return;
+  }
 
   if (!appState.showItemInfo) {
     staticPageElements.infoContainer.style.display = "none";
@@ -440,7 +462,7 @@ function configureUserDataAutosave() {
   if (userMeaningsInput) {
     userMeaningsInput.addEventListener("blur", async () => {
       if (!appState.currentItem) {
-        console.error("Cannot save user meanings input when current item is null.");
+        StatusBar.show("Cannot configure user data autosave: current item is null", "error");
         return;
       }
 
@@ -458,7 +480,7 @@ function configureUserDataAutosave() {
       await new Promise<void>((resolve, reject) => {
         tx.oncomplete = () => { resolve(); };
         tx.onerror = () => {
-          console.error(`error when saving user meanings: ${tx.error}`);
+          StatusBar.show(`Cannot save user meanings: ${tx.error}`, "error");
           reject(tx.error);
         };
       });
@@ -469,7 +491,7 @@ function configureUserDataAutosave() {
   if (userHintInput) {
     userHintInput.addEventListener("blur", async () => {
       if (!appState.currentItem) {
-        console.error("Cannot save user hint input when current item is null.");
+        StatusBar.show("Cannot save user hints: current item is null", "error");
         return;
       }
 
@@ -487,7 +509,7 @@ function configureUserDataAutosave() {
       await new Promise<void>((resolve, reject) => {
         tx.oncomplete = () => { resolve(); };
         tx.onerror = () => {
-          console.error(`error when saving user hint: ${tx.error}`);
+          StatusBar.show(`Cannot save user hints: ${tx.error}`);
           reject(tx.error);
         };
       });
@@ -497,7 +519,8 @@ function configureUserDataAutosave() {
 
 function advance() {
   if (!appState.currentItem) {
-    throw new Error("Wanted to advance, but current item is null.");
+    StatusBar.show("Cannot advance: current item is null.", "error");
+    return;
   }
 
   const itemSuspended = appState.currentItem.suspended === true;
@@ -571,7 +594,12 @@ async function saveReviewResult(item: ItemState) {
   let newInterval = userState.intervalId;
 
   if (wasCorrect) {
-    newInterval = getNextInterval(item.literal, userState.intervalId, now, userState.lastReviewed);
+    try {
+      newInterval = getNextInterval(item.literal, userState.intervalId, now, userState.lastReviewed);
+    } catch (err) {
+      StatusBar.show(`Failed to save review result: ${err}`, "error");
+      return;
+    }
   } else {
     if (incorrectBehavior === "previous") {
       newInterval = Math.max(1, userState.intervalId - 1) as Constants.IntervalValue;
@@ -610,6 +638,8 @@ async function saveReviewResult(item: ItemState) {
  * @return {Constants.IntervalValue} The next interval. The maximal value is
  * `COMPLETE`, meaning that if you provide `SUSPENDED`, the return value will be
  * `COMPLETE`.
+ * @throws {Error} Thrown when we fail to look up or compute the next candidate
+ * duration for the given literal.
  */
 function getNextInterval(
   literal: string,
@@ -635,7 +665,7 @@ function getNextInterval(
   let itemInterval = currentInterval;
   let candidateDuration = Constants.intervalDurations[itemInterval];
   if (!candidateDuration) {
-    throw new Error(`Failed to get candidate duration corresponding to interval ${itemInterval}.`);
+    throw new Error(`Can't get next interval: failed to get candidate duration for ${literal} corresponding to interval ${itemInterval}.`);
   }
 
   // While our accumulated duration is 0 or positive...
@@ -650,7 +680,8 @@ function getNextInterval(
     candidateDuration = Constants.intervalDurations[itemInterval as Constants.IntervalValue];
 
     if (!candidateDuration) {
-      throw new Error(`Failed to get candidate duration corresponding to interval ${itemInterval}.`);
+      throw new Error(
+        `Can't get next interval: failed to get candidate duration for ${literal} corresponding to interval ${itemInterval} while accumulating.`);
     }
   }
 
@@ -670,7 +701,7 @@ function getNextAvailableAt(intervalId: Constants.IntervalValue, fromTimeString:
 
   const duration = Constants.intervalDurations[intervalId];
   if (!duration) {
-    console.error("review: interval out of range for duration lookup");
+    StatusBar.show(`Cannot get item's next available time: interval ${intervalId} out of range for duration lookup.`, "error");
     return null;
   }
 
@@ -703,14 +734,18 @@ function resetForNextItem() {
   staticPageElements.showInfoButton.style.display = "";
 }
 
+/**
+ * @throws {Error} Thrown when the current item is null or when there is no
+ * kanji data for the current item.
+ */
 async function getCorrectAnswer() {
   if (!appState.currentItem) {
-    throw new Error("Current item is null.");
+    throw new Error("Can't get correct answer: current item is null.");
   }
 
   const kanjiData = await Database.getKanji(db, appState.currentItem.literal);
   if (!kanjiData) {
-    throw new Error(`No such data for kanji ${appState.currentItem.literal}.`);
+    throw new Error(`Can't get correct answer: no such data for kanji ${appState.currentItem.literal}.`);
   }
 
   if (appState.review.currentComponent === "reading") {
@@ -776,12 +811,15 @@ async function loadDueItems(): Promise<ItemState[]> {
   return queue;
 }
 
+/**
+ * @throws {Error} Thrown when we receive no literals parameter in the URL.
+ */
 async function loadLearnBatch(): Promise<ItemState[]> {
   const params = new URLSearchParams(window.location.search);
   const literalsParam = params.get("literals");
 
   if (!literalsParam) {
-    throw new Error("Want to load learn batch but received no literals param");
+    throw new Error("Cannot load learn batch: received no literals param in URL");
   }
 
   const literals = literalsParam.split(",");
@@ -842,11 +880,13 @@ async function loadChallengeBatch(): Promise<ItemState[]> {
       if (curriculum[groupKey as keyof Types.Curriculum]) {
         literals = literals.concat(curriculum[groupKey as keyof Types.Curriculum]);
       } else {
-        console.error(`Invalid curriculum group key: ${groupKey}.`);
+        console.log(`When loading challenge batch: invalid curriculum group kay: ${groupKey}`);
+        StatusBar.show("When loading challenge batch: invalid curriculum group key; see we console.", "error");
       }
     });
   } else {
-    console.error(`Unexpected content state: ${content}.`);
+    StatusBar.show(`Cannot load challenge batch: unexpected content state: ${content}.`, "error");
+    return [];
   }
 
   // Deduplicate the literals. We should never need to do this, but maybe the
@@ -893,7 +933,7 @@ function showCurrentItem() {
   if (appState.state === "learn") {
     const nextItem = appState.queue[appState.learning.studyIndex];
     if (!nextItem) {
-      console.error("Learn state study index is out of queue bounds.");
+      StatusBar.show("Cannot show info for current item: learn state study index is out of queue bounds.", "error");
       return;
     }
     appState.currentItem = nextItem;
@@ -913,7 +953,7 @@ function showCurrentItem() {
     appState.currentItem = getNextItem();
 
     if (!appState.currentItem) {
-      console.error("review: wanted to show next item but queue is empty");
+      StatusBar.show("Cannot show info for current item: queue is empty.", "error");
       return;
     }
 
@@ -946,7 +986,7 @@ function showCurrentItem() {
       appState.review.currentComponent = "meaning";
     } else {
       // Should be unreachable.
-      throw new Error(`review-complete item ${appState.currentItem.literal} was still in the queue`);
+      StatusBar.show(`Show current item: review-complete item ${appState.currentItem.literal} was still in the queue.`, "error");
     }
 
     appState.showItemInfo = false;
@@ -961,7 +1001,7 @@ function getCompletedCount(): number {
     if (item.suspended) {
       // Older implementations left suspended items in the queue. We don't
       // expect any, but just in case...
-      console.error("Found a suspended item in the queue.");
+      StatusBar.show(`Found a suspended item (${item.literal}) in the queue.`, "error");
     }
     return (item.reading.accepted && item.meaning.accepted) || item.suspended;
   }).length;
