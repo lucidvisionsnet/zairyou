@@ -14,19 +14,14 @@ async function init() {
         console.error("Failed to get a handle on the detail content element.");
         return;
     }
-    try {
-        if (type === "kanji" && literal) {
-            await renderKanjiDetail(literal, contentDiv);
-        }
-        else if (type === "radical" && number) {
-            await renderRadicalDetail(parseInt(number), contentDiv);
-        }
-        else {
-            StatusBar.show("Invalid detail request.", "error");
-        }
+    if (type === "kanji" && literal) {
+        await renderKanjiDetail(literal, contentDiv);
     }
-    catch (err) {
-        StatusBar.show(`Failed to load detailed view: ${err}`, "error");
+    else if (type === "radical" && number) {
+        await renderRadicalDetail(parseInt(number), contentDiv);
+    }
+    else {
+        StatusBar.show(`Invalid detail request: unsupported type ${type}`, "error");
     }
 }
 async function renderKanjiDetail(literal, container) {
@@ -52,7 +47,8 @@ async function renderRadicalDetail(radicalNumber, container) {
     const db = await Database.init();
     const radical = await Database.getRadical(db, radicalNumber);
     if (!radical) {
-        throw new Error(`No such radical number: ${radicalNumber}.`);
+        StatusBar.show(`No such radical number: ${radicalNumber}`, "error");
+        return;
     }
     const html = await ItemHTML.getRadicalInfoHTML(db, radicalNumber);
     container.innerHTML = `

@@ -19,16 +19,12 @@ async function init() {
     return;
   }
 
-  try {
-    if (type === "kanji" && literal) {
-      await renderKanjiDetail(literal, contentDiv);
-    } else if (type === "radical" && number) {
-      await renderRadicalDetail(parseInt(number), contentDiv);
-    } else {
-      StatusBar.show("Invalid detail request.", "error");
-    }
-  } catch (err) {
-    StatusBar.show(`Failed to load detailed view: ${err}`, "error");
+  if (type === "kanji" && literal) {
+    await renderKanjiDetail(literal, contentDiv);
+  } else if (type === "radical" && number) {
+    await renderRadicalDetail(parseInt(number), contentDiv);
+  } else {
+    StatusBar.show(`Invalid detail request: unsupported type ${type}`, "error");
   }
 }
 
@@ -57,7 +53,8 @@ async function renderRadicalDetail(radicalNumber: number, container: HTMLDivElem
   const db = await Database.init();
   const radical = await Database.getRadical(db, radicalNumber);
   if (!radical) {
-    throw new Error(`No such radical number: ${radicalNumber}.`);
+    StatusBar.show(`No such radical number: ${radicalNumber}`, "error");
+    return;
   }
 
   const html = await ItemHTML.getRadicalInfoHTML(db, radicalNumber);
