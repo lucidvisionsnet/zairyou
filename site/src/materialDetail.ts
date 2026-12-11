@@ -5,6 +5,7 @@
 
 import * as Database  from "./database.js";
 import * as ItemHTML  from "./itemHtml.js";
+import * as StatusBar from "./statusBar.js";
 
 async function init() {
   const params = new URLSearchParams(window.location.search);
@@ -24,11 +25,10 @@ async function init() {
     } else if (type === "radical" && number) {
       await renderRadicalDetail(parseInt(number), contentDiv);
     } else {
-      contentDiv.innerHTML = '<p class="error">Invalid detail request.</p>';
+      StatusBar.show("Invalid detail request.", "error");
     }
   } catch (err) {
-    console.error(`error when selecting display type: ${err}`);
-    contentDiv.innerHTML = `<p class="error">Failed to load detailed view.</p>`;
+    StatusBar.show(`Failed to load detailed view: ${err}`, "error");
   }
 }
 
@@ -57,7 +57,7 @@ async function renderRadicalDetail(radicalNumber: number, container: HTMLDivElem
   const db = await Database.init();
   const radical = await Database.getRadical(db, radicalNumber);
   if (!radical) {
-    container.innerHTML = `<p>No such radical number: ${radicalNumber}.`;
+    throw new Error(`No such radical number: ${radicalNumber}.`);
   }
 
   const html = await ItemHTML.getRadicalInfoHTML(db, radicalNumber);

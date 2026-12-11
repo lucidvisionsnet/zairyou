@@ -36,6 +36,7 @@ import * as Constants   from "./constants.js";
 import * as Database    from "./database.js";
 import * as ItemHTML    from "./itemHtml.js";
 import * as Levenshtein from "./levenshtein.js";
+import * as StatusBar   from "./statusBar.js";
 import * as Types       from "./types.js";
 import * as wanakana    from "wanakana";
 
@@ -423,11 +424,15 @@ async function renderItemInfo() {
     });
   }
 
-  const html = await ItemHTML.getKanjiInfoHTML(db, appState.currentItem.literal, config);
-  staticPageElements.infoContainer.innerHTML = html;
-  staticPageElements.infoContainer.style.display = "block";
+  try {
+    const html = await ItemHTML.getKanjiInfoHTML(db, appState.currentItem.literal, config);
+    staticPageElements.infoContainer.innerHTML = html;
+    staticPageElements.infoContainer.style.display = "block";
 
-  configureUserDataAutosave();
+    configureUserDataAutosave();
+  } catch (err) {
+    StatusBar.show(`Failed to load kanji information for ${appState.currentItem.literal}: ${err}`, "error");
+  }
 }
 
 function configureUserDataAutosave() {

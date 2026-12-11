@@ -4,6 +4,7 @@
 import * as BatchBuilder from "./batchBuilder.js";
 import * as Database     from "./database.js";
 import * as ItemHTML     from "./itemHtml.js";
+import * as StatusBar    from "./statusBar.js";
 import * as Types        from "./types.js";
 
 let db: IDBDatabase = await Database.init();
@@ -83,15 +84,19 @@ async function next() {
 async function showItemInfo() {
   // ! is safe as we handle reaching the end of the batch above.
   const literal = batch[batchIndex]!;
-  const itemInfo = await ItemHTML.getKanjiInfoHTML(db, literal, kanjiInfoConfig);
-  const svg = await Database.getStrokeDiagramFor(db, literal);
-  if (!svg) {
-    throw new Error(`No stroke diagram in database for literal "${literal}".`);
-  }
+  try {
+    const itemInfo = await ItemHTML.getKanjiInfoHTML(db, literal, kanjiInfoConfig);
+    const svg = await Database.getStrokeDiagramFor(db, literal);
+    if (!svg) {
+      throw new Error(`No stroke diagram in database for literal "${literal}".`);
+    }
 
-  staticPageElements.statusDiv.innerHTML = `${batchIndex + 1} / ${batch.length}`;
-  staticPageElements.itemStrokeDiv.innerHTML = svg;
-  staticPageElements.itemInfoDiv.innerHTML = itemInfo;
+    staticPageElements.statusDiv.innerHTML = `${batchIndex + 1} / ${batch.length}`;
+    staticPageElements.itemStrokeDiv.innerHTML = svg;
+    staticPageElements.itemInfoDiv.innerHTML = itemInfo;
+  } catch (err) {
+    StatusBar.show(`Failed to load kanji information for ${literal}: ${err}`, "error");
+  }
 }
 
 init();
