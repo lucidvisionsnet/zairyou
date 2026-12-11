@@ -2,6 +2,7 @@
 
 import * as Database  from "./database.js";
 import * as Constants from "./constants.js";
+import * as StatusBar from "./statusBar.js";
 import * as Types     from "./types.js";
 
 let db: IDBDatabase | null = null;
@@ -12,11 +13,12 @@ async function init() {
   db = await Database.init();
   await loadData();
   attachEventListeners();
+  StatusBar.show("foo bar", "info");
 }
 
 async function loadData() {
   if (!db) {
-    console.error("Database hasn't been initialized yet.");
+    StatusBar.show("Can't load required data: database isn't initialized yet.", "error");
     return;
   }
 
@@ -59,7 +61,7 @@ async function loadData() {
 function renderRecommendedBatch(batch: string[]) {
   const container = document.getElementById("recommended-grid");
   if (!container) {
-    console.error("Couldn't get a handle to the recommended kanji grid.");
+    StatusBar.show("Can't render recommended batch: couldn't get a handle to the recommended kanji grid.", "error");
     return;
   }
 
@@ -77,7 +79,7 @@ function renderRecommendedBatch(batch: string[]) {
 function renderUnlearnedGrid(unlearned: string[]) {
   const container = document.getElementById("all-unlearned-grid");
   if (!container) {
-    console.error("Couldn't get a handle to the unlearned kanji grid.");
+    StatusBar.show("Can't render unlearned kanji grid: couldn't get a handle to the grid.", "error");
     return;
   }
 
@@ -114,7 +116,7 @@ function updateSelectionUi() {
   const clearButton = document.getElementById("btn-clear-selection") as HTMLButtonElement;
 
   if (!countElement || !startButton || !clearButton) {
-    console.error("At least one expected interactive UI element is missing.");
+    StatusBar.show("Can't update selection UI: couldn't get a handle to at least one required UI element.", "error");
     return;
   }
 
@@ -130,7 +132,7 @@ function attachEventListeners() {
   const clearSelectionButton = document.getElementById("btn-clear-selection");
 
   if (!startRecommendedButton || !startCustomButton || !clearSelectionButton) {
-    console.error("At least one expected interactive UI element is missing.");
+    StatusBar.show("Can't attach event listeners: couldn't get a handle to at least one required UI element.", "error");
     return;
   }
 

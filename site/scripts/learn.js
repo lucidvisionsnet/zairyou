@@ -1,6 +1,7 @@
 /** This code populates content in learn.html. */
 import * as Database from "./database.js";
 import * as Constants from "./constants.js";
+import * as StatusBar from "./statusBar.js";
 import * as Types from "./types.js";
 let db = null;
 let recommendedBatch = [];
@@ -9,10 +10,11 @@ async function init() {
     db = await Database.init();
     await loadData();
     attachEventListeners();
+    StatusBar.show("foo bar", "info");
 }
 async function loadData() {
     if (!db) {
-        console.error("Database hasn't been initialized yet.");
+        StatusBar.show("Can't load required data: database isn't initialized yet.", "error");
         return;
     }
     const curriculum = await Database.getCurriculum(db);
@@ -46,7 +48,7 @@ async function loadData() {
 function renderRecommendedBatch(batch) {
     const container = document.getElementById("recommended-grid");
     if (!container) {
-        console.error("Couldn't get a handle to the recommended kanji grid.");
+        StatusBar.show("Can't render recommended batch: couldn't get a handle to the recommended kanji grid.", "error");
         return;
     }
     container.innerHTML = "";
@@ -62,7 +64,7 @@ function renderRecommendedBatch(batch) {
 function renderUnlearnedGrid(unlearned) {
     const container = document.getElementById("all-unlearned-grid");
     if (!container) {
-        console.error("Couldn't get a handle to the unlearned kanji grid.");
+        StatusBar.show("Can't render unlearned kanji grid: couldn't get a handle to the grid.", "error");
         return;
     }
     container.innerHTML = "";
@@ -93,7 +95,7 @@ function updateSelectionUi() {
     const startButton = document.getElementById("btn-start-custom");
     const clearButton = document.getElementById("btn-clear-selection");
     if (!countElement || !startButton || !clearButton) {
-        console.error("At least one expected interactive UI element is missing.");
+        StatusBar.show("Can't update selection UI: couldn't get a handle to at least one required UI element.", "error");
         return;
     }
     const count = selectedKanji.size;
@@ -106,7 +108,7 @@ function attachEventListeners() {
     const startCustomButton = document.getElementById("btn-start-custom");
     const clearSelectionButton = document.getElementById("btn-clear-selection");
     if (!startRecommendedButton || !startCustomButton || !clearSelectionButton) {
-        console.error("At least one expected interactive UI element is missing.");
+        StatusBar.show("Can't attach event listeners: couldn't get a handle to at least one required UI element.", "error");
         return;
     }
     startRecommendedButton.addEventListener("click", () => {
