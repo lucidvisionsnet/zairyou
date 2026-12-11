@@ -3,6 +3,7 @@
 // @todo(orphen): Allow filtering by user meanings.
 import * as Constants from "./constants.js";
 import * as Database from "./database.js";
+import * as StatusBar from "./statusBar.js";
 import * as Types from "./types.js";
 import * as wanakana from "wanakana";
 let db = null;
@@ -17,7 +18,7 @@ function showKanjiTablePlaceholder(show) {
     const kanjiTablePlaceholder = document.getElementById("kanji-table-placeholder");
     const kanjiTable = document.getElementById("kanji-table");
     if (!kanjiTablePlaceholder || !kanjiTable) {
-        console.error("Couldn't get a handle to the kanji table or placeholder.");
+        StatusBar.show("Can't show kanji table placeholder: couldn't get a handle to the required UI element.", "error");
         return;
     }
     kanjiTablePlaceholder.classList.toggle("not-displayed", !show);
@@ -28,7 +29,7 @@ function attachEventListeners() {
     const filterButton = document.getElementById("filter-button");
     const filterField = document.getElementById("filter-field");
     if (!kanjiSearch || !filterButton || !filterField) {
-        console.error("Couldn't get a handle to a required UI element.");
+        StatusBar.show("Can't attach event listeners: couldn't get a handle to a required UI element.", "error");
         return;
     }
     kanjiSearch.addEventListener("keydown", (event) => {
@@ -40,7 +41,7 @@ function attachEventListeners() {
 }
 async function loadMaterialAndRenderTables() {
     if (!db) {
-        console.error("Database is uninitialized.");
+        StatusBar.show("Can't load material and render tables: database is uninitialized.", "error");
         return;
     }
     const [userKanjiList, curriculum, radicalsList] = await Promise.all([
@@ -56,7 +57,7 @@ async function loadMaterialAndRenderTables() {
 function renderKanjiTable(curriculum, userKanjiMap) {
     const tableBody = document.getElementById("kanji-table-body");
     if (!tableBody) {
-        console.error(`Failed to get a handle on the kanji table body.`);
+        StatusBar.show("Can't render the kanji table: failed to get a handle on the kanji table body.", "error");
         return;
     }
     let html = "";
@@ -85,7 +86,7 @@ function renderKanjiTable(curriculum, userKanjiMap) {
 function renderRadicalsTable(radicalsList) {
     const tbody = document.getElementById("radicals-body");
     if (!tbody) {
-        console.error("Couldn't get a handle to the radical tables body.");
+        StatusBar.show("Can't render the radical table: couldn't get a handle to the radical table body.", "error");
         return;
     }
     tbody.innerHTML = "";
@@ -117,13 +118,13 @@ async function filterKanjiTable() {
     const criteriaInputElement = document.getElementById("kanji-search");
     const filterFieldElement = document.getElementById("filter-field");
     if (!criteriaInputElement || !filterFieldElement) {
-        console.error("Couldn't get a handle to the required UI elements.");
+        StatusBar.show("Can't filter the kanji table: couldn't get a handle to the required UI elements.", "error");
         return;
     }
     const criteria = criteriaInputElement.value;
     const filterField = filterFieldElement.value;
     if (!db) {
-        console.error("Database is not ready.");
+        StatusBar.show("Can't filter the kanji table: the database is not ready.", "error");
         return;
     }
     // const kanjiMap = (await Database.getAllKanji(db)).map(k => [k.literal, k]);
@@ -171,7 +172,7 @@ async function filterKanjiTable() {
                 };
                 break;
             default:
-                console.error(`Invalid filter field: ${filterField}.`);
+                StatusBar.show(`Can't filter the kanji table: invalid filter field: ${filterField}.`, "error");
                 break;
         }
     }
@@ -184,13 +185,13 @@ async function filterKanjiTable() {
     for (const row of rows) {
         const literal = row.dataset["literal"];
         if (!literal) {
-            console.error("Row is missing data literal in kanji table.");
+            StatusBar.show("Can't filter the kanji table: a row is missing its data literal.", "error");
             break;
         }
-        // Trust that both the database is initialized (it is up above).
+        // Trust that the database is initialized (it is up above).
         const kanji = await Database.getKanji(db, literal);
         if (!kanji) {
-            console.error(`No kanji info for ${literal}.`);
+            StatusBar.show(`Can't filter the kanji table: no kanji info for ${literal}.`, "error");
             break;
         }
         const match = filter(kanji);
@@ -200,7 +201,7 @@ async function filterKanjiTable() {
     showKanjiTablePlaceholder(false);
     const filterStatus = document.getElementById("filter-status");
     if (!filterStatus) {
-        console.error("Failed to get a handle on the filter status element.");
+        StatusBar.show("Can't filter the kanji table: failed to get a handle on the filter status element.", "error");
         return;
     }
     filterStatus.classList.toggle("not-displayed", !(normalizedCriteria.length > 0));
