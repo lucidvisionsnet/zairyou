@@ -7,7 +7,11 @@ let db = null;
 async function init() {
     try {
         db = await Database.init();
-        await Loader.loadStaticData();
+        const ok = await Loader.loadStaticData();
+        if (!ok) {
+            StatusBar.show("Failed to load static data. Check the web console.", "error");
+            return;
+        }
         renderProgressTable();
         updateReviewCount();
         console.log("Application is fully initialized.");

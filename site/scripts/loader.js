@@ -13,14 +13,17 @@ const staticDataFiles = {
 /**
  * Loads static data from JSON files into the backing database if the database's
  * object stores are empty.
+ *
+ * @return {Promise<boolean>} true if loading succeeded or did not need to be performed;
+ * false if it failed for any reason.
  */
 export async function loadStaticData() {
     const db = await Database.init();
     const hasData = await hasCurriculum(db);
     if (hasData) {
-        return;
+        return true;
     }
-    console.log("loader: static data not in local database; loading static data");
+    console.log("Static data not in local database; loading static data.");
     try {
         const [curriculumData, kanjiData, svgData, radicalsData] = await Promise.all([
             fetchJson(staticDataFiles.curriculum),
@@ -62,7 +65,7 @@ export async function loadStaticData() {
             const r = radicalsData[k.radical - 1];
             if (!r) {
                 console.error(`No such radical ${k.radical - 1} in radical collection.`);
-                return;
+                return false;
             }
             const radicalGlyph = r.glyph;
             const currentCount = radicalFrequency.get(radicalGlyph) ?? 0;
@@ -80,13 +83,15 @@ export async function loadStaticData() {
             tx.oncomplete = resolve;
             tx.onerror = () => reject(tx.error);
         });
-        console.log("loader: successfully loaded " + kanjiData.length +
+        console.log("Successfully loaded " + kanjiData.length +
             " kanji, " + radicalsData.length +
-            " radicals, and curriculum");
+            " radicals, and curriculum.");
     }
     catch (err) {
-        console.error("loader: failed to load static data:", err);
+        console.error(`Failed to load static data: ${err}`);
+        return false;
     }
+    return true;
 }
 /** @return {Object} An object containing the JSON contents loaded from `url`. */
 async function fetchJson(url) {
