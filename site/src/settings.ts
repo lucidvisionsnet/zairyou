@@ -2,12 +2,8 @@
 
 import * as Database  from "./database.js";
 import * as Constants from "./constants.js";
+import * as StatusBar from "./statusBar.js";
 import * as Types     from "./types.js";
-
-type StatusType = 
-  | "info"
-  | "error"
-  | "success";
 
 let db :IDBDatabase | null =  null;
 
@@ -69,11 +65,9 @@ function attachEventListeners() {
   const importElement = document.getElementById("btn-import");
   const exportElement = document.getElementById("btn-export");
   const deleteElement = document.getElementById("btn-delete");
-  const closeElement = document.getElementById("status-close");
 
   if (!saveElement   || !pushElement   || !pullElement   ||
-      !importElement || !exportElement || !deleteElement ||
-      !closeElement) {
+      !importElement || !exportElement || !deleteElement) {
     console.error("Failed to get a handle to one or more required UI elements.");
     return;
   }
@@ -84,7 +78,6 @@ function attachEventListeners() {
   importElement.addEventListener("click", () => importFromLocalFile());
   exportElement.addEventListener("click", () => exportUserState());
   deleteElement.addEventListener("click", () => deleteAllLocalData());
-  closeElement.addEventListener("click", () => hideStatus());
 }
 
 async function saveApplicationSettings() {
@@ -116,7 +109,7 @@ async function saveApplicationSettings() {
 
   Database.saveApplicationSettings(db, applicationSettings);
 
-  showStatus("Settings updated.", "success");
+  StatusBar.show("Settings updated.", "success");
 }
 
 async function pushToRemote() {
@@ -126,7 +119,7 @@ async function pushToRemote() {
 
   if (!tokenElement || !usernameElement || !repoElement) {
     console.log("Failed to get a handle to one or more required UI elements.");
-    showStatus("Scripting error. Please check the console.","error");
+    StatusBar.show("Scripting error. Please check the console.","error");
     return;
   }
 
@@ -135,11 +128,11 @@ async function pushToRemote() {
   const repo = repoElement.value.trim();
 
   if (!token || !username || !repo) {
-    showStatus("Token, username, and repo name are required to push state to remote.", "error");
+    StatusBar.show("Token, username, and repo name are required to push state to remote.", "error");
     return;
   }
 
-  showStatus("Pushing to remote...", "info");
+  StatusBar.show("Pushing to remote...", "info");
 
   try {
     const userState = await buildUserState();
@@ -165,7 +158,7 @@ async function pushToRemote() {
     });
 
     if (response.ok) {
-      showStatus("Pushed state to remote.", "success");
+      StatusBar.show("Pushed state to remote.", "success");
     } else {
       const error = await response.json();
       throw new Error(error.message || "Push to remote failed.");
@@ -173,9 +166,9 @@ async function pushToRemote() {
   } catch (err) {
     console.error(err);
     if (err instanceof Error) {
-      showStatus(`Pushing to remote failed: ${err.message}`, "error");
+      StatusBar.show(`Pushing to remote failed: ${err.message}`, "error");
     } else {
-      showStatus("Pushing to remote failed. Please check the console.", "error");
+      StatusBar.show("Pushing to remote failed. Please check the console.", "error");
     }
   }
 }
@@ -234,7 +227,7 @@ async function pullFromRemote() {
 
   if (!tokenElement || !usernameElement || !repoElement) {
     console.error("Failed to get a handle on one or more required UI elements.");
-    showStatus("Scripting error. Please check the console.", "error");
+    StatusBar.show("Scripting error. Please check the console.", "error");
     return;
   }    
 
@@ -243,11 +236,11 @@ async function pullFromRemote() {
   const repo = repoElement.value.trim();
 
   if (!token || !username || !repo) {
-    showStatus("Token, username, and repo name are required to pull remote state.", "error");
+    StatusBar.show("Token, username, and repo name are required to pull remote state.", "error");
     return;
   }
 
-  showStatus("Pulling from remote...", "info");
+  StatusBar.show("Pulling from remote...", "info");
 
   try {
     const URL = `https://api.github.com/repos/${username}/${repo}/contents/user_state.json`;
@@ -268,21 +261,21 @@ async function pullFromRemote() {
     const forceImportElement = document.getElementById("force-import-remote") as HTMLInputElement;
     if (!forceImportElement) {
       console.error("Failed to get a handle on the force-import element.");
-      showStatus("Scripting error. Please check the console.", "error");
+      StatusBar.show("Scripting error. Please check the console.", "error");
       return;
     }
 
     const forceImport = forceImportElement.checked;
     const ok = await importUserState(content, forceImport);
     if (ok) {
-      showStatus("Imported state from remote.", "success");
+      StatusBar.show("Imported state from remote.", "success");
     }
   } catch (err) {
     console.error(err);
     if (err instanceof Error) {
-      showStatus(`Loading from remote failed: ${err.message}`, "error");
+      StatusBar.show(`Loading from remote failed: ${err.message}`, "error");
     } else {
-      showStatus("Loading from remote failed. Please see the console.", "error");
+      StatusBar.show("Loading from remote failed. Please see the console.", "error");
     }
   }
 }
@@ -307,30 +300,30 @@ async function importFromLocalFile() {
         const result = event?.target?.result;
         if (!result) {
           console.error("No bytes received during local file import.");
-          showStatus("Scripting error. Please check the console.", "error");
+          StatusBar.show("Scripting error. Please check the console.", "error");
           return;
         }
         if (typeof result !== "string") {
           console.error("Wanted text but received binary content.");
-          showStatus("Scripting error. Please check the console.", "error");
+          StatusBar.show("Scripting error. Please check the console.", "error");
           return;
         }
         const userState = JSON.parse(result);
         const forceImportElement = document.getElementById("force-import-local") as HTMLInputElement;
         if (!forceImportElement) {
           console.error("Failed to get a handle on the force-import element.");
-          showStatus("Scripting error. Please check the console.", "error");
+          StatusBar.show("Scripting error. Please check the console.", "error");
           return;
         }
 
         const forceImport = forceImportElement.checked;
         const ok = await importUserState(userState, forceImport);
         if (ok) {
-          showStatus("Imported state from local file.", "success");
+          StatusBar.show("Imported state from local file.", "success");
         }
       } catch (err) {
         console.error(`settings: failed to import state from file: ${err}`);
-        showStatus("Invalid JSON file.", "error");
+        StatusBar.show("Invalid JSON file.", "error");
       }
     };
     reader.readAsText(file);
@@ -356,7 +349,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   // overwrite local user state.
   if (!forceImport && localLastUpdated && importedLastUpdated) {
     if (new Date(importedLastUpdated as string) <= new Date(localLastUpdated as string)) {
-      showStatus("Imported state is not newer than local state. Import halted.", "error");
+      StatusBar.show("Imported state is not newer than local state. Import halted.", "error");
       return false;
     }
   }
@@ -367,7 +360,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   try {
     await Database.clearObjectStore(userKanjiStore);
   } catch (error) {
-    showStatus("Failed to clear existing user progress.", "error");
+    StatusBar.show("Failed to clear existing user progress.", "error");
     return false;
   }
 
@@ -394,7 +387,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
 
   if (!batchSizeElement || !incorrectBehaviorElement || !usernameElement || !repoElement) {
     console.error("Failed to get a handle to one or more required UI elements.");
-    showStatus("Scripting error. Please check the console.", "error");
+    StatusBar.show("Scripting error. Please check the console.", "error");
     return false;
   }
 
@@ -404,7 +397,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   repoElement.value = applicationSettings["repoName"] as string;
 
   await new Promise(resolve => tx.oncomplete = resolve);
-  showStatus("State loaded successfully.", "success");
+  StatusBar.show("State loaded successfully.", "success");
 
   return true;
 }
@@ -426,10 +419,10 @@ async function exportUserState() {
 
     URL.revokeObjectURL(url);
 
-    showStatus("user_state.json downloaded successfully.", "success");
+    StatusBar.show("user_state.json downloaded successfully.", "success");
   } catch (err) {
     console.error(`settings: failed to export user state: ${err}`);
-    showStatus("Failed to export user state.", "error");
+    StatusBar.show("Failed to export user state.", "error");
   }
 }
 
@@ -452,39 +445,11 @@ async function deleteAllLocalData() {
     tx.objectStore("metadata").clear();
 
     await new Promise(resolve => tx.oncomplete = resolve);
-    showStatus("All local data has been cleared.", "success");
+    StatusBar.show("All local data has been cleared.", "success");
   } catch (err) {
     console.error(err);
-    showStatus("Reset failed.", "error");
+    StatusBar.show("Reset failed.", "error");
   }
-}
-
-function showStatus(message: string, type: StatusType = "info") {
-  const container = document.getElementById("status-container");
-  const text = document.getElementById("status-text");
-
-  if (!container || !text) {
-    console.error("Failed to get a handle to one or more required UI elements.");
-    return;
-  }
-
-  text.textContent = message;
-
-  container.className = "status-banner";
-  if (type != "info") {
-    container.classList.add(type);
-  }
-
-  container.style.display = "block";
-}
-
-function hideStatus() {
-  const statusElement = document.getElementById("status-container");
-  if (!statusElement) {
-    console.error("Failed to get a handle on the status element.");
-    return;
-  }
-  statusElement.style.display = "none";
 }
 
 init();
