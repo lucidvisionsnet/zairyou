@@ -24,7 +24,8 @@ const staticPageElements = {
 async function init() {
     for (const [k, v] of Object.entries(staticPageElements)) {
         if (!v) {
-            throw new Error(`Required page element ${k} was not found.`);
+            StatusBar.show_error(`Required page element ${k} was not found.`);
+            return;
         }
     }
     const params = new URLSearchParams(window.location.search);
@@ -44,7 +45,8 @@ async function init() {
         batch = await BatchBuilder.buildBatchAll(db);
     }
     else {
-        throw new Error(`Unsupported review subset: ${reviewConfig.subset}`);
+        StatusBar.show_error(`Unsupported review subset: ${reviewConfig.subset}`);
+        return;
     }
     if (reviewConfig.randomize) {
         batch = BatchBuilder.shuffle(batch);
@@ -80,14 +82,15 @@ async function showItemInfo() {
         const itemInfo = await ItemHTML.getKanjiInfoHTML(db, literal, kanjiInfoConfig);
         const svg = await Database.getStrokeDiagramFor(db, literal);
         if (!svg) {
-            throw new Error(`No stroke diagram in database for literal "${literal}".`);
+            StatusBar.show_error(`Failed to show item info for ${literal}: no stroke diagram in database.`);
+            return;
         }
         staticPageElements.statusDiv.innerHTML = `${batchIndex + 1} / ${batch.length}`;
         staticPageElements.itemStrokeDiv.innerHTML = svg;
         staticPageElements.itemInfoDiv.innerHTML = itemInfo;
     }
     catch (err) {
-        StatusBar.show(`Failed to load kanji information for ${literal}: ${err}`, "error");
+        StatusBar.show(`Failed to show item info for ${literal}: ${err}`, "error");
     }
 }
 init();
