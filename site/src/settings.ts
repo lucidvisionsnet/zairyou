@@ -291,7 +291,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   // @todo(orphen): Bug here; if importedLastUpdated is falsey, we will forcibly
   // overwrite local user state.
   if (!forceImport && localLastUpdated && importedLastUpdated) {
-    if (new Date(importedLastUpdated as string) <= new Date(localLastUpdated as string)) {
+    if (new Date(importedLastUpdated as string) < new Date(localLastUpdated as string)) {
       StatusBar.show_error("Failed to import user state: imported state is older than local state. Import stopped.");
       return false;
     }
