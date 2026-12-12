@@ -25,7 +25,7 @@ const staticPageElements = {
 async function init() {
   for (const [k, v] of Object.entries(staticPageElements)) {
     if (!v) {
-      StatusBar.show(`Initialization failed: required page element ${k} was not found.`, "error");
+      StatusBar.show_error(`Initialization failed: required page element ${k} was not found.`);
       return;
     }
   }
@@ -37,7 +37,7 @@ async function init() {
 
 async function loadSavedSettings() {
   if (!db) {
-    StatusBar.show("Cannot load saved settings: database is not initialized.", "error");
+    StatusBar.show_error("Cannot load saved settings: database is not initialized.");
     return;
   }
 
@@ -56,7 +56,7 @@ async function loadSavedSettings() {
 
 function attachEventListeners() {
   if (!db) {
-    StatusBar.show("Failed to attach event listeners: database is not initialized.", "error");
+    StatusBar.show_error("Failed to attach event listeners: database is not initialized.");
     return;
   }
 
@@ -70,7 +70,7 @@ function attachEventListeners() {
 
 async function saveApplicationSettings() {
   if (!db) {
-    StatusBar.show("Failed to save application settings: database is not initialized.", "error");
+    StatusBar.show_error("Failed to save application settings: database is not initialized.");
     return;
   }
 
@@ -87,7 +87,7 @@ async function saveApplicationSettings() {
 
   Database.saveApplicationSettings(db, applicationSettings);
 
-  StatusBar.show("Settings updated.", "success");
+  StatusBar.show_success("Settings updated.");
 }
 
 async function pushToRemote() {
@@ -96,7 +96,7 @@ async function pushToRemote() {
   const repo = staticPageElements.repoElement.value.trim();
 
   if (!token || !username || !repo) {
-    StatusBar.show("Token, username, and repo name are required to pull remote state.", "error");
+    StatusBar.show_error("Token, username, and repo name are required to pull remote state.");
     return;
   }
 
@@ -126,17 +126,17 @@ async function pushToRemote() {
     });
 
     if (response.ok) {
-      StatusBar.show("Pushed state to remote.", "success");
+      StatusBar.show_success("Pushed state to remote.");
     } else {
       const error = await response.json();
       throw new Error(error.message || "Push to remote failed.");
     }
   } catch (err) {
     if (err instanceof Error) {
-      StatusBar.show(`Pushing to remote failed: ${err.message}`, "error");
+      StatusBar.show_error(`Pushing to remote failed: ${err.message}`);
     } else {
       console.error(err);
-      StatusBar.show("Pushing to remote failed. See the web console.", "error");
+      StatusBar.show_error("Pushing to remote failed. See the web console.");
     }
   }
 }
@@ -181,10 +181,10 @@ async function getRemoteFileSha(username: string, repo: string, token: string): 
       const data = await res.json();
       return data.sha;
     }
-    StatusBar.show("Couldn't get remote user state file SHA: maybe your token is invalid?", "error");
+    StatusBar.show_error("Couldn't get remote user state file SHA: maybe your token is invalid?");
     return null;
   } catch (err) {
-    StatusBar.show(`Couldn't get remote user state file SHA: ${err}`, "error");
+    StatusBar.show_error(`Couldn't get remote user state file SHA: ${err}`);
     return null;
   }
 }
@@ -195,7 +195,7 @@ async function pullFromRemote() {
   const repo = staticPageElements.repoElement.value.trim();
 
   if (!token || !username || !repo) {
-    StatusBar.show("Token, username, and repo name are required to pull remote state.", "error");
+    StatusBar.show_error("Token, username, and repo name are required to pull remote state.");
     return;
   }
 
@@ -220,14 +220,14 @@ async function pullFromRemote() {
     const forceImport = staticPageElements.forceImportElement.checked;
     const ok = await importUserState(content, forceImport);
     if (ok) {
-      StatusBar.show("Imported state from remote.", "success");
+      StatusBar.show_success("Imported state from remote.");
     }
   } catch (err) {
     if (err instanceof Error) {
-      StatusBar.show(`Loading from remote failed: ${err.message}`, "error");
+      StatusBar.show_error(`Loading from remote failed: ${err.message}`);
     } else {
       console.error(err);
-      StatusBar.show("Loading from remote failed. Please see the console.", "error");
+      StatusBar.show_error("Loading from remote failed. Please see the console.");
     }
   }
 }
@@ -251,11 +251,11 @@ async function importFromLocalFile() {
       try {
         const result = event?.target?.result;
         if (!result) {
-          StatusBar.show("Failed to import from local file: no bytes received during local import.", "error");
+          StatusBar.show_error("Failed to import from local file: no bytes received during local import.");
           return;
         }
         if (typeof result !== "string") {
-          StatusBar.show("Failed to import from local file: wanted text but received binary content.", "error");
+          StatusBar.show_error("Failed to import from local file: wanted text but received binary content.");
           return;
         }
         const userState = JSON.parse(result);
@@ -263,10 +263,10 @@ async function importFromLocalFile() {
         const forceImport = staticPageElements.forceImportElement.checked;
         const ok = await importUserState(userState, forceImport);
         if (ok) {
-          StatusBar.show("Imported state from local file.", "success");
+          StatusBar.show_success("Imported state from local file.");
         }
       } catch (err) {
-        StatusBar.show(`Failed to import from local file: ${err}`, "error");
+        StatusBar.show_error(`Failed to import from local file: ${err}`);
       }
     };
     reader.readAsText(file);
@@ -282,7 +282,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   // @todo(orphen): Validate incoming data.
 
   if (!db) {
-    StatusBar.show("Failed to import user state: database is not initialized.", "error");
+    StatusBar.show_error("Failed to import user state: database is not initialized.");
     return false;
   }
   const localLastUpdated = await Database.getUserStateLastUpdateTime(db);
@@ -292,7 +292,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   // overwrite local user state.
   if (!forceImport && localLastUpdated && importedLastUpdated) {
     if (new Date(importedLastUpdated as string) <= new Date(localLastUpdated as string)) {
-      StatusBar.show("Failed to import user state: imported state is older than local state. Import stopped.", "error");
+      StatusBar.show_error("Failed to import user state: imported state is older than local state. Import stopped.");
       return false;
     }
   }
@@ -303,7 +303,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   try {
     await Database.clearObjectStore(userKanjiStore);
   } catch (error) {
-    StatusBar.show("Failed to import user state: failed to clear existing user progress.", "error");
+    StatusBar.show_error("Failed to import user state: failed to clear existing user progress.");
     return false;
   }
 
@@ -329,7 +329,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   staticPageElements.repoElement.value = applicationSettings["repoName"] as string;
 
   await new Promise(resolve => tx.oncomplete = resolve);
-  StatusBar.show("User state imported successfully.", "success");
+  StatusBar.show_success("User state imported successfully.");
 
   return true;
 }
@@ -351,15 +351,15 @@ async function exportUserState() {
 
     URL.revokeObjectURL(url);
 
-    StatusBar.show("user_state.json downloaded successfully.", "success");
+    StatusBar.show_success("user_state.json downloaded successfully.");
   } catch (err) {
-    StatusBar.show(`Failed to export user state: ${err}`, "error");
+    StatusBar.show_error(`Failed to export user state: ${err}`);
   }
 }
 
 async function deleteAllLocalData() {
   if (!db) {
-    StatusBar.show("Failed to delete all local data: database is not initialized.", "error");
+    StatusBar.show_error("Failed to delete all local data: database is not initialized.");
     return;
   }
 
@@ -376,9 +376,9 @@ async function deleteAllLocalData() {
     tx.objectStore("metadata").clear();
 
     await new Promise(resolve => tx.oncomplete = resolve);
-    StatusBar.show("Deleted all local data.", "success");
+    StatusBar.show_success("Deleted all local data.");
   } catch (err) {
-    StatusBar.show(`Failed to delete all local data: ${err}`, "error");
+    StatusBar.show_error(`Failed to delete all local data: ${err}`);
   }
 }
 
