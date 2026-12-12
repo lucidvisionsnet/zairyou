@@ -91,6 +91,26 @@ export function show(message: string, type: StatusType = "info"): void {
   }
 }
 
+/**
+ * Displays a success message in the banner. Otherwise has the same interface
+ * behavior as `show`.
+ *
+ * @param {string} message - The success message to display in the status banner.
+ */
+export function show_success(message: string): void {
+  show(message, "success");
+}
+
+/**
+ * Displays an error message in the banner. Otherwise has the same interface
+ * behavior as `show`.
+ *
+ * @param {string} message - The error message to display in the status banner.
+ */
+export function show_error(message: string): void {
+  show(message, "error");
+}
+
 /** Hides the status banner if it has been initialized. */
 export function hide(): void {
   if (!containerElement) {
