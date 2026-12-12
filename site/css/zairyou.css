@@ -204,3 +204,30 @@ input.okay:focus {
 }
 
 /* End status banner -------------------------------------------------------- */
+
+/* Theme toggle ------------------------------------------------------------- */
+
+/* Default (light mode): show moon, hide sun. */
+.theme-icon-sun {
+  display: none;
+}
+
+/* Explicit dark mode: show sun, hide moon. */
+:root[data-theme="dark"] .theme-icon-sun {
+  display: inline;
+}
+:root[data-theme="dark"] .theme-icon-moon {
+  display: none;
+}
+
+/* System dark mode when the user has not explicitly chosen a theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .theme-icon-sun {
+    display: inline;
+  }
+  :root:not([data-theme]) .theme-icon-moon {
+    display: none;
+  }
+}
+
+/* End theme toggle --------------------------------------------------------- */
