@@ -7,7 +7,29 @@ import * as Types     from "./types.js";
 
 let db :IDBDatabase | null =  null;
 
+const staticPageElements = {
+  batchSizeElement: document.getElementById("default-batch-size") as HTMLInputElement,
+  incorrectBehaviorElement: document.getElementById("incorrect-behavior") as HTMLSelectElement,
+  usernameElement: document.getElementById("remote-username") as HTMLInputElement,
+  repoElement: document.getElementById("remote-repo") as HTMLInputElement,
+  saveElement: document.getElementById("btn-save-settings") as HTMLButtonElement,
+  pushElement: document.getElementById("btn-push") as HTMLDivElement,
+  pullElement: document.getElementById("btn-pull") as HTMLDivElement,
+  importElement: document.getElementById("btn-import") as HTMLDivElement,
+  exportElement: document.getElementById("btn-export") as HTMLDivElement,
+  deleteElement: document.getElementById("btn-delete") as HTMLButtonElement,
+  tokenElement: document.getElementById("remote-token") as HTMLInputElement,
+  forceImportElement: document.getElementById("force-import-local") as HTMLInputElement,
+};
+
 async function init() {
+  for (const [k, v] of Object.entries(staticPageElements)) {
+    if (!v) {
+      StatusBar.show(`Initialization failed: required page element ${k} was not found.`, "error");
+      return;
+    }
+  }
+
   db = await Database.init();
   await loadSavedSettings();
   attachEventListeners();
@@ -15,91 +37,47 @@ async function init() {
 
 async function loadSavedSettings() {
   if (!db) {
-    console.error("Database is not initialized.");
+    StatusBar.show("Cannot load saved settings: database is not initialized.", "error");
     return;
   }
 
   const settings = await Database.getApplicationSettings(db);
 
-  const batchSizeElement = document.getElementById("default-batch-size") as HTMLInputElement;
-  if (!batchSizeElement) {
-    console.error("Couldn't get a handle to the batch size element.");
-    return;
-  }
-  batchSizeElement.value = `${settings.defaultBatchSize || Constants.defaultBatchSize}`;
-
-  const incorrectBehaviorElement = document.getElementById("incorrect-behavior") as HTMLSelectElement;
-  if (!incorrectBehaviorElement) {
-    console.error("Couldn't get a handle to the incorrect-behavior element.");
-    return;
-  }
-  incorrectBehaviorElement.value = settings.incorrectBehavior || Constants.defaultIncorrectBehavior;
+  staticPageElements.batchSizeElement.value = `${settings.defaultBatchSize || Constants.defaultBatchSize}`;
+  staticPageElements.incorrectBehaviorElement.value = settings.incorrectBehavior || Constants.defaultIncorrectBehavior;
 
   if (settings.repoUsername) {
-    const usernameElement = document.getElementById("remote-username") as HTMLInputElement;
-    if (!usernameElement) {
-      console.error("Couldn't get a handle to the username element.");
-      return;
-    }
-    usernameElement.value = settings.repoUsername;
+    staticPageElements.usernameElement.value = settings.repoUsername;
   }
   if (settings.repoName) {
-    const repoElement = document.getElementById("remote-repo") as HTMLInputElement;
-    if (!repoElement) {
-      console.error("Couldn't get a handle to the repo element.");
-      return;
-    }
-    repoElement.value = settings.repoName;
+    staticPageElements.repoElement.value = settings.repoName;
   }
 }
 
 function attachEventListeners() {
   if (!db) {
-    console.error("Database is not initialized.");
+    StatusBar.show("Failed to attach event listeners: database is not initialized.", "error");
     return;
   }
 
-  const saveElement = document.getElementById("btn-save-settings");
-  const pushElement = document.getElementById("btn-push");
-  const pullElement = document.getElementById("btn-pull");
-  const importElement = document.getElementById("btn-import");
-  const exportElement = document.getElementById("btn-export");
-  const deleteElement = document.getElementById("btn-delete");
-
-  if (!saveElement   || !pushElement   || !pullElement   ||
-      !importElement || !exportElement || !deleteElement) {
-    console.error("Failed to get a handle to one or more required UI elements.");
-    return;
-  }
-
-  saveElement.addEventListener("click", () => saveApplicationSettings());
-  pushElement.addEventListener("click", () => pushToRemote());
-  pullElement.addEventListener("click", () => pullFromRemote());
-  importElement.addEventListener("click", () => importFromLocalFile());
-  exportElement.addEventListener("click", () => exportUserState());
-  deleteElement.addEventListener("click", () => deleteAllLocalData());
+  staticPageElements.saveElement.addEventListener("click", () => saveApplicationSettings());
+  staticPageElements.pushElement.addEventListener("click", () => pushToRemote());
+  staticPageElements.pullElement.addEventListener("click", () => pullFromRemote());
+  staticPageElements.importElement.addEventListener("click", () => importFromLocalFile());
+  staticPageElements.exportElement.addEventListener("click", () => exportUserState());
+  staticPageElements.deleteElement.addEventListener("click", () => deleteAllLocalData());
 }
 
 async function saveApplicationSettings() {
   if (!db) {
-    console.error("Database is not initialized.");
+    StatusBar.show("Failed to save application settings: database is not initialized.", "error");
     return;
   }
 
-  const batchElement = document.getElementById("default-batch-size") as HTMLInputElement;
-  const incorrectBehaviorElement = document.getElementById("incorrect-behavior") as HTMLSelectElement;
-  const usernameElement = document.getElementById("remote-username") as HTMLInputElement;
-  const repoElement = document.getElementById("remote-repo") as HTMLInputElement;
-
-  if (!batchElement || !incorrectBehaviorElement || !usernameElement || !repoElement) {
-    console.error("Failed to get a handle to one or more required UI elements.");
-    return;
-  }
-
-  const batchSize = parseInt(batchElement.value);
-  const incorrectBehavior = incorrectBehaviorElement.value as Constants.IncorrectBehavior;
-  const username = usernameElement.value.trim();
-  const repo = repoElement.value.trim();
+  const batchSize = parseInt(staticPageElements.batchSizeElement.value);
+  const incorrectBehavior = staticPageElements.incorrectBehaviorElement.value as Constants.IncorrectBehavior;
+  const username = staticPageElements.usernameElement.value.trim();
+  const repo = staticPageElements.repoElement.value.trim();
   const applicationSettings = new Types.ApplicationSettings({
     defaultBatchSize: batchSize,
     incorrectBehavior: incorrectBehavior,
@@ -113,22 +91,12 @@ async function saveApplicationSettings() {
 }
 
 async function pushToRemote() {
-  const tokenElement = document.getElementById("remote-token") as HTMLInputElement;
-  const usernameElement = document.getElementById("remote-username") as HTMLInputElement;
-  const repoElement = document.getElementById("remote-repo") as HTMLInputElement;
-
-  if (!tokenElement || !usernameElement || !repoElement) {
-    console.log("Failed to get a handle to one or more required UI elements.");
-    StatusBar.show("Scripting error. Please check the console.","error");
-    return;
-  }
-
-  const token = tokenElement.value.trim();
-  const username = usernameElement.value.trim();
-  const repo = repoElement.value.trim();
+  const token = staticPageElements.tokenElement.value.trim();
+  const username = staticPageElements.usernameElement.value.trim();
+  const repo = staticPageElements.repoElement.value.trim();
 
   if (!token || !username || !repo) {
-    StatusBar.show("Token, username, and repo name are required to push state to remote.", "error");
+    StatusBar.show("Token, username, and repo name are required to pull remote state.", "error");
     return;
   }
 
@@ -164,11 +132,11 @@ async function pushToRemote() {
       throw new Error(error.message || "Push to remote failed.");
     }
   } catch (err) {
-    console.error(err);
     if (err instanceof Error) {
       StatusBar.show(`Pushing to remote failed: ${err.message}`, "error");
     } else {
-      StatusBar.show("Pushing to remote failed. Please check the console.", "error");
+      console.error(err);
+      StatusBar.show("Pushing to remote failed. See the web console.", "error");
     }
   }
 }
@@ -179,7 +147,7 @@ async function pushToRemote() {
  */
 async function buildUserState(): Promise<Types.UserState> {
   if (!db) {
-    throw new Error("Database is not initialized.");
+    throw new Error("Cannot build the user state: database is not initialized.");
   }
   const userKanjiList = await Database.getAllUserKanjiStates(db);
   const settingsData = await Database.getApplicationSettings(db);
@@ -213,27 +181,18 @@ async function getRemoteFileSha(username: string, repo: string, token: string): 
       const data = await res.json();
       return data.sha;
     }
+    StatusBar.show("Couldn't get remote user state file SHA: maybe your token is invalid?", "error");
     return null;
   } catch (err) {
-    console.error(err);
+    StatusBar.show(`Couldn't get remote user state file SHA: ${err}`, "error");
     return null;
   }
 }
 
 async function pullFromRemote() {
-  const tokenElement = document.getElementById("remote-token") as HTMLInputElement;
-  const usernameElement = document.getElementById("remote-username") as HTMLInputElement;
-  const repoElement = document.getElementById("remote-repo") as HTMLInputElement;
-
-  if (!tokenElement || !usernameElement || !repoElement) {
-    console.error("Failed to get a handle on one or more required UI elements.");
-    StatusBar.show("Scripting error. Please check the console.", "error");
-    return;
-  }    
-
-  const token = tokenElement.value.trim();
-  const username = usernameElement.value.trim();
-  const repo = repoElement.value.trim();
+  const token = staticPageElements.tokenElement.value.trim();
+  const username = staticPageElements.usernameElement.value.trim();
+  const repo = staticPageElements.repoElement.value.trim();
 
   if (!token || !username || !repo) {
     StatusBar.show("Token, username, and repo name are required to pull remote state.", "error");
@@ -258,23 +217,16 @@ async function pullFromRemote() {
     const bytes = Uint8Array.from(binaryString, char => char.charCodeAt(0));
     const content = JSON.parse(new TextDecoder().decode(bytes));
 
-    const forceImportElement = document.getElementById("force-import-remote") as HTMLInputElement;
-    if (!forceImportElement) {
-      console.error("Failed to get a handle on the force-import element.");
-      StatusBar.show("Scripting error. Please check the console.", "error");
-      return;
-    }
-
-    const forceImport = forceImportElement.checked;
+    const forceImport = staticPageElements.forceImportElement.checked;
     const ok = await importUserState(content, forceImport);
     if (ok) {
       StatusBar.show("Imported state from remote.", "success");
     }
   } catch (err) {
-    console.error(err);
     if (err instanceof Error) {
       StatusBar.show(`Loading from remote failed: ${err.message}`, "error");
     } else {
+      console.error(err);
       StatusBar.show("Loading from remote failed. Please see the console.", "error");
     }
   }
@@ -299,31 +251,22 @@ async function importFromLocalFile() {
       try {
         const result = event?.target?.result;
         if (!result) {
-          console.error("No bytes received during local file import.");
-          StatusBar.show("Scripting error. Please check the console.", "error");
+          StatusBar.show("Failed to import from local file: no bytes received during local import.", "error");
           return;
         }
         if (typeof result !== "string") {
-          console.error("Wanted text but received binary content.");
-          StatusBar.show("Scripting error. Please check the console.", "error");
+          StatusBar.show("Failed to import from local file: wanted text but received binary content.", "error");
           return;
         }
         const userState = JSON.parse(result);
-        const forceImportElement = document.getElementById("force-import-local") as HTMLInputElement;
-        if (!forceImportElement) {
-          console.error("Failed to get a handle on the force-import element.");
-          StatusBar.show("Scripting error. Please check the console.", "error");
-          return;
-        }
 
-        const forceImport = forceImportElement.checked;
+        const forceImport = staticPageElements.forceImportElement.checked;
         const ok = await importUserState(userState, forceImport);
         if (ok) {
           StatusBar.show("Imported state from local file.", "success");
         }
       } catch (err) {
-        console.error(`settings: failed to import state from file: ${err}`);
-        StatusBar.show("Invalid JSON file.", "error");
+        StatusBar.show(`Failed to import from local file: ${err}`, "error");
       }
     };
     reader.readAsText(file);
@@ -339,7 +282,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   // @todo(orphen): Validate incoming data.
 
   if (!db) {
-    console.error("Database is not initialized.");
+    StatusBar.show("Failed to import user state: database is not initialized.", "error");
     return false;
   }
   const localLastUpdated = await Database.getUserStateLastUpdateTime(db);
@@ -349,7 +292,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   // overwrite local user state.
   if (!forceImport && localLastUpdated && importedLastUpdated) {
     if (new Date(importedLastUpdated as string) <= new Date(localLastUpdated as string)) {
-      StatusBar.show("Imported state is not newer than local state. Import halted.", "error");
+      StatusBar.show("Failed to import user state: imported state is older than local state. Import stopped.", "error");
       return false;
     }
   }
@@ -360,7 +303,7 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   try {
     await Database.clearObjectStore(userKanjiStore);
   } catch (error) {
-    StatusBar.show("Failed to clear existing user progress.", "error");
+    StatusBar.show("Failed to import user state: failed to clear existing user progress.", "error");
     return false;
   }
 
@@ -380,24 +323,13 @@ async function importUserState(importedState: Record<string, unknown>, forceImpo
   });
 
   // Update the UI.
-  const batchSizeElement = document.getElementById("default-batch-size") as HTMLInputElement;
-  const incorrectBehaviorElement = document.getElementById("incorrect-behavior") as HTMLSelectElement;
-  const usernameElement = document.getElementById("remote-username") as HTMLInputElement;
-  const repoElement = document.getElementById("remote-repo") as HTMLInputElement;
-
-  if (!batchSizeElement || !incorrectBehaviorElement || !usernameElement || !repoElement) {
-    console.error("Failed to get a handle to one or more required UI elements.");
-    StatusBar.show("Scripting error. Please check the console.", "error");
-    return false;
-  }
-
-  batchSizeElement.value = `${applicationSettings["defaultBatchSize"]}`;
-  incorrectBehaviorElement.value = applicationSettings["incorrectBehavior"] as string;
-  usernameElement.value = applicationSettings["repoUsername"] as string;
-  repoElement.value = applicationSettings["repoName"] as string;
+  staticPageElements.batchSizeElement.value = `${applicationSettings["defaultBatchSize"]}`;
+  staticPageElements.incorrectBehaviorElement.value = applicationSettings["incorrectBehavior"] as string;
+  staticPageElements.usernameElement.value = applicationSettings["repoUsername"] as string;
+  staticPageElements.repoElement.value = applicationSettings["repoName"] as string;
 
   await new Promise(resolve => tx.oncomplete = resolve);
-  StatusBar.show("State loaded successfully.", "success");
+  StatusBar.show("User state imported successfully.", "success");
 
   return true;
 }
@@ -421,14 +353,13 @@ async function exportUserState() {
 
     StatusBar.show("user_state.json downloaded successfully.", "success");
   } catch (err) {
-    console.error(`settings: failed to export user state: ${err}`);
-    StatusBar.show("Failed to export user state.", "error");
+    StatusBar.show(`Failed to export user state: ${err}`, "error");
   }
 }
 
 async function deleteAllLocalData() {
   if (!db) {
-    console.error("Database is not initialized.");
+    StatusBar.show("Failed to delete all local data: database is not initialized.", "error");
     return;
   }
 
@@ -445,10 +376,9 @@ async function deleteAllLocalData() {
     tx.objectStore("metadata").clear();
 
     await new Promise(resolve => tx.oncomplete = resolve);
-    StatusBar.show("All local data has been cleared.", "success");
+    StatusBar.show("Deleted all local data.", "success");
   } catch (err) {
-    console.error(err);
-    StatusBar.show("Reset failed.", "error");
+    StatusBar.show(`Failed to delete all local data: ${err}`, "error");
   }
 }
 
