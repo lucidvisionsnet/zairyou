@@ -231,3 +231,17 @@ input.okay:focus {
 }
 
 /* End theme toggle --------------------------------------------------------- */
+
+/* Settings feedback -------------------------------------------------------- */
+
+.setting-feedback {
+  min-height: 1.5em;
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.setting-feedback.visible {
+  opacity: 1;
+}
+
+/* End settings feedback ---------------------------------------------------- */

@@ -66,11 +66,12 @@
 
     <section>
       <h2>Learning Preferences</h2>
-      <form>
+      <form id="learning-preferences-form">
         <fieldset>
           <label>
             Default Learning Batch Size
             <input type="number" id="default-batch-size" min="1" max="2136" value="5">
+            <small id="default-batch-size-status" class="setting-feedback" aria-live="polite"></small>
           </label>
 
           <!-- @todo(orphen): Populate the options via script so that values are
@@ -81,6 +82,7 @@
               <option value="previous">Move to previous interval</option>
               <option value="reset">Reset to 6 hours</option>
             </select>
+            <small id="incorrect-behavior-status" class="setting-feedback" aria-live="polite"></small>
           </label>
         </fieldset>
       </form>
@@ -90,15 +92,17 @@
 
     <section>
       <h2>GitHub Synchronization</h2>
-      <form>
+      <form id="github-sync-form">
         <fieldset>
           <label>
             Username
             <input type="text" id="remote-username" placeholder="your-github-username">
+            <small id="remote-username-status" class="setting-feedback" aria-live="polite"></small>
           </label>
           <label>
             Repository Name
             <input type="text" id="remote-repo" placeholder="kanji-study-data">
+            <small id="remote-repo-status" class="setting-feedback" aria-live="polite"></small>
           </label>
           <label>
             Personal Access Token (API Key)
@@ -149,13 +153,6 @@
         <button id="btn-delete">Delete All Local State</button>
       </div>
     </section>
-
-    <hr />
-
-    <!-- @todo(orphen): This is a pretty clunky user experience. Forgetting to
-      save, currently no visual feedback on unsaved changes, etc. Maybe just
-      remove this and save on any value change to any settings input? -->
-    <button id="btn-save-settings">Save Settings</button>
   </main>
 
   <script type="module" src="scripts/theme.js"></script>

@@ -3,13 +3,31 @@ import * as Database from "./database.js";
 import * as Constants from "./constants.js";
 import * as StatusBar from "./statusBar.js";
 import * as Types from "./types.js";
+const AUTOSAVE_DEBOUNCE_MS = 750;
+const FEEDBACK_DURATION_MS = 2000;
+const MIN_BATCH_SIZE = 1;
+const MAX_BATCH_SIZE = 2136;
 let db = null;
+// Per-input timeout IDs used to auto-clear inline "Saved." feedback after
+// `FEEDBACK_DURATION_MS` (reset when the same input is saved again).
+const feedbackTimers = new WeakMap();
+// Per-input timeout IDs for debouncing free-text/numeric autosave on `input`
+// events (cancelled and flushed immediately on `change` or `Enter`).
+const debounceTimers = new WeakMap();
+// Last normalized string value loaded from or persisted to IndexedDB for each
+// setting control, used to skip redundant saves when the value has not changed.
+const lastSavedValues = new WeakMap();
 const staticPageElements = {
+    learningPreferencesForm: document.getElementById("learning-preferences-form"),
+    githubSyncForm: document.getElementById("github-sync-form"),
     batchSizeElement: document.getElementById("default-batch-size"),
+    batchSizeStatusElement: document.getElementById("default-batch-size-status"),
     incorrectBehaviorElement: document.getElementById("incorrect-behavior"),
+    incorrectBehaviorStatusElement: document.getElementById("incorrect-behavior-status"),
     usernameElement: document.getElementById("remote-username"),
+    usernameStatusElement: document.getElementById("remote-username-status"),
     repoElement: document.getElementById("remote-repo"),
-    saveElement: document.getElementById("btn-save-settings"),
+    repoStatusElement: document.getElementById("remote-repo-status"),
     pushElement: document.getElementById("btn-push"),
     pullElement: document.getElementById("btn-pull"),
     importElement: document.getElementById("btn-import"),
@@ -43,36 +61,205 @@ async function loadSavedSettings() {
     if (settings.repoName) {
         staticPageElements.repoElement.value = settings.repoName;
     }
+    recordSavedInputValues();
+}
+/**
+ * Snapshots the current values of all persisted setting inputs into
+ * `lastSavedValues` so autosave handlers can skip redundant writes when an
+ * input's value has not changed since the last load or save.
+ */
+function recordSavedInputValues() {
+    lastSavedValues.set(staticPageElements.batchSizeElement, staticPageElements.batchSizeElement.value.trim());
+    lastSavedValues.set(staticPageElements.incorrectBehaviorElement, staticPageElements.incorrectBehaviorElement.value);
+    lastSavedValues.set(staticPageElements.usernameElement, staticPageElements.usernameElement.value.trim());
+    lastSavedValues.set(staticPageElements.repoElement, staticPageElements.repoElement.value.trim());
 }
 function attachEventListeners() {
     if (!db) {
         StatusBar.show_error("Failed to attach event listeners: database is not initialized.");
         return;
     }
-    staticPageElements.saveElement.addEventListener("click", () => saveApplicationSettings());
+    staticPageElements.learningPreferencesForm.addEventListener("submit", (e) => e.preventDefault());
+    staticPageElements.githubSyncForm.addEventListener("submit", (e) => e.preventDefault());
+    attachDebouncedAutosave(staticPageElements.batchSizeElement, () => saveBatchSize());
+    staticPageElements.incorrectBehaviorElement.addEventListener("change", () => saveIncorrectBehavior());
+    attachDebouncedAutosave(staticPageElements.usernameElement, () => saveRemoteUsername());
+    attachDebouncedAutosave(staticPageElements.repoElement, () => saveRemoteRepo());
     staticPageElements.pushElement.addEventListener("click", () => pushToRemote());
     staticPageElements.pullElement.addEventListener("click", () => pullFromRemote());
     staticPageElements.importElement.addEventListener("click", () => importFromLocalFile());
     staticPageElements.exportElement.addEventListener("click", () => exportUserState());
     staticPageElements.deleteElement.addEventListener("click", () => deleteAllLocalData());
 }
-async function saveApplicationSettings() {
+/**
+ * Wires debounced autosave listeners onto a free-text or numeric input.
+ * Typing resets a `AUTOSAVE_DEBOUNCE_MS` timer before invoking `onSave`, while
+ * `change` events and pressing `Enter` cancel any pending timer and flush
+ * `onSave` immediately.
+ *
+ * @param {HTMLInputElement} inputElement - The input element to observe.
+ * @param {() => Promise<void>} onSave - Async callback invoked to validate and
+ * persist the input's value.
+ */
+function attachDebouncedAutosave(inputElement, onSave) {
+    const flush = () => {
+        const existingTimer = debounceTimers.get(inputElement);
+        if (existingTimer !== undefined) {
+            window.clearTimeout(existingTimer);
+            debounceTimers.delete(inputElement);
+        }
+        void onSave();
+    };
+    inputElement.addEventListener("input", () => {
+        const existingTimer = debounceTimers.get(inputElement);
+        if (existingTimer !== undefined) {
+            window.clearTimeout(existingTimer);
+        }
+        const timerId = window.setTimeout(() => {
+            debounceTimers.delete(inputElement);
+            void onSave();
+        }, AUTOSAVE_DEBOUNCE_MS);
+        debounceTimers.set(inputElement, timerId);
+    });
+    inputElement.addEventListener("change", flush);
+    inputElement.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            flush();
+        }
+    });
+}
+/**
+ * Cancels any pending feedback timeout for `inputElement`, removes its
+ * `aria-invalid` attribute, and hides `statusElement`.
+ *
+ * @param {HTMLElement} inputElement - The form control whose validation state
+ * should be reset.
+ * @param {HTMLElement} statusElement - The `<small>` feedback element paired
+ * with `inputElement`.
+ */
+function clearSettingFeedback(inputElement, statusElement) {
+    const existingTimer = feedbackTimers.get(inputElement);
+    if (existingTimer !== undefined) {
+        window.clearTimeout(existingTimer);
+        feedbackTimers.delete(inputElement);
+    }
+    inputElement.removeAttribute("aria-invalid");
+    statusElement.classList.remove("visible");
+}
+/**
+ * Displays inline Pico-styled validation or save feedback below a setting
+ * control. Success feedback (`isError === false`) automatically clears after
+ * `FEEDBACK_DURATION_MS`; error feedback remains visible until cleared or
+ * superseded by a valid save.
+ *
+ * @param {HTMLElement} inputElement - The form control to mark with
+ * `aria-invalid`.
+ * @param {HTMLElement} statusElement - The `<small>` element immediately
+ * following `inputElement`.
+ * @param {string} message - The feedback text to display.
+ * @param {boolean} isError - `true` to style as an error (`aria-invalid="true"`),
+ * `false` to style as success (`aria-invalid="false"`).
+ */
+function showSettingFeedback(inputElement, statusElement, message, isError) {
+    const existingTimer = feedbackTimers.get(inputElement);
+    if (existingTimer !== undefined) {
+        window.clearTimeout(existingTimer);
+        feedbackTimers.delete(inputElement);
+    }
+    inputElement.setAttribute("aria-invalid", isError ? "true" : "false");
+    statusElement.textContent = message;
+    statusElement.classList.add("visible");
+    if (!isError) {
+        const timerId = window.setTimeout(() => {
+            clearSettingFeedback(inputElement, statusElement);
+        }, FEEDBACK_DURATION_MS);
+        feedbackTimers.set(inputElement, timerId);
+    }
+}
+/**
+ * Merges `patch` into the currently persisted `ApplicationSettings` in
+ * IndexedDB, updates `lastSavedValues`, and displays inline save feedback on
+ * `inputElement` / `statusElement`.
+ *
+ * @param {Partial<Types.ApplicationSettings>} patch - Setting fields to update.
+ * @param {HTMLInputElement | HTMLSelectElement} inputElement - The form control
+ * associated with this setting.
+ * @param {HTMLElement} statusElement - The `<small>` feedback element paired
+ * with `inputElement`.
+ * @param {string} savedValue - Normalized string value to record in
+ * `lastSavedValues` on success.
+ */
+async function saveApplicationSetting(patch, inputElement, statusElement, savedValue) {
     if (!db) {
-        StatusBar.show_error("Failed to save application settings: database is not initialized.");
+        StatusBar.show_error("Failed to save setting: database is not initialized.");
         return;
     }
-    const batchSize = parseInt(staticPageElements.batchSizeElement.value);
-    const incorrectBehavior = staticPageElements.incorrectBehaviorElement.value;
-    const username = staticPageElements.usernameElement.value.trim();
-    const repo = staticPageElements.repoElement.value.trim();
-    const applicationSettings = new Types.ApplicationSettings({
-        defaultBatchSize: batchSize,
-        incorrectBehavior: incorrectBehavior,
-        repoUsername: username,
-        repoName: repo
-    });
-    Database.saveApplicationSettings(db, applicationSettings);
-    StatusBar.show_success("Settings updated.");
+    try {
+        const current = await Database.getApplicationSettings(db);
+        const updated = new Types.ApplicationSettings({ ...current, ...patch });
+        await Database.saveApplicationSettings(db, updated);
+        lastSavedValues.set(inputElement, savedValue);
+        showSettingFeedback(inputElement, statusElement, "Saved.", false);
+    }
+    catch (err) {
+        showSettingFeedback(inputElement, statusElement, `Failed to save: ${err}`, true);
+    }
+}
+/**
+ * Validates and persists the Default Learning Batch Size input. Rejects
+ * non-integer or out-of-range values with inline error feedback without
+ * writing to IndexedDB.
+ */
+async function saveBatchSize() {
+    const inputElement = staticPageElements.batchSizeElement;
+    const statusElement = staticPageElements.batchSizeStatusElement;
+    const raw = inputElement.value.trim();
+    // Matches a non-empty string consisting solely of ASCII digits (i.e., a
+    // whole non-negative integer with no signs, decimals, or trailing chars).
+    if (!/^\d+$/.test(raw)) {
+        showSettingFeedback(inputElement, statusElement, `Enter a whole number between ${MIN_BATCH_SIZE} and ${MAX_BATCH_SIZE}.`, true);
+        return;
+    }
+    const batchSize = parseInt(raw, 10);
+    if (batchSize < MIN_BATCH_SIZE || batchSize > MAX_BATCH_SIZE) {
+        showSettingFeedback(inputElement, statusElement, `Enter a whole number between ${MIN_BATCH_SIZE} and ${MAX_BATCH_SIZE}.`, true);
+        return;
+    }
+    if (raw === lastSavedValues.get(inputElement)) {
+        if (inputElement.getAttribute("aria-invalid") === "true") {
+            clearSettingFeedback(inputElement, statusElement);
+        }
+        return;
+    }
+    await saveApplicationSetting({ defaultBatchSize: batchSize }, inputElement, statusElement, raw);
+}
+/** Persists the selected On Incorrect Review behavior to IndexedDB. */
+async function saveIncorrectBehavior() {
+    const selectElement = staticPageElements.incorrectBehaviorElement;
+    const statusElement = staticPageElements.incorrectBehaviorStatusElement;
+    const behavior = selectElement.value;
+    await saveApplicationSetting({ incorrectBehavior: behavior }, selectElement, statusElement, behavior);
+}
+/** Persists the trimmed GitHub username to IndexedDB if it has changed. */
+async function saveRemoteUsername() {
+    const inputElement = staticPageElements.usernameElement;
+    const statusElement = staticPageElements.usernameStatusElement;
+    const username = inputElement.value.trim();
+    if (username === lastSavedValues.get(inputElement)) {
+        return;
+    }
+    await saveApplicationSetting({ repoUsername: username }, inputElement, statusElement, username);
+}
+/** Persists the trimmed GitHub repository name to IndexedDB if it has changed. */
+async function saveRemoteRepo() {
+    const inputElement = staticPageElements.repoElement;
+    const statusElement = staticPageElements.repoStatusElement;
+    const repo = inputElement.value.trim();
+    if (repo === lastSavedValues.get(inputElement)) {
+        return;
+    }
+    await saveApplicationSetting({ repoName: repo }, inputElement, statusElement, repo);
 }
 async function pushToRemote() {
     const token = staticPageElements.tokenElement.value.trim();
@@ -290,6 +477,7 @@ async function importUserState(importedState, forceImport) {
     staticPageElements.incorrectBehaviorElement.value = applicationSettings["incorrectBehavior"];
     staticPageElements.usernameElement.value = applicationSettings["repoUsername"];
     staticPageElements.repoElement.value = applicationSettings["repoName"];
+    recordSavedInputValues();
     await new Promise(resolve => tx.oncomplete = resolve);
     StatusBar.show_success("User state imported successfully.");
     return true;
