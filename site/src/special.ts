@@ -1,6 +1,7 @@
 /** This code pairs with the content in challenge.html. */
 
 import * as Constants from "./constants.js";
+import * as StatusBar from "./statusBar.js";
 import * as Types     from "./types.js";
 
 const staticPageElements = {
@@ -19,7 +20,10 @@ const staticPageElements = {
 
 function init () {
   for (const [k, v] of Object.entries(staticPageElements)) {
-    if (!v) { throw new Error(`Required page element ${k} was not found.`); }
+    if (!v) {
+      StatusBar.show_error(`Required page element ${k} was not found.`);
+      return;
+    }
   }
 
   attachEventListeners();
