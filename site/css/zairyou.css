@@ -86,6 +86,12 @@ input.okay:focus {
 
 /* Review controls ---------------------------------------------------------- */
 
+.review-header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 /* Unfortunate that we can't use Pico variables in place of hardcoding the
  * width; but nonetheless, this is the width at which Pico currently reflows
  * the layout for narrow displays. We reverse the flow so that more frequently

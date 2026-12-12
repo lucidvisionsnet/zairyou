@@ -106,6 +106,7 @@ let db = await Database.init();
 let config = new Config();
 let appState = new AppState();
 const staticPageElements = {
+    finishLink: document.getElementById("btn-finish"),
     infoButton: document.getElementById("btn-show-info"),
     infoContainer: document.getElementById("item-info"),
     kanjiDisplay: document.getElementById("kanji-review-display"),
@@ -173,6 +174,10 @@ function setDefaultReviewConfiguration() {
     config.saveReviewResult = true;
 }
 function attachEventListeners() {
+    staticPageElements.finishLink.addEventListener("click", (event) => {
+        event.preventDefault();
+        navigateToResults();
+    });
     staticPageElements.suspendButton.addEventListener("click", () => toggleSuspend());
     staticPageElements.overrideButton.addEventListener("click", () => {
         if (appState.state === "review" && appState.review.currentItemIsGraded) {
@@ -268,7 +273,7 @@ async function handleSubmitOrContinue() {
         await submitAnswer();
     }
     else {
-        advance();
+        await advance();
     }
 }
 async function submitAnswer() {
@@ -473,7 +478,7 @@ function configureUserDataAutosave() {
         });
     }
 }
-function advance() {
+async function advance() {
     if (!appState.currentItem) {
         StatusBar.show("Cannot advance: current item is null.", "error");
         return;
@@ -504,8 +509,7 @@ function advance() {
         if (!component.correct) {
             appState.review.missesRemaining -= 1;
             if (appState.review.missesRemaining < 0) {
-                // @todo(orphen): Implement a challenge results/statistics page?
-                window.location.href = "index.html";
+                navigateToResults(appState.currentItem);
                 return;
             }
         }
@@ -513,20 +517,62 @@ function advance() {
         // mode. Don't touch write progress to the database in this mode.
     }
     else if (itemSuspended) {
-        saveSuspendedResult(appState.currentItem);
+        await saveSuspendedResult(appState.currentItem);
         const currentItemIndex = appState.queue.indexOf(appState.currentItem);
         appState.queue.splice(currentItemIndex, 1);
     }
     else if (appState.currentItem.reading.accepted && appState.currentItem.meaning.accepted) {
-        saveReviewResult(appState.currentItem);
+        await saveReviewResult(appState.currentItem);
     }
     // @perf(orphen): Clumsy to call this here. Track done-state globally instead?
     if (getNextItem() === null) {
-        window.location.href = "index.html";
+        navigateToResults();
         return;
     }
     resetForNextItem();
     showCurrentItem();
+}
+/**
+ * Builds the `results.html` URL containing kanji-level review statistics
+ * and any missed kanji literals.
+ *
+ * Only fully reviewed (non-suspended) items in `appState.queue` are counted,
+ * unless `finalMissedItem` is provided (e.g., when exhausting misses in
+ * challenge mode before both components of that item were prompted).
+ *
+ * @param {ItemState} [finalMissedItem] - Optional item whose final miss ended
+ * the session before both components were accepted.
+ * @return {string} The relative URL to the results page with encoded query
+ * parameters.
+ */
+function buildResultsUrl(finalMissedItem) {
+    const completedItems = appState.queue.filter(item => !item.suspended && item.reading.accepted && item.meaning.accepted);
+    if (finalMissedItem && !finalMissedItem.suspended && !completedItems.includes(finalMissedItem)) {
+        completedItems.push(finalMissedItem);
+    }
+    const missedLiterals = completedItems
+        .filter(item => !(item.reading.correct && item.meaning.correct))
+        .map(item => item.literal);
+    const total = completedItems.length;
+    const correct = total - missedLiterals.length;
+    const params = new URLSearchParams({
+        correct: `${correct}`,
+        total: `${total}`,
+    });
+    if (missedLiterals.length > 0) {
+        params.set("missed", missedLiterals.join(","));
+    }
+    return `results.html?${params.toString()}`;
+}
+/**
+ * Navigates the browser to the results page with the current session's review
+ * results encoded in the URL.
+ *
+ * @param {ItemState} [finalMissedItem] - Optional item whose final miss ended
+ * the session before both components were accepted.
+ */
+function navigateToResults(finalMissedItem) {
+    window.location.href = buildResultsUrl(finalMissedItem);
 }
 async function saveSuspendedResult(item) {
     let userState = await Database.getUserStateForItem(db, item.literal);
@@ -844,6 +890,7 @@ function showCurrentItem() {
         staticPageElements.submitButton.textContent = "next";
         staticPageElements.kanjiDisplay.textContent = appState.currentItem.literal;
         staticPageElements.progressLabel.textContent = `Learned: ${appState.learning.studyIndex} / ${appState.queue.length}`;
+        staticPageElements.finishLink.style.display = "none";
         staticPageElements.suspendButton.innerHTML = "suspend";
         staticPageElements.suspendButton.classList.remove("outline");
         staticPageElements.overrideButton.style.display = "none";
@@ -859,6 +906,7 @@ function showCurrentItem() {
             return;
         }
         staticPageElements.kanjiDisplay.textContent = appState.currentItem.literal;
+        staticPageElements.finishLink.style.display = "";
         staticPageElements.overrideButton.classList.add("disabled");
         staticPageElements.suspendButton.style.display = config.allowSuspend ? "" : "none";
         let statusVerb = "";
