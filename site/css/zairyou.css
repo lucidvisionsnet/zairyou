@@ -191,7 +191,7 @@ input.okay:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: calc(var(--pico-spacing) * 0.4) calc(var(--pico-spacing) * 0.4);
+  padding: calc(var(--pico-spacing) * 0.4) calc(var(--pico-spacing) * 0.8);
 }
 
 #status-close {
