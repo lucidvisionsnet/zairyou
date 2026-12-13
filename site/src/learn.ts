@@ -13,7 +13,6 @@ async function init() {
   db = await Database.init();
   await loadData();
   attachEventListeners();
-  StatusBar.show("foo bar", "info");
 }
 
 async function loadData() {
