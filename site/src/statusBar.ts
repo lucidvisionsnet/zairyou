@@ -5,6 +5,11 @@ export type StatusType =
   | "error"
   | "success";
 
+export interface StatusAction {
+  label: string;
+  onClick: () => void;
+}
+
 let containerElement: HTMLDivElement | null = null;
 let textElement: HTMLSpanElement | null = null;
 
@@ -73,8 +78,10 @@ export function init(prependTo?: HTMLElement): void {
  *
  * @param {string} message - The text message to display in the status banner.
  * @param {StatusType} [type="info"] - The visual style of the status message.
+ * @param {StatusAction} [action] - Optional inline action link rendered after
+ * `message` inside the status banner.
  */
-export function show(message: string, type: StatusType = "info"): void {
+export function show(message: string, type: StatusType = "info", action?: StatusAction): void {
   if (!containerElement || !textElement) {
     init();
   }
@@ -84,6 +91,16 @@ export function show(message: string, type: StatusType = "info"): void {
   }
 
   textElement.textContent = message;
+  if (action) {
+    const actionLinkElement = document.createElement("a");
+    actionLinkElement.href = "#";
+    actionLinkElement.textContent = action.label;
+    actionLinkElement.addEventListener("click", (event) => {
+      event.preventDefault();
+      action.onClick();
+    });
+    textElement.append(" ", actionLinkElement);
+  }
 
   containerElement.className = "status-banner";
   if (type !== "info") {

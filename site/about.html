@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="css/pico.slate.min.css">
   <link rel="stylesheet" href="css/zairyou.css">
   <!-- Temporal polyfill for Safari. -->
-  <script src="https://cdn.jsdelivr.net/npm/temporal-polyfill@1.0.4/global.min.js"></script>
+  <script src="scripts/vendor/temporal-polyfill.min.js"></script>
   <!--
     Applied synchronously before first paint (rather than in a deferred module
     script) so a saved device-local theme takes effect immediately without
@@ -212,5 +212,6 @@
   </main>
 
   <script type="module" src="scripts/theme.js"></script>
+  <script type="module" src="scripts/appUpdate.js"></script>
 </body>
 </html>

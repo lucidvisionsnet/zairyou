@@ -58,8 +58,10 @@ export function init(prependTo) {
  *
  * @param {string} message - The text message to display in the status banner.
  * @param {StatusType} [type="info"] - The visual style of the status message.
+ * @param {StatusAction} [action] - Optional inline action link rendered after
+ * `message` inside the status banner.
  */
-export function show(message, type = "info") {
+export function show(message, type = "info", action) {
     if (!containerElement || !textElement) {
         init();
     }
@@ -68,6 +70,16 @@ export function show(message, type = "info") {
         return;
     }
     textElement.textContent = message;
+    if (action) {
+        const actionLinkElement = document.createElement("a");
+        actionLinkElement.href = "#";
+        actionLinkElement.textContent = action.label;
+        actionLinkElement.addEventListener("click", (event) => {
+            event.preventDefault();
+            action.onClick();
+        });
+        textElement.append(" ", actionLinkElement);
+    }
     containerElement.className = "status-banner";
     if (type !== "info") {
         containerElement.classList.add(type);

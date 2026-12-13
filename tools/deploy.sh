@@ -16,6 +16,9 @@ npx tsc --sourceMap || exit 1
 rm -r docs || true
 cp -r site docs
 rm -r docs/src
+deploy_version="$(git rev-parse --short HEAD)"
+sed -i "s/const CACHE_VERSION = \"dev\";/const CACHE_VERSION = \"${deploy_version}\";/" docs/serviceWorker.js
+grep -q "const CACHE_VERSION = \"${deploy_version}\";" docs/serviceWorker.js || exit 1
 git add docs
 # Our .gitignore ignores map files. Add them explicitly here.
 git add -f docs/scripts/*.js.map
