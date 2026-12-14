@@ -835,8 +835,8 @@ async function loadChallengeBatch() {
                 literals = literals.concat(curriculum[groupKey]);
             }
             else {
-                console.log(`When loading challenge batch: invalid curriculum group kay: ${groupKey}`);
-                StatusBar.show("When loading challenge batch: invalid curriculum group key; see we console.", "error");
+                console.log(`When loading challenge batch: invalid curriculum group key: ${groupKey}`);
+                StatusBar.show("When loading challenge batch: invalid curriculum group key; see web console.", "error");
             }
         });
     }

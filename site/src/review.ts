@@ -936,8 +936,8 @@ async function loadChallengeBatch(): Promise<ItemState[]> {
       if (curriculum[groupKey as keyof Types.Curriculum]) {
         literals = literals.concat(curriculum[groupKey as keyof Types.Curriculum]);
       } else {
-        console.log(`When loading challenge batch: invalid curriculum group kay: ${groupKey}`);
-        StatusBar.show("When loading challenge batch: invalid curriculum group key; see we console.", "error");
+        console.log(`When loading challenge batch: invalid curriculum group key: ${groupKey}`);
+        StatusBar.show("When loading challenge batch: invalid curriculum group key; see web console.", "error");
       }
     });
   } else {
