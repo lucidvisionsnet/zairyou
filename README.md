@@ -105,3 +105,7 @@ some things to console, but in general, we want to surface errors, even ones
 meant for developers, to users so that we can get reports of issues. Otherwise
 we run the risk of printing to a console most users never check or can't even
 open, for example if they're on a mobile device.
+
+# License
+
+MIT. See [LICENSE](./LICENSE).
