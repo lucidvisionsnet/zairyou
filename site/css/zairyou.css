@@ -63,6 +63,7 @@
 }
 
 input.not-okay {
+  border-width: 2px;
   border-color: var(--pico-form-element-invalid-border-color) !important;
 }
 input.not-okay:focus {
@@ -71,6 +72,7 @@ input.not-okay:focus {
 }
 
 input.okay {
+  border-width: 2px;
   border-color: var(--pico-form-element-valid-border-color) !important;
 }
 input.okay:focus {
