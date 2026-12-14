@@ -62,38 +62,380 @@
   <main class="container">
     <h1>About</h1>
     <p>
-     This page explains what Zairyou is, how it works, and how the language data
-     was prepared.
+      <strong>Table of Contents</strong>
+      <ol>
+        <li><a href="#what-is-zairyou">What Is Zairyou?</a></li>
+        <li><a href="#usage">How to Use Zairyou</a></li>
+        <ol>
+          <li><a href="#usage-learning">Learning</a></li>
+          <li><a href="#usage-reviewing">Reviewing</a></li>
+          <li><a href="#usage-scheduling">Scheduling</a></li>
+          <li><a href="#usage-special-reviews">Special Reviews</a></li>
+          <li><a href="#usage-progress">Progress</a></li>
+          <li><a href="#usage-saving-and-restoring-progress">Saving and Restoring Progress</a></li>
+          <li><a href="#usage-browsing-the-materials">Browsing the Materials</a></li>
+          <li><a href="#usage-configuration">Configuration</a></li>
+          <li><a href="#usage-offline-and-updates">Offline Usage and Updates</a></li>
+        </ol>
+        <li><a href="#curriculum">How the Curriculum was Prepared</a></li>
+        <ol>
+          <li><a href="#curriculum-kanji">Kanji</a></li>
+          <li><a href="#curriculum-radicals">Radicals</a></li>
+        </ol>
+        <li><a href="#credits">Credits</a></li>
+        <li><a href="#license">License</a></li>
+      </ol>
     </p>
 
     <hr />
 
-    <h2>Zairyou</h2>
+    <h2 id="what-is-zairyou">What is Zairyou?</h2>
     <p>
-     Zairyou (材料) is a free and open-source Japanese language-learning tool.
+     Zairyou (材料) is a free and open-source Japanese kanji learning tool.
      It exists to provide an open, accurate, convenient, user-customizable
-     learning experience for various elements of Japanese. Users can start
-     learning anything from the curriculum at any time and skip content they
-     are already familiar with.
-    </p>
-
-    <h3>User Data</h3>
-    <p>
-     Zairyou runs entirely on your device, meaning that with the exception of
-     downloading the required site content, your learning progress is stored
-     on your device and nowhere else. There are no user accounts,
-     no subscriptions or paywalls, no remote servers with your data. You have
-     full control of and responsibility for your user data. It is important that
-     you understand how to save and synchronize your data. For more on this, see
-     the section on <a href="#synchronization">synchronization</a>.
+     learning experience for kanji. Users can start learning any kanji from
+     the curriculum at any time and skip content they are already familiar with
+     or are not interested in. Zairyou is entirely a client-side application,
+     meaning you own all application data including your user data. It is
+     very important you understand how to preserve your user data. For more on
+     that, please see
+     <a href="#usage-saving-and-restoring-progress">Saving and Restoring Progress</a>.
     </p>
 
     <hr />
 
-    <h2>Curriculum</h2>
-    <h3>Kanji</h3>
+    <h2 id="usage">How to Use Zairyou</h2>
+
     <p>
-      Zairyou features the complete set of jouyou kanji (常用漢字), the subset of
+      We recommend you read this entire section, but if you want to get started
+      right away, visit the <a href="/learn.html">Learn</a> page, start a
+      curriculum batch to learn some kanji, and then visit the
+      <a href="/review.html">Review</a> page in due time to review the kanji you
+      learned.
+    </p>
+
+    <h3 id="usage-learning">Learning</h3>
+
+    <p>
+      You can start learning the jouyou kanji from the
+      <a href="/learn.html">Learn</a> page. You can also reach the Learn page by
+      clicking the Learn button on the homepage. On the Learn page, you will select a
+      batch of kanji to begin studying. You can either select an auto-generated
+      batch which Zairyou builds from the next unlearned kanji in the curriculum, or
+      you can create a custom batch. Custom batches allow you to begin learning
+      any kanji in any order at any time.
+    </p>
+
+    <p>
+      When learning a kanji, Zairyou presents you with a variety of information about
+      the character, such as its various Japanese readings, English meanings,
+      radical, and stroke diagram. You have the option to suspend the kanji or
+      to proceed to the next kanji. Suspending the kanji means ignoring the
+      kanji in reviews. If you already know a particular kanji or you are not
+      interested in learning a particular kanji, Zairyou recommends you suspend it so
+      that you don't spend time on it in reviews unnecessarily.
+    </p>
+
+    <p>
+      When learning a batch, you will first be shown info for each kanji in the
+      batch sequentially. If you suspend a kanji when learning a curriculum batch,
+      Zairyou will automatically add the next unlearned kanji in the curriculum to your
+      batch. If you suspend a kanji when learning a custom batch, Zairyou will not add
+      another kanji to your batch.
+    </p>
+
+    <p>
+      You can press <kbd>Enter</kbd> to advance through the kanji and <kbd>s</kbd>
+      to toggle suspending a kanji. If you click or toggle suspend, the kanji is
+      not suspended immediately. Instead, the suspend button reflects whether the
+      kanji is about to be suspended. When you advance to the next kanji, the kanji
+      is suspended if you toggled the suspended state on for that kanji. You can
+      toggle the suspend state off before advancing if you don't intend to suspend
+      the kanji.
+    </p>
+
+    <p>
+      The kanji section info allows you to add custom meanings and hints. Custom
+      meanings allow you to add meanings you believe a kanji should have but that
+      Zairyou does not present you with. Hints are used later when reviewing a
+      kanji to help you recall information about the kanji. Information you type
+      in the custom meanings and hint text fields is saved automatically.
+    </p>
+
+    <p>
+      After viewing all kanji in a batch, you will automatically switch to review
+      mode for that batch.
+    </p>
+
+    <h3 id="usage-reviewing">Reviewing</h3>
+
+    <p>
+      You can review kanji available for review by clicking the Due button on
+      the homepage if kanji are available for review.
+    </p>
+
+    <p>
+      In review mode, you are quizzed on a kanji's readings and meanings. Kanji
+      and their readings and meanings are quizzed in random order. You can
+      type the reading in English and Zairyou will automatically convert it to
+      Japanese. This way, you don't need to change your input mode between
+      entering English meanings and Japanese readings. Your input is automatically
+      graded against the kanji's information, including your custom meanings.
+      You only need to enter a single
+      meaning or reading. For meanings, if your input is a near-match to an
+      official meaning, your input is considered correct. For readings, you must
+      provide an exact match to one reading.
+    </p>
+
+    <p>
+      When Zairyou wants you to enter a reading, the placeholder text will say
+      読み方, which means "reading."
+    </p>
+
+    <p>
+      Type your answer into the textbox and hit <kbd>Enter</kbd> or click
+      <code>submit</code> to submit your answer for grading. If your answer is
+      correct, the textbox outline will turn green. If you answer is partially
+      correct--for example, if a meaning was a near-match but not exact match
+      to a correct meaning--the textbox outline will turn green and a small
+      message will be shown below the textbox indicating your input was partially
+      correct. If your answer is incorrect, the textbox outline will turn red.
+    </p>
+
+    <p>
+      The suspend button will toggle suspend for a kanji, exactly as it works in
+      learning mode. Info will show item info for a kanji. If you are being
+      prompted for input, the correct answers are not shown in the item info. If
+      you have submitted your input for grading, the reading is not shown in item
+      info if you were prompted for the meaning and vice versa. When being
+      prompted for input, you must click the suspend and info buttons to toggle
+      them. When you have submitted your input for grading, you can also toggle
+      suspend with <kbd>s</kbd> and toggle info with <kbd>i</kbd>.
+    </p>
+
+    <p>
+      (This paragraph does not apply when you automatically transitioned to review
+      mode from learning mode.) Review mode features an override button. This
+      allows you to toggle the correctness of the answer you gave. For example,
+      maybe you provided a meaning you believe is correct but have not added to
+      the kanji's custom meanings, or maybe you were just temporarily mistaken,
+      and your input was marked as incorrect. You can toggle the grading to
+      correct by clicking the override button or typing <kbd>o</kbd>. You can also
+      toggle a correct answer to be incorrect. This may be useful if you took a
+      wild guess at an item but feel you need to review it more.
+    </p>
+
+    <p>
+      You can finish a review early by clicking the Finish link above the
+      displayed kanji, on the right of the screen, but note that this has
+      important consequences. A kanji is considered fully reviewed when you have
+      provided answers for both its meanings and readings. If you have not
+      provided an answer for one of these components and you finish early,
+      any answers you gave for this kanji in review will be discarded.
+      Thus, if the kanji is scheduled for review, it will remain available for
+      review. The if kanji was part of a learn batch, the kanji will remain
+      unlearned.
+    </p>
+
+    <p>
+      Finishing takes you to a results screen that shows the total number of
+      kanji you got correct and corresponding percentage as well as a table of
+      all kanji that you got incorrect. No table is shown if you got all kanji
+      correct.
+    </p>
+
+    <h3 id="usage-scheduling">Scheduling</h3>
+
+    <p>
+      Zairyou uses a very simple spaced repetition system to schedule kanji you
+      have learned for future review. Zairyou calls the various levels in the
+      spaced repetition system "intervals." Intervals are as follows.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Interval</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>new</td><td>the kanji has not been learned yet</td>
+        </tr>
+        <tr>
+          <td>1</td><td>available in 6 hours</td>
+        </tr>
+        <tr>
+          <td>2</td><td>available in 12 hours</td>
+        </tr>
+        <tr>
+          <td>3</td><td>available in 1 day</td>
+        </tr>
+        <tr>
+          <td>4</td><td>available in 2 days</td>
+        </tr>
+        <tr>
+          <td>5</td><td>available in 4 days</td>
+        </tr>
+        <tr>
+          <td>6</td><td>available in 8 days</td>
+        </tr>
+        <tr>
+          <td>7</td><td>available in 16 days</td>
+        </tr>
+        <tr>
+          <td>8</td><td>available in 1 month</td>
+        </tr>
+        <tr>
+          <td>9</td><td>available in 2 months</td>
+        </tr>
+        <tr>
+          <td>Complete</td><td>the kanji has been fully reviewed</td>
+        </tr>
+        <tr>
+          <td>Suspended</td><td>the kanji has been suspended</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      Days are considered to be 24 hours and months are considered to be 30
+      days.
+    </p>
+
+    <p>
+      When you learn a kanji with Zairyou by completing the review immediately
+      following learning, that kanji's interval advances from new to 1. 6
+      hours later, that kanji is available for scheduled review. If you get the
+      review correct, the kanji's interval is moved to 2. If you get a review
+      incorrect, the kanji's interval is dropped to the previous interval, but it
+      never drops lower than 1.
+    </p>
+
+    <p>
+      If you wait a long time between reviews, you are able to advance through
+      multiple intervals at once. For example, if a kanji just moved to
+      interval 3 (available in 1 day) and you correctly review the kanji 8 days
+      later, you get credit for interval 3, interval 4, and interval 5 (7 days,
+      cummulaltively). The kanji will move to interval 6, and the remaining
+      1 day counts toward the time next available, so instead of being available
+      again in 8 days, the kanji will be available in 7 days.
+    </p>
+
+    <p>
+      The reason Zairyou does not use a
+      sophisticated spaced repetition algorithm is because Zairyou believes
+      that spaced repetition is meant for confirming progress, not for
+      learning.
+      Zairyou recommends you expose yourself to kanji as often as possible
+      and don't artificially wait without exposing yourself to see how long
+      you can remember a kanji.
+    </p>
+
+    <h3 id="usage-special-reviews">Special Reviews</h3>
+
+    <p>
+      In addition to scheduled kanji reviews, Zairyou also provides some special
+      review modes. You can access these by clicking the Special button on the
+      home page. Each special review mode is explained on the Special page.
+    </p>
+
+    <p>
+      As mentioned in Scheduling, Zairyou considers constant exposure to kanji
+      a more effective way of learning than SRS. Challenge mode comes in handy
+      in this regard.
+    </p>
+
+    <h3 id="usage-progress">Progress</h3>
+
+    <p>
+      Your progress is shown in a table on the home page. Kanji are organized
+      into groups (see <a href="#curriculum-kanji">Kanji</a> for more on groups).
+      For each group, the table shows the number of new kanji and underway kanji.
+      New kanji are unlearned kanji, that is, kanji with the interval new.
+      Underway kanji are kanji that are scheduled for review. Completed kanji are
+      kanji with the interval complete or suspended. The progress bar advances as
+      you complete or suspend kanji in that specific group.
+    </p>
+
+    <h3 id="usage-saving-and-restoring-progress">Saving and Restoring Progress</h3>
+
+    <p>
+      Your learning progress is saved locally on your device. If you are
+      using Zairyou in private browsing mode, your data will be lost when you
+      close the tab Zairyou is running in. Similarly, if you clear caches related
+      to the Zairyou app through your browser's settings, you will lose your data.
+      If you are using Zairyou on a shared computer, anyone who uses Zairyou in
+      the same browser will have access to your user state.
+    </p>
+
+    <p>
+      Zairyou supports local and remote import and export of your user data on
+      its <a href="/settings.html">Settings</a> page. Zairyou recommends you
+      periodically export your progress for safekeeping.
+    </p>
+
+    <p>
+      Local export downloads your user state as a JSON file. Remote
+      export pushes your user state as JSON to a remote service. Currently, only
+      GitHub is supported.
+    </p>
+
+    <p>
+      You can use the combination of remote export and remote import to
+      synchronize your progress across devices. On one device, make some
+      progress, and then perform a remote export. On another device, perform a
+      remote import, and your progress from the previous device is effectively
+      synchronized to your other device.
+    </p>
+
+    <h3 id="usage-browsing-the-materials">Browsing the Materials</h3>
+
+    <p>
+      You can browse the learning material via the
+      <a href="/materials.html">Materials</a> page. You can click the book icon
+      in the header to navigate to this page as well.
+    </p>
+
+    <p>
+      On this page, you can filter kanji by various criteria, click any kanji to
+      view its full information, and also view the current interval of any kanji.
+      This page also shows information for radicals.
+    </p>
+
+    <h3 id="usage-configuration">Configuration</h3>
+
+    <p>
+      You can configure various parts of your learning experience on the
+      <a href="/settings.html">Settings</a> page. This page also features the
+      controls for local and remote import and export of your user data. See
+      the Settings page for more.
+    </p>
+
+    <h3 id="usage-offline-and-updates">Offline Usage and Updates</h3>
+
+    <p>
+      Zairyou can be used entirely offline. When you navigate to Zairyou for
+      the first time, Zairyou downloads and caches all application data locally.
+    </p>
+
+    <p>
+      When connected to the internet, Zairyou will check for new versions of
+      itself. If it finds a new version, it will download all data for the new
+      version of the app and will display a notification that an update is
+      available, prompting you to reload the app. You will remain on your current
+      version of the application until you choose to reload the app, at which
+      point you will start using the newer version of the app.
+    </p>
+
+    <hr />
+
+    <h2 id="curriculum">How the Curriculum Was Prepared</h2>
+
+    <h3 id="curriculum-kanji">Kanji</h3>
+    <p>
+      Zairyou features the complete set of jouyou kanji, the subset of
       kanji the Japanese Ministry of Education, Culture, Sports, Science, and
       Technology
       (<a href="https://www.mext.go.jp/index.htm">MEXT</a>) requires all students
@@ -112,7 +454,7 @@
       by filtering all kanji for those that have a grade assigned. Note that
       middle school is represented as grade 8. Zairyou extracts kanji stroke
       diagrams from
-      <a href="https://github.com/KanjiVG/kanjivg/releases">KanjiVG</a>. Zairyou
+      <a href="https://github.com/KanjiVG/kanjivg">KanjiVG</a>. Zairyou
       also provides a list of graphical elements that make up each jouyou kanji.
       The elements for each kanji are extracted from
       <a href="https://github.com/jmettraux/kensaku/tree/master/data">kradfile-u</a>.
@@ -121,7 +463,16 @@
     </p>
 
     <p>
-      The first 1,026 kanji are called the kyouiku kanji (教育漢字) and are taught in
+      Zairyou augments the kanji readings extracted from
+      kanjidic2 by splitting readings into two categories: primary and other.
+      Primary readings are the readings MEXT requires students to learn. MEXT
+      provides these readings in its official jouyou kanji specification, linked
+      above. Other readings are simply the readings from kanjidic2
+      less the primary readings.
+    </p>
+
+    <p>
+      The first 1,026 kanji are called the kyouiku kanji and are taught in
       elementary school. The remaining kanji are taught in middle school. For the
       kyouiku kanji, MEXT provides an
       <a href="https://www.mext.go.jp/a_menu/shotou/new-cs/youryou/syo/koku/__icsFiles/afieldfile/2016/10/27/1234920.pdf">official table</a>
@@ -149,7 +500,7 @@
       score is extracted as-is from kanjidic2.
     </p>
 
-    <h3>Radicals</h3>
+    <h3 id="curriculum-radicals">Radicals</h3>
 
     <p>
       Zairyou uses a subset of the de facto standard 214 Kangxi radicals used to
@@ -188,27 +539,62 @@
 
     <hr />
 
-    <h2>Usage</h2>
+    <h2 id="credits">Credits</h2>
 
-    <h3>Learn</h3>
+    <ul>
+      <li>
+        We use Lucide SVGs for icons. See the Lucide license
+        <a href="https://lucide.dev/license">here</a>.
+      </li>
+      <li>
+        We use <a href="https://wanakana.com/">wanakana</a> to transform English
+        input into Japanese input without requiring the user to use a Japanese
+        IME. See its license
+        <a href="https://github.com/WaniKani/WanaKana/blob/master/LICENSE">here</a>.
+      </li>
+      <li>
+        We use FullCalendar's
+        <a href="https://github.com/fullcalendar/temporal-polyfill">temporal polyfill</a>
+        to leverage modern JavaScript <code>temporal</code> features across all
+        modern browsers. See its license
+        <a href="https://github.com/fullcalendar/temporal-polyfill/blob/main/spec/LICENSE">here</a>.
+      </li>
+      <li>
+        We use <a href="https://picocss.com/">Pico CSS</a> for base styling in
+        the app. See its license
+        <a href="https://github.com/picocss/pico/blob/main/LICENSE.md">here</a>.
+      </li>
+      <li>
+        As noted above, we extract jouyou kanji information from the official
+        MEXT source and
+        <a href="https://www.edrdg.org/wiki/KANJIDIC_Project.html">kanjidic2</a>
+        (<a href="https://www.edrdg.org/wiki/KANJIDIC_Project.html#Copyright_and_Permissions">license</a>),
+        stroke order information from
+        <a href="https://github.com/KanjiVG/kanjivg">KanjiVG</a>
+        (<a href="https://github.com/KanjiVG/kanjivg/blob/master/COPYING">license</a>),
+        and kanji element information from
+        <a href="https://github.com/jmettraux/kensaku/tree/master/data">kradfile-u</a>
+        (<a href="https://github.com/jmettraux/kensaku/blob/master/LICENSE.txt">license</a>).
+      </li>
+    </ul>
 
-    <h3>Review</h3>
+    <hr />
 
-    <h3>Progress</h3>
-
-    <h3>Challenge</h3>
-
-    <h3>Tables</h3>
-
-    <h3>Settings</h3>
-    <h4 id="synchronization">Synchronization</h4>
-
-    <h3>License</h3>
+    <h2 id="license">License</h2>
 
     <p>
-      This site uses Lucide SVGs for icons. See the Lucide license
-      <a href="https://lucide.dev/license">here</a>.
+      Zairyou is a <a href="https://lucidvisions.net">Lucid Visions</a>
+      production.
     </p>
+
+    <p>
+      All application data is provided under the MIT License. The only exception
+      is if data Zairyou used from another source (see
+      <a href="#credits">Credits</a>) uses a license which is not the MIT
+      license. In that case, that particular data is provided under its
+      corresponding license.
+    </p>
+
   </main>
 
   <script type="module" src="scripts/theme.js"></script>
