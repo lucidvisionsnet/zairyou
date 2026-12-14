@@ -1,8 +1,10 @@
-# zairyou
+# Zairyou
 
 This repository contains all site material and tooling for the Zairyou kanji
-study web app. To learn more about the technical details of the app, see
-[./DESIGN.md](./DESIGN.md).
+study web app. The hosted app lives at https://zairyou.com. To learn more about
+the app itself, see the app's
+[About](https://zairyou.com/about.html) page. To learn about the implementation,
+see the [Design](#design) section in this readme.
 
 # Local Development
 
@@ -35,7 +37,8 @@ python3 -m http.server -d site --bind 0.0.0.0
 # Curriculum Generation
 
 [./tools](./tools) contains a variety of scripts used to generate content for
-the app.
+the app. You will need to install what is listed in `tools/requirements.txt`
+to use the tools.
 
 ## Kanji
 
@@ -63,35 +66,6 @@ To generate the curriculum from scratch:
    python3 tools/generate_curriculum.py --output-to ./site/dbs
    ```
 
-## Verbs
-
-You will need a local copy of the
-[BCCWJ Short Unit Word frequency list](https://repository.ninjal.ac.jp/records/3234)
-(henceforth called BCCWJ\_SUW; Zairyou uses version 1). You will also need the Python `requests` package.
-
-1. set up a simple development environment and install the required packages;
-   this is just a (working) example--you can do this however you please
-
-   ```
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r tools/requirements.txt
-   ```
-1. get a list of the most frequent common verbs
-
-   ```
-   python3 tools/extract_top_verbs_bccwj.py path/to/BCCWJ_SUW
-   ```
-
-   This outputs top\_n\_verbs.txt.
-1. fetch example sentences for the top N verbs from a remote resource
-
-   ```
-   python3 tools/fetch_massif_example_sentences.py path/to/top_n_verbs.txt
-   ```
-
-   This outputs example\_sentences.txt.
-
 # Deployment
 
 From the project root on the master branch, run
@@ -103,3 +77,31 @@ From the project root on the master branch, run
 This will delete and then recreate the `prod` branch, build the site, copy the
 site contents to a `docs` directory, make a commit on `prod`, push `prod` to
 remote, and then return to the `master` branch.
+
+# Design
+
+The app is entirely a client-side experience with the exception of fetching app
+data from whichever server is providing the application. Fetched app data,
+including all data for the curriculum, is cached locally so that consecutive use
+of the tool can be done entirely offline. `site/serviceWorker.js` makes all of
+this possible. Note that when not in prod, the service worker prefers fetching
+material from the network. This way your development changes are reflected
+immediately, less any caching issues in your browser.
+
+With the exception of the service worker and one-off inline scripts, all code
+is TypeScript in `site/src`. The TypeScript configuration dumps transpiled
+JavaScript into `site/scripts/`. We do vendor some source in
+`site/scripts/vendor` for the sake of being able to cache the entire app locally.
+
+Study `site/index.html` and `site/src/index.ts` as an entrypoint to the code,
+to see how we load and then transact with static data. We use IndexedDB for all
+local app data and state management with little exception. The few exceptions
+are settings that we don't couple with exportable user state information:
+light/dark theme selection and whether or not the user has dismissed the
+getting-started message presented to users with no kanji review state.
+
+We communicate with the user largely by `site/src/statusBar.ts`. We do print
+some things to console, but in general, we want to surface errors, even ones
+meant for developers, to users so that we can get reports of issues. Otherwise
+we run the risk of printing to a console most users never check or can't even
+open, for example if they're on a mobile device.
