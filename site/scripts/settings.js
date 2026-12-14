@@ -516,6 +516,8 @@ async function deleteAllLocalData() {
         tx.objectStore("settings").clear();
         tx.objectStore("metadata").clear();
         await new Promise(resolve => tx.oncomplete = resolve);
+        localStorage.clear();
+        document.documentElement.removeAttribute("data-theme");
         StatusBar.show_success("Deleted all local data.");
     }
     catch (err) {
