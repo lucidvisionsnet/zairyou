@@ -19,6 +19,9 @@ rm -r docs/src
 deploy_version="$(git rev-parse --short HEAD)"
 sed -i "s/const CACHE_VERSION = \"dev\";/const CACHE_VERSION = \"${deploy_version}\";/" docs/serviceWorker.js
 grep -q "const CACHE_VERSION = \"${deploy_version}\";" docs/serviceWorker.js || exit 1
+static_data_version="$(sha256sum docs/dbs/*.json | sha256sum | cut -c1-12)"
+sed -i "s/const STATIC_DATA_VERSION = \"dev\";/const STATIC_DATA_VERSION = \"${static_data_version}\";/" docs/scripts/loader.js
+grep -q "const STATIC_DATA_VERSION = \"${static_data_version}\";" docs/scripts/loader.js || exit 1
 git add docs
 # Our .gitignore ignores map files. Add them explicitly here.
 git add -f docs/scripts/*.js.map

@@ -4,6 +4,7 @@ import * as Types from "./types.js";
 export const DB_NAME = "zairyou";
 export const DB_VERSION = 3;
 export const CURRICULUM_ID = "default";
+export const STATIC_DATA_VERSION_KEY = "staticDataVersion";
 const SETTINGS_ID = "default";
 /**
  * Open IndexedDB and set up object stores with schemas adapted from our various
@@ -17,7 +18,15 @@ export async function init() {
         const request = indexedDB.open(DB_NAME, DB_VERSION);
         request.onblocked = () => reject(new Error("IndexedDB transactions are being blocked."));
         request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve(request.result);
+        request.onsuccess = () => {
+            const db = request.result;
+            // Release the connection cleanly if another tab triggers a DB_VERSION
+            // upgrade so the upgrading tab does not hit `onblocked`.
+            db.onversionchange = () => {
+                db.close();
+            };
+            resolve(db);
+        };
         request.onupgradeneeded = (event) => {
             const target = event.target;
             if (!target) {
@@ -63,6 +72,8 @@ export async function init() {
                     // Similiar to the `settings` store, this is a simple k:v store.
                     db.createObjectStore("metadata", { keyPath: "key" });
                 }
+                // Incremental schema migrations for existing databases go below,
+                // guarded by `event.oldVersion > 0 && event.oldVersion < N`.
             }
             catch (upgradeError) {
                 reject(upgradeError instanceof Error ? upgradeError : new Error("Schema upgrade failed."));
@@ -228,6 +239,20 @@ export function getUserStateForItem(db, literal) {
             console.error(`Database read error for ${literal}:`, req.error);
             reject(req.error);
         };
+    });
+}
+/**
+ * @param {IDBDatabase} db - An instance of an IndexedDB database to transact
+ * with, obtainable via `init`.
+ * @return {Promise<string | null>} A promise wrapping the stored static data
+ * version string from `metadata`, or `null` if none has been recorded yet.
+ */
+export async function getStaticDataVersion(db) {
+    return new Promise((resolve, reject) => {
+        const tx = getTransaction(db, ["metadata"]);
+        const req = tx.objectStore("metadata").get(STATIC_DATA_VERSION_KEY);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => reject(req.error);
     });
 }
 /**

@@ -1,4 +1,4 @@
-/* Loads data from JSON files into our database. */
+/* Loads static data from JSON files into our IndexedDB database. */
 
 // @todo(orphen): Use a basic k:v store for curriculum and settings instead of
 // combining the id with the rest of the data. Toward this, store a
@@ -7,71 +7,61 @@
 import * as Database from "./database.js";
 import * as Types    from "./types.js";
 
+// Stamped with a SHA-256 hash of `docs/dbs/*.json` during production deploy
+// (`tools/deploy.sh`). When this value differs from the version stored in the
+// `metadata` object store, static stores are atomically refreshed without
+// touching user progress (`userKanji`) or `settings`.
+const STATIC_DATA_VERSION = "dev";
+
 const staticDataFiles = {
-  curriculum: "/dbs/curriculum.json",
-  kanji:      "/dbs/jouyou_kanji.json",
-  svgs:       "/dbs/jouyou_kanji_svgs.json",
-  radicals:   "/dbs/kangxi_radicals.json"
-}
+  curriculum: "./dbs/curriculum.json",
+  kanji:      "./dbs/jouyou_kanji.json",
+  svgs:       "./dbs/jouyou_kanji_svgs.json",
+  radicals:   "./dbs/kangxi_radicals.json"
+};
 
 /**
  * Loads static data from JSON files into the backing database if the database's
- * object stores are empty.
+ * static object stores are empty or out of date relative to
+ * `STATIC_DATA_VERSION`. Never modifies `userKanji` or `settings`.
  *
- * @return {Promise<boolean>} true if loading succeeded or did not need to be performed;
- * false if it failed for any reason.
+ * @return {Promise<boolean>} true if loading succeeded or did not need to be
+ * performed; false if it failed for any reason.
  */
 export async function loadStaticData(): Promise<boolean> {
   const db = await Database.init();
 
-  const hasData = await hasCurriculum(db);
-  if (hasData) { return true; }
-  console.log("Static data not in local database; loading static data.");
+  const [hasData, storedVersion] = await Promise.all([
+    hasCurriculum(db),
+    Database.getStaticDataVersion(db)
+  ]);
+
+  if (hasData && storedVersion === STATIC_DATA_VERSION) {
+    return true;
+  }
+
+  console.log(
+    `Static data refresh needed (hasData=${hasData}, storedVersion=${storedVersion}, target=${STATIC_DATA_VERSION}).`
+  );
 
   try {
-    const[curriculumData, kanjiData, svgData, radicalsData] = await Promise.all([
+    const [curriculumData, kanjiData, svgData, radicalsData] = await Promise.all([
       fetchJson(staticDataFiles.curriculum),
       fetchJson(staticDataFiles.kanji),
       fetchJson(staticDataFiles.svgs),
       fetchJson(staticDataFiles.radicals)
     ]) as [Types.Curriculum, Array<Types.Kanji>, Record<string, string>, Array<Types.Radical>];
 
-    const tx = Database.getTransaction(db,
-      ["curriculum", "kanji", "strokeDiagrams", "radicals"], "readwrite");
-
     // @todo(orphen): We need to validate the shape of all data coming in from
     // JSON files to make sure it conforms to our type definitions (kanji,
     // radicals, etc.).
 
-    // Save curriculum.
-    const curriculumStore = tx.objectStore("curriculum");
-    curriculumStore.put({
-      id: Database.CURRICULUM_ID,
-      ...curriculumData
-    });
-
-    // Save kanji.
-    const kanjiStore = tx.objectStore("kanji");
-    for (const kanji of kanjiData) {
-      kanjiStore.put(kanji);
-    }
-
-    // Save stroke diagrams.
-    const strokeDiagramsStore = tx.objectStore("strokeDiagrams");
-    for (const [literal, svg] of Object.entries(svgData)) {
-      strokeDiagramsStore.put({
-        literal: literal,
-        svg: svg
-      });
-    }
-
-    // Save radicals.
-    // We do some extra work here to augment the radical data. Some Kangxi
-    // radicals do not appear as the root of any jouyou kanji. We determine
-    // which radicals those are right here and then augment the incoming
-    // radical data so that we don't have to repeatedly dynamically determine
-    // this elsewhere in the application.
-    let radicalFrequency = new Map<string, number>(radicalsData.map(r => [r.glyph, 0]));
+    // Compute radical root frequencies before opening the write transaction so
+    // any validation error aborts cleanly without leaving partial writes.
+    // Some Kangxi radicals do not appear as the root of any jouyou kanji. We
+    // determine which radicals those are right here and augment the incoming
+    // radical data so we don't have to recompute this elsewhere.
+    const radicalFrequency = new Map<string, number>(radicalsData.map(r => [r.glyph, 0]));
     for (const k of kanjiData) {
       const r = radicalsData[k.radical - 1];
       if (!r) {
@@ -83,23 +73,64 @@ export async function loadStaticData(): Promise<boolean> {
       radicalFrequency.set(radicalGlyph, currentCount + 1);
     }
 
+    const augmentedRadicals = radicalsData.map(radical => ({
+      ...radical,
+      numRootInKanji: radicalFrequency.get(radical.glyph)
+    }));
+
+    const tx = Database.getTransaction(
+      db,
+      ["curriculum", "kanji", "strokeDiagrams", "radicals", "metadata"],
+      "readwrite"
+    );
+
+    const curriculumStore = tx.objectStore("curriculum");
+    const kanjiStore = tx.objectStore("kanji");
+    const strokeDiagramsStore = tx.objectStore("strokeDiagrams");
     const radicalsStore = tx.objectStore("radicals");
-    for (const radical of radicalsData) {
-      const augmentedRadical = {
-        ...radical,
-        numRootInKanji: radicalFrequency.get(radical.glyph)
-      };
+    const metadataStore = tx.objectStore("metadata");
+
+    // Clear and repopulate all static stores atomically within this single
+    // transaction; user progress (`userKanji`) and `settings` are untouched.
+    curriculumStore.clear();
+    kanjiStore.clear();
+    strokeDiagramsStore.clear();
+    radicalsStore.clear();
+
+    curriculumStore.put({
+      id: Database.CURRICULUM_ID,
+      ...curriculumData
+    });
+
+    for (const kanji of kanjiData) {
+      kanjiStore.put(kanji);
+    }
+
+    for (const [literal, svg] of Object.entries(svgData)) {
+      strokeDiagramsStore.put({
+        literal: literal,
+        svg: svg
+      });
+    }
+
+    for (const augmentedRadical of augmentedRadicals) {
       radicalsStore.put(augmentedRadical);
     }
 
-    await new Promise((resolve, reject) => {
-      tx.oncomplete = resolve;
+    metadataStore.put({
+      key: Database.STATIC_DATA_VERSION_KEY,
+      value: STATIC_DATA_VERSION
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error("Static data transaction aborted."));
     });
 
     console.log("Successfully loaded " + kanjiData.length +
                 " kanji, " + radicalsData.length +
-                " radicals, and curriculum.");
+                " radicals, and curriculum (version: " + STATIC_DATA_VERSION + ").");
   } catch (err) {
     console.error(`Failed to load static data: ${err}`);
     return false;
