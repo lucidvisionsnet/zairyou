@@ -33,6 +33,10 @@ const staticPageElements = {
     importElement: document.getElementById("btn-import"),
     exportElement: document.getElementById("btn-export"),
     deleteElement: document.getElementById("btn-delete"),
+    deleteConfirmDialogElement: document.getElementById("delete-confirm-dialog"),
+    deleteDialogCloseElement: document.getElementById("delete-dialog-close"),
+    deleteCancelButtonElement: document.getElementById("delete-cancel-button"),
+    deleteConfirmButtonElement: document.getElementById("delete-confirm-button"),
     tokenElement: document.getElementById("remote-token"),
     forceImportElement: document.getElementById("force-import-local"),
 };
@@ -89,7 +93,19 @@ function attachEventListeners() {
     staticPageElements.pullElement.addEventListener("click", () => pullFromRemote());
     staticPageElements.importElement.addEventListener("click", () => importFromLocalFile());
     staticPageElements.exportElement.addEventListener("click", () => exportUserState());
-    staticPageElements.deleteElement.addEventListener("click", () => deleteAllLocalData());
+    staticPageElements.deleteElement.addEventListener("click", () => {
+        staticPageElements.deleteConfirmDialogElement.showModal();
+    });
+    staticPageElements.deleteDialogCloseElement.addEventListener("click", () => {
+        staticPageElements.deleteConfirmDialogElement.close();
+    });
+    staticPageElements.deleteCancelButtonElement.addEventListener("click", () => {
+        staticPageElements.deleteConfirmDialogElement.close();
+    });
+    staticPageElements.deleteConfirmButtonElement.addEventListener("click", () => {
+        staticPageElements.deleteConfirmDialogElement.close();
+        void deleteAllLocalData();
+    });
 }
 /**
  * Wires debounced autosave listeners onto a free-text or numeric input.

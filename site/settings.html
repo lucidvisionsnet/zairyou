@@ -147,12 +147,30 @@
       <h2>Destructive Actions</h2>
       <div>
         <p>
-          <strong>Warning:</strong> This will delete all local progress. Make
-          sure to back up any state you want to save.
+          <strong>Warning:</strong> This will delete all local application data,
+          including your progress and user state. Make sure to back up any state
+          you want to save.
         </p>
-        <button id="btn-delete">Delete All Local State</button>
+        <button id="btn-delete">Delete All App Data</button>
       </div>
     </section>
+
+    <dialog id="delete-confirm-dialog">
+      <article>
+        <header>
+          <button aria-label="Close" rel="prev" id="delete-dialog-close"></button>
+          <p><strong>Delete All App Data</strong></p>
+        </header>
+        <p>
+          Are you sure you want to delete all local app data, progress, and user
+          state? This action cannot be undone.
+        </p>
+        <footer>
+          <button class="secondary" id="delete-cancel-button">Cancel</button>
+          <button id="delete-confirm-button">Delete All App Data</button>
+        </footer>
+      </article>
+    </dialog>
   </main>
 
   <script type="module" src="scripts/theme.js"></script>
