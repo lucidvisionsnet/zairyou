@@ -4,7 +4,7 @@ import * as StatusBar from "./statusBar.js";
 import * as Types from "./types.js";
 const staticPageElements = {
     contentSelect: document.getElementById("challenge-content"),
-    gradeSelection: document.getElementById("grade-selection"),
+    groupSelection: document.getElementById("group-selection"),
     isSpecificElement: document.getElementById("challenge-content"),
     contentElement: document.getElementById("challenge-content"),
     componentElement: document.getElementById("challenge-component"),
@@ -24,21 +24,21 @@ function init() {
     attachEventListeners();
 }
 function attachEventListeners() {
-    staticPageElements.contentSelect.addEventListener("change", () => toggleGradeSelection());
+    staticPageElements.contentSelect.addEventListener("change", () => toggleGroupSelection());
     staticPageElements.startButton.addEventListener("click", () => startChallenge());
     staticPageElements.startStrokeReviewButton.addEventListener("click", () => startStrokeReview());
 }
-function toggleGradeSelection() {
-    const isSpecific = staticPageElements.isSpecificElement.value === "specific-grades";
-    staticPageElements.gradeSelection.style.display = isSpecific ? "block" : "none";
+function toggleGroupSelection() {
+    const isSpecific = staticPageElements.isSpecificElement.value === "specific-groups";
+    staticPageElements.groupSelection.style.display = isSpecific ? "block" : "none";
 }
 async function startChallenge() {
     const content = staticPageElements.contentElement.value;
     const component = staticPageElements.componentElement.value;
     const maxIncorrect = staticPageElements.maxIncorrectElement.value;
-    let grades = [];
-    if (content === "specific-grades") {
-        grades = Array.from(document.querySelectorAll("#grade-selection input:checked"))
+    let groups = [];
+    if (content === "specific-groups") {
+        groups = Array.from(document.querySelectorAll("#group-selection input:checked"))
             .map(cb => cb.value);
     }
     const params = new URLSearchParams({
@@ -46,8 +46,8 @@ async function startChallenge() {
         component: component,
         max_incorrect: maxIncorrect
     });
-    if (grades.length) {
-        params.append("grades", grades.join(","));
+    if (groups.length) {
+        params.append("groups", groups.join(","));
     }
     window.location.href = `review.html?mode=${Constants.reviewModeUrlParam.CHALLENGE}&${params.toString()}`;
 }

@@ -6,7 +6,7 @@ import * as Types     from "./types.js";
 
 const staticPageElements = {
   contentSelect: document.getElementById("challenge-content") as HTMLSelectElement,
-  gradeSelection: document.getElementById("grade-selection") as HTMLFieldSetElement,
+  groupSelection: document.getElementById("group-selection") as HTMLFieldSetElement,
   isSpecificElement: document.getElementById("challenge-content") as HTMLSelectElement,
   contentElement: document.getElementById("challenge-content") as HTMLSelectElement,
   componentElement: document.getElementById("challenge-component") as HTMLSelectElement,
@@ -30,14 +30,14 @@ function init () {
 }
 
 function attachEventListeners() {
-  staticPageElements.contentSelect.addEventListener("change", () => toggleGradeSelection());
+  staticPageElements.contentSelect.addEventListener("change", () => toggleGroupSelection());
   staticPageElements.startButton.addEventListener("click", () => startChallenge());
   staticPageElements.startStrokeReviewButton.addEventListener("click", () => startStrokeReview());
 }
 
-function toggleGradeSelection() {
-  const isSpecific = staticPageElements.isSpecificElement.value === "specific-grades";
-  staticPageElements.gradeSelection.style.display = isSpecific ? "block" : "none";
+function toggleGroupSelection() {
+  const isSpecific = staticPageElements.isSpecificElement.value === "specific-groups";
+  staticPageElements.groupSelection.style.display = isSpecific ? "block" : "none";
 }
 
 async function startChallenge() {
@@ -45,9 +45,9 @@ async function startChallenge() {
   const component = staticPageElements.componentElement.value;
   const maxIncorrect = staticPageElements.maxIncorrectElement.value;
 
-  let grades: Array<string> = [];
-  if (content === "specific-grades") {
-    grades = Array.from<HTMLInputElement>(document.querySelectorAll("#grade-selection input:checked"))
+  let groups: Array<string> = [];
+  if (content === "specific-groups") {
+    groups = Array.from<HTMLInputElement>(document.querySelectorAll("#group-selection input:checked"))
                   .map(cb => cb.value);
   }
 
@@ -57,8 +57,8 @@ async function startChallenge() {
     max_incorrect: maxIncorrect
   });
 
-  if (grades.length) {
-    params.append("grades", grades.join(","));
+  if (groups.length) {
+    params.append("groups", groups.join(","));
   }
 
   window.location.href = `review.html?mode=${Constants.reviewModeUrlParam.CHALLENGE}&${params.toString()}`;

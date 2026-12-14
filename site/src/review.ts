@@ -902,7 +902,7 @@ async function loadChallengeBatch(): Promise<ItemState[]> {
   const params = new URLSearchParams(window.location.search);
   const content = params.get("content");
   const components = params.get("component");
-  const gradesStr = params.get("grades")
+  const groupsStr = params.get("groups")
 
   const allKanjiArray = await Database.getAllKanji(db);
   const allKanji = new Map(allKanjiArray.map(k => [k.literal, k]));
@@ -929,10 +929,10 @@ async function loadChallengeBatch(): Promise<ItemState[]> {
                    u.intervalId === Constants.interval.SUSPENDED)
       .map(u => u.literal);
 
-  } else if (content === "specific-grades" && gradesStr) {
-    const grades = gradesStr.split(",");
+  } else if (content === "specific-groups" && groupsStr) {
+    const groups = groupsStr.split(",");
     const curriculum = await Database.getCurriculum(db);
-    grades.forEach(groupKey => {
+    groups.forEach(groupKey => {
       if (curriculum[groupKey as keyof Types.Curriculum]) {
         literals = literals.concat(curriculum[groupKey as keyof Types.Curriculum]);
       } else {
