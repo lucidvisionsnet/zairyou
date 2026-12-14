@@ -86,6 +86,20 @@ export function getTransaction(db, storeNames, mode = "readonly") {
     return db.transaction(storeNames, mode);
 }
 /**
+ * @param {IDBDatabase} db - An instance of an IndexedDB database to transact
+ * with, obtainable via `init`.
+ * @return {Promise<number>} A promise wrapping the total number of entries in
+ * the `userKanji` object store on success or an error otherwise.
+ */
+export async function getUserKanjiCount(db) {
+    return new Promise((resolve, reject) => {
+        const tx = getTransaction(db, ["userKanji"]);
+        const req = tx.objectStore("userKanji").count();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+/**
  * @return {Promise<Types.KanjiState[]>} A promise containing all kanji states
  * for the user on success or an error otherwise.
  */

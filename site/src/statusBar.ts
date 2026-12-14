@@ -5,6 +5,8 @@ export type StatusType =
   | "error"
   | "success";
 
+export type StatusMessage = string | Array<string | Node>;
+
 export interface StatusAction {
   label: string;
   onClick: () => void;
@@ -12,6 +14,7 @@ export interface StatusAction {
 
 let containerElement: HTMLDivElement | null = null;
 let textElement: HTMLSpanElement | null = null;
+let activeOnDismiss: (() => void) | null = null;
 
 /**
  * Constructs the status bar DOM subtree and wires its dismiss button click
@@ -43,7 +46,12 @@ function createStatusBar(): HTMLDivElement {
   closeLink.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
   closeLink.addEventListener("click", (event) => {
     event.preventDefault();
+    const dismissCallback = activeOnDismiss;
+    activeOnDismiss = null;
     hide();
+    if (dismissCallback) {
+      dismissCallback();
+    }
   });
 
   content.append(text, closeLink);
@@ -76,12 +84,20 @@ export function init(prependTo?: HTMLElement): void {
  * Displays a status message in the banner, lazily initializing and mounting
  * the status bar if `init` has not been called yet.
  *
- * @param {string} message - The text message to display in the status banner.
+ * @param {StatusMessage} message - Plain text or an array of strings and DOM
+ * nodes to render inside the status banner.
  * @param {StatusType} [type="info"] - The visual style of the status message.
  * @param {StatusAction} [action] - Optional inline action link rendered after
  * `message` inside the status banner.
+ * @param {() => void} [onDismiss] - Optional callback invoked if the user
+ * dismisses this banner via the close button before another message replaces it.
  */
-export function show(message: string, type: StatusType = "info", action?: StatusAction): void {
+export function show(
+  message: StatusMessage,
+  type: StatusType = "info",
+  action?: StatusAction,
+  onDismiss?: () => void
+): void {
   if (!containerElement || !textElement) {
     init();
   }
@@ -90,7 +106,10 @@ export function show(message: string, type: StatusType = "info", action?: Status
     return;
   }
 
-  textElement.textContent = message;
+  activeOnDismiss = onDismiss ?? null;
+
+  const nodes = Array.isArray(message) ? message : [message];
+  textElement.replaceChildren(...nodes);
   if (action) {
     const actionLinkElement = document.createElement("a");
     actionLinkElement.href = "#";
@@ -112,9 +131,9 @@ export function show(message: string, type: StatusType = "info", action?: Status
  * Displays a success message in the banner. Otherwise has the same interface
  * behavior as `show`.
  *
- * @param {string} message - The success message to display in the status banner.
+ * @param {StatusMessage} message - The success message to display in the status banner.
  */
-export function show_success(message: string): void {
+export function show_success(message: StatusMessage): void {
   show(message, "success");
 }
 
@@ -122,14 +141,15 @@ export function show_success(message: string): void {
  * Displays an error message in the banner. Otherwise has the same interface
  * behavior as `show`.
  *
- * @param {string} message - The error message to display in the status banner.
+ * @param {StatusMessage} message - The error message to display in the status banner.
  */
-export function show_error(message: string): void {
+export function show_error(message: StatusMessage): void {
   show(message, "error");
 }
 
 /** Hides the status banner if it has been initialized. */
 export function hide(): void {
+  activeOnDismiss = null;
   if (!containerElement) {
     return;
   }

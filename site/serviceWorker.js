@@ -41,6 +41,7 @@ const PRECACHE_ASSETS = [
   "./scripts/loader.js",
   "./scripts/materialDetail.js",
   "./scripts/materials.js",
+  "./scripts/onboarding.js",
   "./scripts/results.js",
   "./scripts/review.js",
   "./scripts/settings.js",

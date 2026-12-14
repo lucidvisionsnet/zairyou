@@ -1,6 +1,7 @@
 /* Manages a reusable sticky status banner for user-facing notifications. */
 let containerElement = null;
 let textElement = null;
+let activeOnDismiss = null;
 /**
  * Constructs the status bar DOM subtree and wires its dismiss button click
  * listener. Mutates module-level `containerElement` and `textElement` to
@@ -28,7 +29,12 @@ function createStatusBar() {
     closeLink.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
     closeLink.addEventListener("click", (event) => {
         event.preventDefault();
+        const dismissCallback = activeOnDismiss;
+        activeOnDismiss = null;
         hide();
+        if (dismissCallback) {
+            dismissCallback();
+        }
     });
     content.append(text, closeLink);
     container.append(content);
@@ -56,12 +62,15 @@ export function init(prependTo) {
  * Displays a status message in the banner, lazily initializing and mounting
  * the status bar if `init` has not been called yet.
  *
- * @param {string} message - The text message to display in the status banner.
+ * @param {StatusMessage} message - Plain text or an array of strings and DOM
+ * nodes to render inside the status banner.
  * @param {StatusType} [type="info"] - The visual style of the status message.
  * @param {StatusAction} [action] - Optional inline action link rendered after
  * `message` inside the status banner.
+ * @param {() => void} [onDismiss] - Optional callback invoked if the user
+ * dismisses this banner via the close button before another message replaces it.
  */
-export function show(message, type = "info", action) {
+export function show(message, type = "info", action, onDismiss) {
     if (!containerElement || !textElement) {
         init();
     }
@@ -69,7 +78,9 @@ export function show(message, type = "info", action) {
         console.error("statusBar: failed to initialize status bar elements.");
         return;
     }
-    textElement.textContent = message;
+    activeOnDismiss = onDismiss ?? null;
+    const nodes = Array.isArray(message) ? message : [message];
+    textElement.replaceChildren(...nodes);
     if (action) {
         const actionLinkElement = document.createElement("a");
         actionLinkElement.href = "#";
@@ -89,7 +100,7 @@ export function show(message, type = "info", action) {
  * Displays a success message in the banner. Otherwise has the same interface
  * behavior as `show`.
  *
- * @param {string} message - The success message to display in the status banner.
+ * @param {StatusMessage} message - The success message to display in the status banner.
  */
 export function show_success(message) {
     show(message, "success");
@@ -98,13 +109,14 @@ export function show_success(message) {
  * Displays an error message in the banner. Otherwise has the same interface
  * behavior as `show`.
  *
- * @param {string} message - The error message to display in the status banner.
+ * @param {StatusMessage} message - The error message to display in the status banner.
  */
 export function show_error(message) {
     show(message, "error");
 }
 /** Hides the status banner if it has been initialized. */
 export function hide() {
+    activeOnDismiss = null;
     if (!containerElement) {
         return;
     }
