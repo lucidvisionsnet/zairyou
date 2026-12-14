@@ -253,3 +253,28 @@ input.okay:focus {
 }
 
 /* End settings feedback ---------------------------------------------------- */
+
+/* Materials rescheduler ---------------------------------------------------- */
+
+.filter-footer-row,
+.reschedule-bar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: calc(var(--pico-spacing) * 0.5);
+}
+
+#kanji-table:not(.reschedule-mode) .select-col {
+  display: none;
+}
+
+#kanji-table .select-col {
+  width: 1%;
+  white-space: nowrap;
+}
+
+#kanji-table .select-col input[type="checkbox"] {
+  margin-inline-end: 0;
+}
+
+/* End materials rescheduler ------------------------------------------------ */
