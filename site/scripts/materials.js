@@ -338,12 +338,6 @@ function clearFilters() {
     staticPageElements.kanjiSearchElement.value = "";
     filterKanjiTable();
 }
-// @todo(orphen): There is a graphical gotcha here. Because the table has the
-// `striped` class, if we show only select rows, the every-other-row-is-striped
-// pattern is typically going to be broken. Rows retain the shading assigned to
-// their place in the full table. Maybe make this nicer. Turning off striping
-// when filtering feels odd, though, especially if the filter turns up a lot
-// of results.
 /**
  * Filters `#kanji-table` synchronously using the active Curriculum Group,
  * Current Interval, and text search criteria (combined with logical AND).
