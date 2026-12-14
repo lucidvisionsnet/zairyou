@@ -73,7 +73,7 @@
           <li><a href="#usage-special-reviews">Special Reviews</a></li>
           <li><a href="#usage-progress">Progress</a></li>
           <li><a href="#usage-saving-and-restoring-progress">Saving and Restoring Progress</a></li>
-          <li><a href="#usage-browsing-the-materials">Browsing the Materials</a></li>
+          <li><a href="#usage-browsing-and-rescheduling-material">Browsing and Rescheduling Material</a></li>
           <li><a href="#usage-configuration">Configuration</a></li>
           <li><a href="#usage-offline-and-updates">Offline Usage and Updates</a></li>
         </ol>
@@ -327,6 +327,12 @@
     </p>
 
     <p>
+      You can reschedule any item to any interval at any time. See
+      <a href="#usage-browsing-and-rescheduling-material">the material browser</a> for more
+      on this feature.
+    </p>
+
+    <p>
       The reason Zairyou does not use a
       sophisticated spaced repetition algorithm is because Zairyou believes
       that spaced repetition is meant for confirming progress, not for
@@ -393,7 +399,7 @@
       synchronized to your other device.
     </p>
 
-    <h3 id="usage-browsing-the-materials">Browsing the Materials</h3>
+    <h3 id="usage-browsing-and-rescheduling-material">Browsing and Rescheduling Material</h3>
 
     <p>
       You can browse the learning material via the
@@ -405,6 +411,28 @@
       On this page, you can filter kanji by various criteria, click any kanji to
       view its full information, and also view the current interval of any kanji.
       This page also shows information for radicals.
+    </p>
+
+    <p>
+      This page also features a rescheduling feature. Enable the rescheduler by
+      clicking the Reschedule Mode slider. This will show an additional UI element
+      where you can configure the reschedule operation. This also adds a
+      checkbox to each row of the table, and ticking this box includes the
+      corresponding kanji in the reschedule operation. You can use the page's
+      filters to help find kanji to reschedule.
+    </p>
+
+    <p>
+      Once you have selected some kanji, if your target interval is a
+      schedulable interval (that is, if the target is not new, completed, or
+      suspended), you can optionally make the rescheduled items due immediately.
+      Otherwise, the rescheduled items will wait their full interval before
+      becoming ready for review.
+    </p>
+
+    <p>
+      When you click Reschedule, you will be shown a summary of the operation
+      and asked to confirm the details before any rescheduling happens.
     </p>
 
     <h3 id="usage-configuration">Configuration</h3>
