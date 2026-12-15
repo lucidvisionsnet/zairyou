@@ -66,6 +66,12 @@ To generate the curriculum from scratch:
    python3 tools/generate_curriculum.py --output-to ./site/dbs
    ```
 
+You can parse the MEXT
+[jouyou kanji specification](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/pdf/joyokanjihyo_20101130.pdf)
+yourself using `tools/extract_mext_jouyou.py`. Note that the output is not
+perfect and needs to be hand-curated. We have already performed the curation
+and saved the curated output in `tools/cache/extracted-mext-jouyou-data.json`.
+
 # Deployment
 
 From the project root on the master branch, run
