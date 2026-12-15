@@ -36,6 +36,7 @@ import * as Constants   from "./constants.js";
 import * as Database    from "./database.js";
 import * as ItemHTML    from "./itemHtml.js";
 import * as Levenshtein from "./levenshtein.js";
+import * as Loader      from "./loader.js";
 import * as StatusBar   from "./statusBar.js";
 import * as Types       from "./types.js";
 import * as wanakana    from "wanakana";
@@ -116,7 +117,7 @@ class AppState {
   currentItem: ItemState | null = null;
 }
 
-let db: IDBDatabase = await Database.init();
+let db: IDBDatabase;
 let config = new Config();
 let appState = new AppState();
 
@@ -140,6 +141,13 @@ async function init() {
       StatusBar.show(`Initialization failed: required page element ${k} was not found.`, "error");
       return;
     }
+  }
+
+  try {
+    db = await Loader.initDatabase();
+  } catch (err) {
+    StatusBar.show_error(`Initialization failed: ${err}`);
+    return;
   }
 
   const params = new URLSearchParams(window.location.search);

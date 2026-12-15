@@ -1,13 +1,20 @@
 /** This code populates content in learn.html. */
 import * as Database from "./database.js";
 import * as Constants from "./constants.js";
+import * as Loader from "./loader.js";
 import * as StatusBar from "./statusBar.js";
 import * as Types from "./types.js";
 let db = null;
 let recommendedBatch = [];
 const selectedKanji = new Set();
 async function init() {
-    db = await Database.init();
+    try {
+        db = await Loader.initDatabase();
+    }
+    catch (err) {
+        StatusBar.show_error(`Initialization failed: ${err}`);
+        return;
+    }
     await loadData();
     attachEventListeners();
 }

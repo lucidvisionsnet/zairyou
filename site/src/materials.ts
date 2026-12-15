@@ -4,6 +4,7 @@
 
 import * as Constants from "./constants.js";
 import * as Database  from "./database.js";
+import * as Loader    from "./loader.js";
 import * as StatusBar from "./statusBar.js";
 import * as Types     from "./types.js";
 import * as wanakana  from "wanakana";
@@ -57,13 +58,17 @@ async function init() {
     }
   }
 
-  db = await Database.init();
-
   populateFilterAndRescheduleDropdowns();
   updateDueNowToggleState();
   attachEventListeners();
 
   showKanjiTablePlaceholder(true);
+  try {
+    db = await Loader.initDatabase();
+  } catch (err) {
+    StatusBar.show_error(`Initialization failed: ${err}`);
+    return;
+  }
   await loadMaterialAndRenderTables();
   showKanjiTablePlaceholder(false);
 }

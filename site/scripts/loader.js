@@ -15,16 +15,53 @@ const staticDataFiles = {
     svgs: "./dbs/jouyou_kanji_svgs.json",
     radicals: "./dbs/kangxi_radicals.json"
 };
+// Deduplicates concurrent `loadStaticData()` calls within the same page load.
+let inFlightLoad = null;
+/**
+ * Opens the IndexedDB database and ensures static data is loaded and up to date
+ * relative to `STATIC_DATA_VERSION`. Prefer this over `Database.init()` on any
+ * page that reads static stores (`curriculum`, `kanji`, `radicals`,
+ * `strokeDiagrams`).
+ *
+ * @return {Promise<IDBDatabase>} A promise wrapping an initialized database
+ * handle with up-to-date static stores.
+ * @throws {Error} Thrown if opening IndexedDB or loading static data fails.
+ */
+export async function initDatabase() {
+    const db = await Database.init();
+    const ok = await loadStaticData(db);
+    if (!ok) {
+        throw new Error("Failed to load static data into the database.");
+    }
+    return db;
+}
 /**
  * Loads static data from JSON files into the backing database if the database's
  * static object stores are empty or out of date relative to
  * `STATIC_DATA_VERSION`. Never modifies `userKanji` or `settings`.
  *
+ * @param {IDBDatabase} [existingDb] - Optional already-open database handle to
+ * reuse instead of opening a new connection.
  * @return {Promise<boolean>} true if loading succeeded or did not need to be
  * performed; false if it failed for any reason.
  */
-export async function loadStaticData() {
-    const db = await Database.init();
+export async function loadStaticData(existingDb) {
+    if (inFlightLoad) {
+        return inFlightLoad;
+    }
+    inFlightLoad = performStaticDataLoad(existingDb).finally(() => {
+        inFlightLoad = null;
+    });
+    return inFlightLoad;
+}
+/**
+ * Internal implementation of `loadStaticData`.
+ *
+ * @param {IDBDatabase} [existingDb] - Optional already-open database handle.
+ * @return {Promise<boolean>} `true` on success or no-op; `false` on error.
+ */
+async function performStaticDataLoad(existingDb) {
+    const db = existingDb ?? await Database.init();
     const [hasData, storedVersion] = await Promise.all([
         hasCurriculum(db),
         Database.getStaticDataVersion(db)

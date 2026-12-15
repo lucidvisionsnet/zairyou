@@ -3,6 +3,7 @@
 // write modifications into the database.
 import * as Database from "./database.js";
 import * as ItemHTML from "./itemHtml.js";
+import * as Loader from "./loader.js";
 import * as StatusBar from "./statusBar.js";
 async function init() {
     const params = new URLSearchParams(window.location.search);
@@ -25,7 +26,7 @@ async function init() {
     }
 }
 async function renderKanjiDetail(literal, container) {
-    const db = await Database.init();
+    const db = await Loader.initDatabase();
     const config = new ItemHTML.KanjiInfoConfig({
         gradeFrequencyGroup: true,
         elements: true,
@@ -44,7 +45,7 @@ async function renderKanjiDetail(literal, container) {
   `;
 }
 async function renderRadicalDetail(radicalNumber, container) {
-    const db = await Database.init();
+    const db = await Loader.initDatabase();
     const radical = await Database.getRadical(db, radicalNumber);
     if (!radical) {
         StatusBar.show(`No such radical number: ${radicalNumber}`, "error");

@@ -22,6 +22,10 @@ export type StoreName =
  * Open IndexedDB and set up object stores with schemas adapted from our various
  * JSON schemas. See files in the "dbs" folder for JSON schemas.
  *
+ * Callers that read static stores (`curriculum`, `kanji`, `radicals`,
+ * `strokeDiagrams`) should call `Loader.initDatabase()` instead so static data
+ * is automatically loaded or refreshed if needed.
+ *
  * @return {Promise<IDBDatabase>} A promise wrapping a handle to the database on
  * success or an error otherwise.
  */

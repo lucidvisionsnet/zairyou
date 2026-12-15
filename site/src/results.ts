@@ -1,6 +1,7 @@
 /* Populates the review results summary and missed kanji table in results.html. */
 
 import * as Database  from "./database.js";
+import * as Loader    from "./loader.js";
 import * as StatusBar from "./statusBar.js";
 import * as Types     from "./types.js";
 
@@ -128,7 +129,7 @@ function createMissedKanjiRow(literal: string, kanji: Types.Kanji | undefined): 
  * @param {string[]} missedLiterals - Kanji literals answered incorrectly.
  */
 async function renderMissedKanjiTable(missedLiterals: string[]): Promise<void> {
-  const db = await Database.init();
+  const db = await Loader.initDatabase();
   const kanjiRecords = await Promise.all(
     missedLiterals.map(literal => Database.getKanji(db, literal))
   );

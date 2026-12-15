@@ -3,9 +3,10 @@
 import * as BatchBuilder from "./batchBuilder.js";
 import * as Database from "./database.js";
 import * as ItemHTML from "./itemHtml.js";
+import * as Loader from "./loader.js";
 import * as StatusBar from "./statusBar.js";
 import * as Types from "./types.js";
-let db = await Database.init();
+let db;
 let reviewConfig = new Types.StrokeReviewConfig();
 let batch;
 let batchIndex = 0;
@@ -27,6 +28,13 @@ async function init() {
             StatusBar.show_error(`Required page element ${k} was not found.`);
             return;
         }
+    }
+    try {
+        db = await Loader.initDatabase();
+    }
+    catch (err) {
+        StatusBar.show_error(`Initialization failed: ${err}`);
+        return;
     }
     const params = new URLSearchParams(window.location.search);
     reviewConfig.subset = params.get("subset") ? params.get("subset") : reviewConfig.subset;
