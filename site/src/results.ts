@@ -144,8 +144,28 @@ async function renderMissedKanjiTable(missedLiterals: string[]): Promise<void> {
   staticPageElements.missedSectionElement.classList.remove("not-displayed");
 }
 
+/**
+ * Attaches keyboard shortcut handling so pressing `Enter` returns to
+ * `index.html` unless a link or button currently has focus.
+ */
+function attachEventListeners(): void {
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") {
+      return;
+    }
+    const activeElement = document.activeElement;
+    if (activeElement instanceof HTMLAnchorElement || activeElement instanceof HTMLButtonElement) {
+      return;
+    }
+    event.preventDefault();
+    window.location.href = "index.html";
+  });
+}
+
 /** Initializes the review results page from URL query parameters. */
 async function init(): Promise<void> {
+  attachEventListeners();
+
   for (const [key, element] of Object.entries(staticPageElements)) {
     if (!element) {
       StatusBar.show_error(`Initialization failed: required page element ${key} was not found.`);
