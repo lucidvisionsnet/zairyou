@@ -106,6 +106,43 @@ meant for developers, to users so that we can get reports of issues. Otherwise
 we run the risk of printing to a console most users never check or can't even
 open, for example if they're on a mobile device.
 
+# Contributing
+
+If you issue a patch, we ask that your changes be as surgical as possible and
+that you provide clear explanations of your motivations and the problem or gap
+you'd like to address. Please understand that we may modify your patch to align
+the implementation with the conventions used in the project. We may also reject
+your patch if it's not in the spirit of the use cases the app
+is targeting, if it's a lot of churn for little benefit (unless it solves a
+truly critical problem), or if it's a matter of contributor taste (ex: everyone
+else does `foo`, so this project should do `foo` too).
+
+If you'd like to contribute but are unsure about the fit of your idea in this
+project, feel free to open an issue for discussion first.
+
+Merge requests do not need to contain compiled JavaScript, but we ask that you
+run the TypeScript compiler on your changes to check for errors. If you
+introduce new files, make sure to add them to `PRECACHE_ASSETS` in
+`site/serviceWorker.js`.
+
+We have a minimal-dependency philosophy, aiming for just HTML, CSS, and
+TypeScript, although we do vendor a few critical libraries we don't want to
+reimplement. We don't aspire to use frameworks or bundlers.
+
+Regarding the meanings of kanji, at this time, all meanings are taken as-is from
+kanjidic2. There are certainly refinements we can make, either by simplifying
+existing meanings or by adding missing but otherwise common meanings. We're
+happy to do this, but please note that we won't spend excessive time
+debating changes to meanings if we can't easily determine the change aligns with
+common understanding of the kanji.
+
+This project is built from scratch using entirely free resources. As such, we
+will reject any change that attempts to introduce data we do not have a license
+to use, such as intellectual property from commercial products.
+
+By submitting a contribution, you agree that your contribution will be licensed
+under the project's MIT License.
+
 # License
 
 All application data is provided under the MIT License ([LICENSE](./LICENSE)).
