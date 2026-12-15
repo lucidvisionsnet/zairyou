@@ -68,6 +68,7 @@ class Config {
   repopulateBatch = false;
   requireCorrectAnswer = false;
   saveReviewResult = false;
+  showResultsOnFinish = true;
 
   constructor(props?: Partial<Config>) {
     if (props) {
@@ -297,9 +298,10 @@ async function handleSubmitOrContinue() {
       config = new Config();
       setDefaultReviewConfiguration();
       // We require users to get answers exactly correct when coming from the
-      // learning state.
+      // learning state, so there are no missed items to display on a results page.
       config.allowAnswerOverride = false;
       config.requireCorrectAnswer = true;
+      config.showResultsOnFinish = false;
       resetForNextItem();
     }
     showCurrentItem();
@@ -626,12 +628,17 @@ function buildResultsUrl(finalMissedItem?: ItemState): string {
 
 /**
  * Navigates the browser to the results page with the current session's review
- * results encoded in the URL.
+ * results encoded in the URL, or directly to `index.html` when
+ * `config.showResultsOnFinish` is `false` (e.g., reviews following a learning batch).
  *
  * @param {ItemState} [finalMissedItem] - Optional item whose final miss ended
  * the session before both components were accepted.
  */
 function navigateToResults(finalMissedItem?: ItemState): void {
+  if (!config.showResultsOnFinish) {
+    window.location.href = "index.html";
+    return;
+  }
   window.location.href = buildResultsUrl(finalMissedItem);
 }
 
