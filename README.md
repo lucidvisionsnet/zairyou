@@ -108,4 +108,8 @@ open, for example if they're on a mobile device.
 
 # License
 
-MIT. See [LICENSE](./LICENSE).
+All application data is provided under the MIT License ([LICENSE](./LICENSE)).
+The only exception is if data Zairyou used from another source (see
+[Credits](https://zairyou.com/about.html#credits)) uses a license which is not
+the MIT License. In that case, that particular data is provided under its
+corresponding license.
