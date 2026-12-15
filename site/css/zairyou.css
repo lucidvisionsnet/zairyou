@@ -94,16 +94,69 @@ input.okay:focus {
   align-items: center;
 }
 
-/* Unfortunate that we can't use Pico variables in place of hardcoding the
- * width; but nonetheless, this is the width at which Pico currently reflows
- * the layout for narrow displays. We reverse the flow so that more frequently
- * used elements appear higher (when horizontal, they appear to the right). */
+/* On narrow displays (<= 768px, matching Pico's grid breakpoint), stack the
+ * two button groups vertically into 2 rows: [override | submit] on top and
+ * [suspend | info] below. */
 @media (max-width: 768px) {
-  .reverse-flow-when-vertical {
+  .review-controls-grid {
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     gap: var(--pico-spacing);
   }
+
+  .review-button-group {
+    margin-bottom: 0;
+  }
+
+  /* Equal 50/50 split regardless of label length so the center divider aligns
+   * across both rows (a single visible button still expands to 100%). */
+  .review-button-group > [role="button"] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* Subtle divider between adjacent joined buttons in a group. */
+  .review-button-group > [role="button"]:not(:first-child) {
+    border-left-color: color-mix(in srgb, var(--pico-primary-inverse) 25%, transparent);
+  }
+
+  /* When one button in a 2-button group is hidden via `style="display: none"`,
+   * restore full rounded corners on the remaining visible button. */
+  .review-button-group > [style*="display: none"] + [role="button"] {
+    border-top-left-radius: var(--pico-border-radius);
+    border-bottom-left-radius: var(--pico-border-radius);
+    border-left-color: var(--pico-primary-border);
+    margin-left: 0;
+  }
+  .review-button-group > [role="button"]:has(+ [style*="display: none"]) {
+    border-top-right-radius: var(--pico-border-radius);
+    border-bottom-right-radius: var(--pico-border-radius);
+  }
+}
+
+/* On wide displays (> 768px), dissolve the group wrappers with
+ * `display: contents` so all visible buttons participate directly in a single
+ * equal-width grid row in the original desktop order. */
+@media (min-width: 769px) {
+  .review-controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0%, 1fr));
+    grid-column-gap: var(--pico-grid-column-gap);
+  }
+
+  .review-button-group {
+    display: contents;
+  }
+
+  .review-button-group > [role="button"] {
+    border-radius: var(--pico-border-radius);
+    margin-left: 0;
+  }
+
+  #btn-suspend   { order: 1; }
+  #btn-override  { order: 2; }
+  #btn-show-info { order: 3; }
+  #btn-submit    { order: 4; }
 }
 
 /* End review controls ------------------------------------------------------ */
