@@ -178,6 +178,15 @@ input.okay:focus {
   margin-bottom: 0;
 }
 
+.button-group-in-grid > [role="button"] {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.button-group-in-grid > [role="button"]:not(:first-child) {
+  border-left-color: color-mix(in srgb, var(--pico-primary-inverse) 25%, transparent);
+}
+
 .stroke-diagram-container svg {
   width: 200px;
   height: 200px;
