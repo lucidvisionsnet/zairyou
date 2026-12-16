@@ -457,6 +457,23 @@ export function getRecommendedBatch(
 /**
  * @param {IDBDatabase} db - A handle on the database, obtainable by calling
  *   `init()`.
+ * @return {Promise<Array<{ literal: string; svg: string }>>} A promise wrapping
+ *   all stored kanji stroke diagram records on success or an error otherwise.
+ */
+export async function getAllStrokeDiagrams(
+  db: IDBDatabase
+): Promise<Array<{ literal: string; svg: string }>> {
+  return new Promise<Array<{ literal: string; svg: string }>>((resolve, reject) => {
+    const tx = getTransaction(db, ["strokeDiagrams"]);
+    const req = tx.objectStore("strokeDiagrams").getAll();
+    req.onsuccess = () => resolve(req.result as Array<{ literal: string; svg: string }>);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/**
+ * @param {IDBDatabase} db - A handle on the database, obtainable by calling
+ *   `init()`.
  * @param {string} literal - The kanji literal to get the stroke diagram for.
  * @return {Promise<string | null>} The SVG stroke diagram as a string on success or null
  * otherwise.

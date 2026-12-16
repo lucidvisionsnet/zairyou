@@ -144,6 +144,65 @@
 
       <div role="button" id="start-stroke-review-button">Start</div>
     </section>
+    <section>
+      <h2>Kanji Handwriting Test</h2>
+
+      <p>
+        Practice writing kanji from memory. A reference kanji is displayed
+        briefly before disappearing, leaving its readings and meanings as a
+        prompt. Write the kanji in the drawing area and select the matching
+        kanji from the top suggestions. Results do not affect your SRS progress.
+      </p>
+
+      <div>
+        <label><strong>Kanji Subset</strong></label>
+        <select id="handwriting-content">
+          <option value="underway">Underway</option>
+          <option value="completed">Completed</option>
+          <option value="underway_completed">Underway and Completed</option>
+          <option value="specific-groups">Specific Groups</option>
+          <option value="all">All</option>
+        </select>
+      </div>
+
+      <fieldset id="handwriting-group-selection" style="display: none;">
+        <legend><strong>Select Groups</strong></legend>
+
+        <div class="grid">
+          <div>
+            <label><input type="checkbox" role="switch" value="group_1"> e1</label>
+            <label><input type="checkbox" role="switch" value="group_2"> e2</label>
+            <label><input type="checkbox" role="switch" value="group_3"> e3</label>
+            <label><input type="checkbox" role="switch" value="group_4"> e4</label>
+            <label><input type="checkbox" role="switch" value="group_5"> e5</label>
+            <label><input type="checkbox" role="switch" value="group_6"> e6</label>
+          </div>
+          <div>
+            <label><input type="checkbox" role="switch" value="group_8_1"> m1</label>
+            <label><input type="checkbox" role="switch" value="group_8_2"> m2</label>
+            <label><input type="checkbox" role="switch" value="group_8_3"> m3</label>
+            <label><input type="checkbox" role="switch" value="group_8_4"> m4</label>
+            <label><input type="checkbox" role="switch" value="group_8_5"> m5</label>
+            <label><input type="checkbox" role="switch" value="group_8_6"> m6</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <label><strong>Reference display duration (seconds)</strong></label>
+      <input type="number" id="handwriting-display-seconds" min="1" max="30" step="1" value="3">
+
+      <fieldset>
+        <label>
+          <input type="checkbox" role="switch" id="handwriting-toggle-peek" checked />
+          Peek indefinitely
+        </label>
+      </fieldset>
+
+      <label><strong>Stop after N incorrect answers</strong></label>
+      <input type="number" id="handwriting-max-incorrect" min="1" value="3">
+
+      <div role="button" id="btn-start-handwriting-test">Start</div>
+    </section>
   </main>
 
   <script type="module" src="scripts/theme.js"></script>

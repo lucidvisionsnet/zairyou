@@ -16,11 +16,12 @@ interface ParsedResults {
   correct: number;
   total: number;
   missedLiterals: string[];
+  showStrokeDiagrams: boolean;
 }
 
 /**
  * Parses and validates review result query parameters (`correct`, `total`,
- * and optional `missed`) from the current URL.
+ * optional `missed`, and optional `display=strokes`) from the current URL.
  *
  * @param {URLSearchParams} params - Query parameters from `window.location.search`.
  * @return {ParsedResults | null} Parsed results on success, or `null` if
@@ -47,6 +48,7 @@ function parseResultsParams(params: URLSearchParams): ParsedResults | null {
     correct: parseInt(correctRaw, 10),
     total: parseInt(totalRaw, 10),
     missedLiterals,
+    showStrokeDiagrams: params.get("display") === "strokes",
   };
 }
 
@@ -88,23 +90,38 @@ function appendLinesToCell(cellElement: HTMLTableCellElement, lines: string[]): 
 }
 
 /**
- * Builds a table row displaying a missed kanji literal (linked to its detail
- * page), its readings, and its meanings.
+ * Builds a table row displaying a missed kanji literal or stroke diagram
+ * (linked to its detail page), its readings, and its meanings.
  *
  * @param {string} literal - The missed kanji literal.
  * @param {Types.Kanji | undefined} kanji - The corresponding kanji record from
  * IndexedDB, if found.
+ * @param {string | null} strokeSvg - Optional KanjiVG SVG markup to render in
+ * place of the plain kanji literal.
  * @return {HTMLTableRowElement} The populated table row element.
  */
-function createMissedKanjiRow(literal: string, kanji: Types.Kanji | undefined): HTMLTableRowElement {
+function createMissedKanjiRow(
+  literal: string,
+  kanji: Types.Kanji | undefined,
+  strokeSvg: string | null
+): HTMLTableRowElement {
   const rowElement = document.createElement("tr");
 
   const literalCellElement = document.createElement("td");
   const detailLinkElement = document.createElement("a");
   detailLinkElement.href = `material_detail.html?type=kanji&literal=${encodeURIComponent(literal)}`;
-  const kbdElement = document.createElement("kbd");
-  kbdElement.textContent = literal;
-  detailLinkElement.appendChild(kbdElement);
+  detailLinkElement.setAttribute("aria-label", literal);
+
+  if (strokeSvg) {
+    const diagramContainerElement = document.createElement("div");
+    diagramContainerElement.className = "stroke-diagram-container";
+    diagramContainerElement.innerHTML = strokeSvg;
+    detailLinkElement.appendChild(diagramContainerElement);
+  } else {
+    const kbdElement = document.createElement("kbd");
+    kbdElement.textContent = literal;
+    detailLinkElement.appendChild(kbdElement);
+  }
   literalCellElement.appendChild(detailLinkElement);
 
   const readingsCellElement = document.createElement("td");
@@ -123,21 +140,30 @@ function createMissedKanjiRow(literal: string, kanji: Types.Kanji | undefined): 
 }
 
 /**
- * Loads kanji records for missed literals from IndexedDB and populates the
- * missed kanji table.
+ * Loads kanji records (and optionally stroke diagrams) for missed literals
+ * from IndexedDB and populates the missed kanji table.
  *
  * @param {string[]} missedLiterals - Kanji literals answered incorrectly.
+ * @param {boolean} showStrokeDiagrams - When `true`, renders KanjiVG stroke
+ * diagrams instead of plain kanji literals.
  */
-async function renderMissedKanjiTable(missedLiterals: string[]): Promise<void> {
+async function renderMissedKanjiTable(
+  missedLiterals: string[],
+  showStrokeDiagrams: boolean
+): Promise<void> {
   const db = await Loader.initDatabase();
-  const kanjiRecords = await Promise.all(
-    missedLiterals.map(literal => Database.getKanji(db, literal))
-  );
+  const [kanjiRecords, strokeSvgs] = await Promise.all([
+    Promise.all(missedLiterals.map(literal => Database.getKanji(db, literal))),
+    showStrokeDiagrams
+      ? Promise.all(missedLiterals.map(literal => Database.getStrokeDiagramFor(db, literal)))
+      : Promise.resolve(missedLiterals.map(() => null)),
+  ]);
 
   for (let i = 0; i < missedLiterals.length; i++) {
     const literal = missedLiterals[i]!;
     const kanji = kanjiRecords[i];
-    const rowElement = createMissedKanjiRow(literal, kanji);
+    const strokeSvg = strokeSvgs[i] ?? null;
+    const rowElement = createMissedKanjiRow(literal, kanji, strokeSvg);
     staticPageElements.missedTableBodyElement.appendChild(rowElement);
   }
 
@@ -191,7 +217,7 @@ async function init(): Promise<void> {
 
   if (results.missedLiterals.length > 0) {
     try {
-      await renderMissedKanjiTable(results.missedLiterals);
+      await renderMissedKanjiTable(results.missedLiterals, results.showStrokeDiagrams);
     } catch (err) {
       StatusBar.show_error(`Failed to load missed kanji details: ${err}`);
     }

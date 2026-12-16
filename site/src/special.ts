@@ -1,6 +1,8 @@
 /** This code pairs with the content in challenge.html. */
 
 import * as Constants from "./constants.js";
+import * as Database  from "./database.js";
+import * as Loader    from "./loader.js";
 import * as StatusBar from "./statusBar.js";
 import * as Types     from "./types.js";
 
@@ -15,10 +17,17 @@ const staticPageElements = {
 
   strokeSubset: document.getElementById("stroke-subset") as HTMLSelectElement,
   strokeRandomize: document.getElementById("stroke-randomize") as HTMLInputElement,
-  startStrokeReviewButton: document.getElementById("start-stroke-review-button") as HTMLButtonElement
+  startStrokeReviewButton: document.getElementById("start-stroke-review-button") as HTMLButtonElement,
+
+  handwritingContentElement: document.getElementById("handwriting-content") as HTMLSelectElement,
+  handwritingGroupSelectionElement: document.getElementById("handwriting-group-selection") as HTMLFieldSetElement,
+  handwritingDisplaySecondsElement: document.getElementById("handwriting-display-seconds") as HTMLInputElement,
+  handwritingTogglePeekElement: document.getElementById("handwriting-toggle-peek") as HTMLInputElement,
+  handwritingMaxIncorrectElement: document.getElementById("handwriting-max-incorrect") as HTMLInputElement,
+  startHandwritingTestButtonElement: document.getElementById("btn-start-handwriting-test") as HTMLDivElement,
 };
 
-function init () {
+async function init(): Promise<void> {
   for (const [k, v] of Object.entries(staticPageElements)) {
     if (!v) {
       StatusBar.show_error(`Required page element ${k} was not found.`);
@@ -27,17 +36,139 @@ function init () {
   }
 
   attachEventListeners();
+
+  try {
+    const db = await Loader.initDatabase();
+    const userKanjiStates = await Database.getAllUserKanjiStates(db);
+
+    const hasUnderway = userKanjiStates.some(
+      (state) => state.intervalId > Constants.interval.NEW &&
+                 state.intervalId < Constants.interval.COMPLETE
+    );
+    const hasCompleted = userKanjiStates.some(
+      (state) => state.intervalId === Constants.interval.COMPLETE ||
+                 state.intervalId === Constants.interval.SUSPENDED
+    );
+
+    updateSubsetOptions(staticPageElements.contentSelect, hasUnderway, hasCompleted);
+    updateSubsetOptions(staticPageElements.strokeSubset, hasUnderway, hasCompleted);
+    updateSubsetOptions(staticPageElements.handwritingContentElement, hasUnderway, hasCompleted);
+  } catch (err) {
+    StatusBar.show_error(`Failed to check kanji subset availability: ${err}`);
+  }
+
+  toggleGroupSelection();
+  toggleHandwritingGroupSelection();
 }
 
 function attachEventListeners() {
   staticPageElements.contentSelect.addEventListener("change", () => toggleGroupSelection());
+  staticPageElements.groupSelection.addEventListener("change", () => {
+    updateStartButtonState(
+      staticPageElements.contentSelect,
+      staticPageElements.groupSelection,
+      staticPageElements.startButton
+    );
+  });
   staticPageElements.startButton.addEventListener("click", () => startChallenge());
   staticPageElements.startStrokeReviewButton.addEventListener("click", () => startStrokeReview());
+  staticPageElements.handwritingContentElement.addEventListener("change", () => toggleHandwritingGroupSelection());
+  staticPageElements.handwritingGroupSelectionElement.addEventListener("change", () => {
+    updateStartButtonState(
+      staticPageElements.handwritingContentElement,
+      staticPageElements.handwritingGroupSelectionElement,
+      staticPageElements.startHandwritingTestButtonElement
+    );
+  });
+  staticPageElements.startHandwritingTestButtonElement.addEventListener("click", () => startHandwritingTest());
+}
+
+/**
+ * Disables unavailable underway/completed subset options in `selectElement`.
+ * If the currently selected option becomes disabled, falls back to "completed"
+ * when available, or "all" otherwise.
+ *
+ * @param {HTMLSelectElement} selectElement - Subset dropdown to update.
+ * @param {boolean} hasUnderway - Whether the user has any underway kanji.
+ * @param {boolean} hasCompleted - Whether the user has any completed or suspended kanji.
+ */
+function updateSubsetOptions(
+  selectElement: HTMLSelectElement,
+  hasUnderway: boolean,
+  hasCompleted: boolean
+): void {
+  for (const optionElement of Array.from(selectElement.options)) {
+    if (optionElement.value === "underway") {
+      optionElement.disabled = !hasUnderway;
+    } else if (optionElement.value === "completed") {
+      optionElement.disabled = !hasCompleted;
+    } else if (
+      optionElement.value === "underway_completed" ||
+      optionElement.value === "underway_and_completed"
+    ) {
+      optionElement.disabled = !hasUnderway && !hasCompleted;
+    }
+  }
+
+  const selectedOptionElement = selectElement.options[selectElement.selectedIndex];
+  if (selectedOptionElement?.disabled) {
+    selectElement.value = hasCompleted ? "completed" : "all";
+  }
+}
+
+/**
+ * Toggles the disabled state on a Pico `role="button"` element.
+ *
+ * @param {HTMLElement} buttonElement - The `role="button"` element to update.
+ * @param {boolean} disabled - Whether the button should be disabled.
+ */
+function setRoleButtonDisabled(buttonElement: HTMLElement, disabled: boolean): void {
+  if (disabled) {
+    buttonElement.setAttribute("disabled", "");
+    buttonElement.setAttribute("aria-disabled", "true");
+  } else {
+    buttonElement.removeAttribute("disabled");
+    buttonElement.removeAttribute("aria-disabled");
+  }
+}
+
+/**
+ * Disables `startButtonElement` when "specific-groups" is selected and no
+ * group checkboxes are checked in `groupSelectionElement`.
+ *
+ * @param {HTMLSelectElement} selectElement - Subset dropdown for the mode.
+ * @param {HTMLFieldSetElement} groupSelectionElement - Group checkboxes fieldset.
+ * @param {HTMLElement} startButtonElement - Start `role="button"` element.
+ */
+function updateStartButtonState(
+  selectElement: HTMLSelectElement,
+  groupSelectionElement: HTMLFieldSetElement,
+  startButtonElement: HTMLElement
+): void {
+  const isSpecific = selectElement.value === "specific-groups";
+  const hasSelectedGroup = groupSelectionElement.querySelector("input:checked") !== null;
+  setRoleButtonDisabled(startButtonElement, isSpecific && !hasSelectedGroup);
 }
 
 function toggleGroupSelection() {
   const isSpecific = staticPageElements.isSpecificElement.value === "specific-groups";
   staticPageElements.groupSelection.style.display = isSpecific ? "block" : "none";
+  updateStartButtonState(
+    staticPageElements.contentSelect,
+    staticPageElements.groupSelection,
+    staticPageElements.startButton
+  );
+}
+
+/** Shows or hides the curriculum group selector for the handwriting test. */
+function toggleHandwritingGroupSelection() {
+  const isSpecific = staticPageElements.handwritingContentElement.value === "specific-groups";
+  staticPageElements.handwritingGroupSelectionElement.style.display = isSpecific ? "block" : "none";
+  updateStartButtonState(
+    staticPageElements.handwritingContentElement,
+    staticPageElements.handwritingGroupSelectionElement,
+    staticPageElements.startHandwritingTestButtonElement
+  );
 }
 
 async function startChallenge() {
@@ -49,6 +180,9 @@ async function startChallenge() {
   if (content === "specific-groups") {
     groups = Array.from<HTMLInputElement>(document.querySelectorAll("#group-selection input:checked"))
                   .map(cb => cb.value);
+    if (groups.length === 0) {
+      return;
+    }
   }
 
   const params = new URLSearchParams({
@@ -71,6 +205,37 @@ async function startStrokeReview() {
   });
   const params = config.toURLSearchParams();
   window.location.href = `stroke_review.html?${params.toString()}`;
+}
+
+/** Navigates to `handwriting_test.html` with the configured query parameters. */
+function startHandwritingTest() {
+  const content = staticPageElements.handwritingContentElement.value;
+  const displaySeconds = staticPageElements.handwritingDisplaySecondsElement.value;
+  const togglePeek = staticPageElements.handwritingTogglePeekElement.checked;
+  const maxIncorrect = staticPageElements.handwritingMaxIncorrectElement.value;
+
+  let groups: Array<string> = [];
+  if (content === "specific-groups") {
+    groups = Array.from<HTMLInputElement>(
+      document.querySelectorAll("#handwriting-group-selection input:checked")
+    ).map(cb => cb.value);
+    if (groups.length === 0) {
+      return;
+    }
+  }
+
+  const params = new URLSearchParams({
+    content,
+    display_seconds: displaySeconds,
+    toggle_peek: String(togglePeek),
+    max_incorrect: maxIncorrect,
+  });
+
+  if (groups.length > 0) {
+    params.set("groups", groups.join(","));
+  }
+
+  window.location.href = `handwriting_test.html?${params.toString()}`;
 }
 
 init();
