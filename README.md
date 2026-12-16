@@ -8,9 +8,11 @@ see the [Design](#design) section in this readme.
 
 # Local Development
 
-Install the TypeScript compiler and then run it as you please. For example, if
-you installed it via npm and you want to run it in daemon mode, from the root
-of the project:
+Install dependencies via `npm install`. Note that we install wanakana so that
+tsc can find its types, but it is a dev dependency. In production, we vendor
+wanakana.
+
+At the root of the project, run the TypeScript compiler:
 
 ```
 npx tsc --watch
