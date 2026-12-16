@@ -138,6 +138,11 @@
       </article>
 
       <article aria-busy="true" id="kanji-table-placeholder">loading results...</article>
+      <div id="kanji-pagination-top" class="kanji-pagination not-displayed">
+        <button type="button" class="secondary outline" id="pagination-prev-top">Prev</button>
+        <small id="pagination-info-top"></small>
+        <button type="button" class="secondary outline" id="pagination-next-top">Next</button>
+      </div>
       <table id="kanji-table" class="not-displayed">
         <thead>
           <tr>
@@ -150,6 +155,11 @@
         </thead>
         <tbody id="kanji-table-body"></tbody>
       </table>
+      <div id="kanji-pagination-bottom" class="kanji-pagination not-displayed">
+        <button type="button" class="secondary outline" id="pagination-prev-bottom">Prev</button>
+        <small id="pagination-info-bottom"></small>
+        <button type="button" class="secondary outline" id="pagination-next-bottom">Next</button>
+      </div>
     </section>
 
     <dialog id="reschedule-confirm-dialog">

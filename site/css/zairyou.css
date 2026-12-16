@@ -163,10 +163,12 @@ input.okay:focus {
 
 /* Material presentation ---------------------------------------------------- */
 
-/* Useful with `.classList.toggle(".not-displayed", ...)` as a performance
- * optimization over directly changing `style.display`. */
+/* Useful with `.classList.toggle("not-displayed", ...)` as a performance
+ * optimization over directly changing `style.display`. `!important` ensures
+ * this utility hides elements even when another class sets `display: flex`,
+ * `display: grid`, etc. later in the stylesheet. */
 .not-displayed {
-  display: none;
+  display: none !important;
 }
 
 /* Useful when organizing buttons in groups inside a grid. Without this, if
@@ -353,6 +355,20 @@ input.okay:focus {
 
 #kanji-table .select-col input[type="checkbox"] {
   margin-inline-end: 0;
+}
+
+.kanji-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: calc(var(--pico-spacing) * 0.75);
+}
+
+.kanji-pagination button {
+  width: auto;
+  margin-bottom: 0;
+  padding: 0.35rem 0.75rem;
 }
 
 /* End materials rescheduler ------------------------------------------------ */

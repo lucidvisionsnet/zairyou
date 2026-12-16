@@ -6,6 +6,11 @@ import * as Loader from "./loader.js";
 import * as StatusBar from "./statusBar.js";
 import * as Types from "./types.js";
 import * as wanakana from "wanakana";
+// Paginate the kanji table on narrow/mobile viewports: keeping all 2,136 rows
+// and their checkboxes in the DOM at once significantly slows down mobile
+// browsers like iOS Safari (especially when opening native `<select>` pickers).
+const MOBILE_PAGE_SIZE = 50;
+const mobileMediaQuery = window.matchMedia("(max-width: 768px)");
 let db = null;
 // In-memory caches loaded on `init()` so filtering all 2,136 kanji is instant
 // without issuing per-row IndexedDB reads.
@@ -13,6 +18,10 @@ let allKanjiMap = new Map();
 let userKanjiMap = new Map();
 const groupByLiteral = new Map();
 let radicalMap = {};
+// Full curriculum-ordered literal list and the current filtered subset.
+let orderedLiterals = [];
+let filteredLiterals = [];
+let currentPage = 0;
 // Tracks literals selected in Reschedule Mode across filter changes.
 const selectedLiterals = new Set();
 const staticPageElements = {
@@ -31,6 +40,14 @@ const staticPageElements = {
     rescheduleDueNowElement: document.getElementById("reschedule-due-now"),
     rescheduleButtonElement: document.getElementById("reschedule-button"),
     kanjiTablePlaceholderElement: document.getElementById("kanji-table-placeholder"),
+    kanjiPaginationTopElement: document.getElementById("kanji-pagination-top"),
+    paginationPrevTopElement: document.getElementById("pagination-prev-top"),
+    paginationInfoTopElement: document.getElementById("pagination-info-top"),
+    paginationNextTopElement: document.getElementById("pagination-next-top"),
+    kanjiPaginationBottomElement: document.getElementById("kanji-pagination-bottom"),
+    paginationPrevBottomElement: document.getElementById("pagination-prev-bottom"),
+    paginationInfoBottomElement: document.getElementById("pagination-info-bottom"),
+    paginationNextBottomElement: document.getElementById("pagination-next-bottom"),
     kanjiTableElement: document.getElementById("kanji-table"),
     kanjiTableBodyElement: document.getElementById("kanji-table-body"),
     selectAllVisibleElement: document.getElementById("select-all-visible"),
@@ -149,6 +166,14 @@ function attachEventListeners() {
     staticPageElements.selectAllVisibleElement.addEventListener("change", () => {
         toggleSelectAllVisible(staticPageElements.selectAllVisibleElement.checked);
     });
+    staticPageElements.paginationPrevTopElement.addEventListener("click", () => changePage(-1, false));
+    staticPageElements.paginationNextTopElement.addEventListener("click", () => changePage(1, false));
+    staticPageElements.paginationPrevBottomElement.addEventListener("click", () => changePage(-1, true));
+    staticPageElements.paginationNextBottomElement.addEventListener("click", () => changePage(1, true));
+    mobileMediaQuery.addEventListener("change", () => {
+        currentPage = 0;
+        renderCurrentKanjiRows();
+    });
     staticPageElements.kanjiTableBodyElement.addEventListener("change", (event) => {
         const target = event.target;
         if (!target || !target.classList.contains("kanji-select")) {
@@ -199,46 +224,86 @@ async function loadMaterialAndRenderTables() {
     userKanjiMap = new Map(userKanjiList.map(u => [u.literal, u]));
     radicalMap = Object.fromEntries(radicalsList.map(r => [r.glyph, r.number]));
     groupByLiteral.clear();
+    orderedLiterals = [];
     for (const [groupKey, literals] of Object.entries(curriculum)) {
         for (const literal of literals) {
             groupByLiteral.set(literal, groupKey);
+            orderedLiterals.push(literal);
         }
     }
-    renderKanjiTable(curriculum);
+    filteredLiterals = orderedLiterals;
+    currentPage = 0;
+    renderCurrentKanjiRows();
     renderRadicalsTable(radicalsList);
 }
 /**
- * Renders the full kanji table in curriculum order.
+ * Advances or rewinds the current mobile kanji table page by `delta`.
  *
- * @param {Types.Curriculum} curriculum - Curriculum mapping group keys to kanji
- * literal arrays.
+ * @param {number} delta - Page offset (e.g., `-1` for previous, `1` for next).
+ * @param {boolean} scrollToTop - When `true`, scrolls the top pagination bar
+ * into view after rendering the new page.
  */
-function renderKanjiTable(curriculum) {
+function changePage(delta, scrollToTop) {
+    const totalPages = Math.max(1, Math.ceil(filteredLiterals.length / MOBILE_PAGE_SIZE));
+    const nextPage = Math.min(Math.max(0, currentPage + delta), totalPages - 1);
+    if (nextPage === currentPage) {
+        return;
+    }
+    currentPage = nextPage;
+    renderCurrentKanjiRows();
+    if (scrollToTop) {
+        staticPageElements.kanjiPaginationTopElement.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+}
+/**
+ * Renders the currently active slice of `filteredLiterals` into
+ * `#kanji-table-body`. On mobile (`<= 768px`), paginates to `MOBILE_PAGE_SIZE`
+ * rows so iOS Safari does not have to scan thousands of checkboxes in the DOM.
+ * On desktop, renders all `filteredLiterals` without pagination.
+ */
+function renderCurrentKanjiRows() {
+    const isMobile = mobileMediaQuery.matches;
+    const totalCount = filteredLiterals.length;
+    const totalPages = isMobile ? Math.max(1, Math.ceil(totalCount / MOBILE_PAGE_SIZE)) : 1;
+    currentPage = isMobile ? Math.min(Math.max(0, currentPage), totalPages - 1) : 0;
+    const slice = isMobile
+        ? filteredLiterals.slice(currentPage * MOBILE_PAGE_SIZE, (currentPage + 1) * MOBILE_PAGE_SIZE)
+        : filteredLiterals;
     let html = "";
-    Object.entries(curriculum).forEach(([_, curriculumGroup]) => {
-        curriculumGroup.forEach(literal => {
-            const kanjiState = userKanjiMap.get(literal);
-            const interval = kanjiState ? kanjiState.intervalId : Constants.interval.NEW;
-            let intervalText = "Unknown";
-            if (interval >= Constants.interval.NEW) {
-                intervalText = Constants.intervalDisplay[interval];
-            }
-            html += `
-        <tr data-literal="${literal}">
-          <td class="select-col">
-            <input type="checkbox" class="kanji-select" data-literal="${literal}" aria-label="Select ${literal}" />
-          </td>
-          <td>
-            <a href="material_detail.html?type=kanji&literal=${literal}">
-              <kbd>${literal}</kbd>
-            </a>
-          </td>
-          <td class="interval-cell">${intervalText}</td>
-        </tr>
-      `;
-        });
-    });
+    for (const literal of slice) {
+        const kanjiState = userKanjiMap.get(literal);
+        const interval = kanjiState ? kanjiState.intervalId : Constants.interval.NEW;
+        let intervalText = "Unknown";
+        if (interval >= Constants.interval.NEW) {
+            intervalText = Constants.intervalDisplay[interval];
+        }
+        const checkedAttr = selectedLiterals.has(literal) ? " checked" : "";
+        html += `
+      <tr data-literal="${literal}">
+        <td class="select-col">
+          <input type="checkbox" class="kanji-select" data-literal="${literal}" aria-label="Select ${literal}"${checkedAttr} />
+        </td>
+        <td>
+          <a href="material_detail.html?type=kanji&literal=${literal}">
+            <kbd>${literal}</kbd>
+          </a>
+        </td>
+        <td class="interval-cell">${intervalText}</td>
+      </tr>
+    `;
+    }
     staticPageElements.kanjiTableBodyElement.innerHTML = html;
+    const showPagination = isMobile && totalPages > 1;
+    const pageLabel = `Page ${currentPage + 1} of ${totalPages} (${totalCount})`;
+    staticPageElements.kanjiPaginationTopElement.classList.toggle("not-displayed", !showPagination);
+    staticPageElements.kanjiPaginationBottomElement.classList.toggle("not-displayed", !showPagination);
+    staticPageElements.paginationInfoTopElement.textContent = pageLabel;
+    staticPageElements.paginationInfoBottomElement.textContent = pageLabel;
+    staticPageElements.paginationPrevTopElement.disabled = currentPage === 0;
+    staticPageElements.paginationPrevBottomElement.disabled = currentPage === 0;
+    staticPageElements.paginationNextTopElement.disabled = currentPage >= totalPages - 1;
+    staticPageElements.paginationNextBottomElement.disabled = currentPage >= totalPages - 1;
+    updateSelectionUI();
 }
 /**
  * Renders the Kangxi radicals table, omitting radicals with zero jouyou kanji.
@@ -286,28 +351,22 @@ function clearSelection() {
     updateSelectionUI();
 }
 /**
- * Selects or deselects all currently visible (unfiltered) kanji rows.
+ * Selects or deselects all currently matching (filtered) kanji across all pages.
  *
- * @param {boolean} selected - `true` to select visible rows; `false` to deselect.
+ * @param {boolean} selected - `true` to select matching kanji; `false` to deselect.
  */
 function toggleSelectAllVisible(selected) {
-    const rows = staticPageElements.kanjiTableBodyElement.querySelectorAll("tr");
-    for (const row of rows) {
-        if (row.classList.contains("not-displayed")) {
-            continue;
-        }
-        const literal = row.dataset["literal"];
-        const checkboxElement = row.querySelector(".kanji-select");
-        if (!literal || !checkboxElement) {
-            continue;
-        }
-        checkboxElement.checked = selected;
+    for (const literal of filteredLiterals) {
         if (selected) {
             selectedLiterals.add(literal);
         }
         else {
             selectedLiterals.delete(literal);
         }
+    }
+    const checkboxes = staticPageElements.kanjiTableBodyElement.querySelectorAll(".kanji-select");
+    for (const checkboxElement of checkboxes) {
+        checkboxElement.checked = selected;
     }
     updateSelectionUI();
 }
@@ -320,23 +379,17 @@ function updateSelectionUI() {
     staticPageElements.selectedCountElement.textContent = `${count} selected`;
     staticPageElements.clearSelectionLinkElement.classList.toggle("not-displayed", count === 0);
     staticPageElements.rescheduleButtonElement.disabled = count === 0;
-    let visibleCount = 0;
-    let visibleSelectedCount = 0;
-    const rows = staticPageElements.kanjiTableBodyElement.querySelectorAll("tr");
-    for (const row of rows) {
-        if (row.classList.contains("not-displayed")) {
-            continue;
-        }
-        visibleCount++;
-        const literal = row.dataset["literal"];
-        if (literal && selectedLiterals.has(literal)) {
-            visibleSelectedCount++;
+    const matchingCount = filteredLiterals.length;
+    let matchingSelectedCount = 0;
+    for (const literal of filteredLiterals) {
+        if (selectedLiterals.has(literal)) {
+            matchingSelectedCount++;
         }
     }
     staticPageElements.selectAllVisibleElement.checked =
-        visibleCount > 0 && visibleSelectedCount === visibleCount;
+        matchingCount > 0 && matchingSelectedCount === matchingCount;
     staticPageElements.selectAllVisibleElement.indeterminate =
-        visibleSelectedCount > 0 && visibleSelectedCount < visibleCount;
+        matchingSelectedCount > 0 && matchingSelectedCount < matchingCount;
 }
 /** Resets all group, interval, and search filters and restores all kanji rows. */
 function clearFilters() {
@@ -399,14 +452,8 @@ function filterKanjiTable() {
                 return;
         }
     }
-    let matches = 0;
-    const rows = staticPageElements.kanjiTableBodyElement.querySelectorAll("tr");
-    for (const row of rows) {
-        const literal = row.dataset["literal"];
-        if (!literal) {
-            StatusBar.show_error("Can't filter the kanji table: a row is missing its data literal.");
-            break;
-        }
+    const nextFiltered = [];
+    for (const literal of orderedLiterals) {
         const kanji = allKanjiMap.get(literal);
         if (!kanji) {
             StatusBar.show_error(`Can't filter the kanji table: no kanji info for ${literal}.`);
@@ -416,15 +463,17 @@ function filterKanjiTable() {
         const kanjiState = userKanjiMap.get(literal);
         const currentInterval = kanjiState ? kanjiState.intervalId : Constants.interval.NEW;
         const matchesInterval = selectedInterval === null || currentInterval === selectedInterval;
-        const match = matchesGroup && matchesInterval && textFilter(kanji);
-        matches += match ? 1 : 0;
-        row.classList.toggle("not-displayed", !match);
+        if (matchesGroup && matchesInterval && textFilter(kanji)) {
+            nextFiltered.push(literal);
+        }
     }
+    filteredLiterals = nextFiltered;
+    currentPage = 0;
     const hasActiveFilter = selectedGroup !== "" || selectedInterval !== null || normalizedCriteria.length > 0;
     staticPageElements.filterStatusElement.classList.toggle("not-displayed", !hasActiveFilter);
-    staticPageElements.filterStatusElement.textContent = `matches: ${matches}`;
+    staticPageElements.filterStatusElement.textContent = `matches: ${filteredLiterals.length}`;
     staticPageElements.clearFiltersLinkElement.classList.toggle("not-displayed", !hasActiveFilter);
-    updateSelectionUI();
+    renderCurrentKanjiRows();
 }
 /**
  * Populates and opens the confirmation `<dialog>` summarizing the pending
@@ -536,11 +585,6 @@ async function executeReschedule() {
         });
         for (const updatedState of updatedStates) {
             userKanjiMap.set(updatedState.literal, updatedState);
-            const row = staticPageElements.kanjiTableBodyElement.querySelector(`tr[data-literal="${updatedState.literal}"]`);
-            const intervalCellElement = row?.querySelector(".interval-cell");
-            if (intervalCellElement) {
-                intervalCellElement.textContent = intervalLabel;
-            }
         }
         clearSelection();
         filterKanjiTable();
