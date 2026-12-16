@@ -90,6 +90,7 @@ function createMissedKanjiRow(literal, kanji, strokeSvg) {
     detailLinkElement.href = `material_detail.html?type=kanji&literal=${encodeURIComponent(literal)}`;
     detailLinkElement.setAttribute("aria-label", literal);
     if (strokeSvg) {
+        detailLinkElement.className = "stroke-diagram-link";
         const diagramContainerElement = document.createElement("div");
         diagramContainerElement.className = "stroke-diagram-container";
         diagramContainerElement.innerHTML = strokeSvg;

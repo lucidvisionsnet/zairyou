@@ -187,6 +187,22 @@ input.okay:focus {
   border-left-color: color-mix(in srgb, var(--pico-primary-inverse) 25%, transparent);
 }
 
+/* Undo Pico's anchor overrides (--pico-color: primary, --pico-background-color:
+ * transparent, underline) so linked KanjiVG stroke diagrams match kanji info. */
+.stroke-diagram-link {
+  display: inline-block;
+  --pico-color: inherit;
+  --pico-background-color: inherit;
+  background-color: transparent;
+  color: var(--pico-color);
+  text-decoration: none;
+}
+
+.stroke-diagram-link:is(:hover, :active, :focus) {
+  --pico-color: inherit;
+  text-decoration: none;
+}
+
 .stroke-diagram-container svg {
   width: 200px;
   height: 200px;
