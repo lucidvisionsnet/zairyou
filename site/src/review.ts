@@ -431,6 +431,7 @@ async function renderItemInfo() {
   // if we are testing for a specific component.
   if (appState.state === "learn") {
     config = new ItemHTML.KanjiInfoConfig({
+      elements: true,
       meanings: true,
       readings: true,
       radical: true,
