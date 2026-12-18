@@ -161,7 +161,13 @@ async function init() {
         appState.state = "review";
         appState.queue = await loadChallengeBatch();
         config.allowAnswerOverride = true;
-        appState.review.missesRemaining = Number(params.get("max_incorrect")) - 1;
+        const maxIncorrectParam = params.get("max_incorrect");
+        if (maxIncorrectParam !== null) {
+            const parsedMaxIncorrect = parseInt(maxIncorrectParam, 10);
+            if (Number.isInteger(parsedMaxIncorrect) && parsedMaxIncorrect >= 1) {
+                appState.review.missesRemaining = parsedMaxIncorrect - 1;
+            }
+        }
     }
     else {
         // If you update logic here, confirm state/config parity with the transition
@@ -524,16 +530,16 @@ async function advance() {
                 return;
             }
         }
-        // `missesRemaining` implies we are in a custom review mode, like challenge
-        // mode. Don't touch write progress to the database in this mode.
     }
-    else if (itemSuspended) {
-        await saveSuspendedResult(appState.currentItem);
-        const currentItemIndex = appState.queue.indexOf(appState.currentItem);
-        appState.queue.splice(currentItemIndex, 1);
-    }
-    else if (appState.currentItem.reading.accepted && appState.currentItem.meaning.accepted) {
-        await saveReviewResult(appState.currentItem);
+    if (config.saveReviewResult) {
+        if (itemSuspended) {
+            await saveSuspendedResult(appState.currentItem);
+            const currentItemIndex = appState.queue.indexOf(appState.currentItem);
+            appState.queue.splice(currentItemIndex, 1);
+        }
+        else if (appState.currentItem.reading.accepted && appState.currentItem.meaning.accepted) {
+            await saveReviewResult(appState.currentItem);
+        }
     }
     // @perf(orphen): Clumsy to call this here. Track done-state globally instead?
     if (getNextItem() === null) {
@@ -925,13 +931,7 @@ function showCurrentItem() {
         staticPageElements.finishLink.style.display = "";
         staticPageElements.overrideButton.classList.add("disabled");
         staticPageElements.suspendButton.style.display = config.allowSuspend ? "" : "none";
-        let statusVerb = "";
-        if (appState.review.missesRemaining !== null) {
-            statusVerb = "Completed";
-        }
-        else {
-            statusVerb = "Reviewed";
-        }
+        const statusVerb = config.saveReviewResult ? "Reviewed" : "Completed";
         staticPageElements.progressLabel.textContent = `${statusVerb}: ${getCompletedCount()} / ${appState.queue.length}`;
         if (appState.review.missesRemaining !== null) {
             staticPageElements.progressLabel.textContent += `; Misses remaining: ${appState.review.missesRemaining}`;

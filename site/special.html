@@ -111,8 +111,11 @@
         <option value="reading">Reading Only</option>
       </select>
 
-      <label><strong>Stop after N incorrect answers</strong></label>
-      <input type="number" id="max-incorrect" min="1" value="3">
+      <label>
+        <input type="checkbox" role="switch" id="challenge-limit-incorrect" />
+        <strong>Stop after N incorrect answers</strong>
+      </label>
+      <input type="number" id="max-incorrect" min="1" value="3" disabled>
 
       <div role="button" id="btn-start-kanji-challenge">Start</div>
     </section>
@@ -203,8 +206,11 @@
         </label>
       </fieldset>
 
-      <label><strong>Stop after N incorrect answers</strong></label>
-      <input type="number" id="handwriting-max-incorrect" min="1" value="3">
+      <label>
+        <input type="checkbox" role="switch" id="handwriting-limit-incorrect" />
+        <strong>Stop after N incorrect answers</strong>
+      </label>
+      <input type="number" id="handwriting-max-incorrect" min="1" value="3" disabled>
 
       <div role="button" id="btn-start-handwriting-test">Start</div>
     </section>

@@ -10,6 +10,7 @@ const staticPageElements = {
     isSpecificElement: document.getElementById("challenge-content"),
     contentElement: document.getElementById("challenge-content"),
     componentElement: document.getElementById("challenge-component"),
+    challengeLimitIncorrectElement: document.getElementById("challenge-limit-incorrect"),
     maxIncorrectElement: document.getElementById("max-incorrect"),
     startButton: document.getElementById("btn-start-kanji-challenge"),
     strokeSubset: document.getElementById("stroke-subset"),
@@ -19,6 +20,7 @@ const staticPageElements = {
     handwritingGroupSelectionElement: document.getElementById("handwriting-group-selection"),
     handwritingDisplaySecondsElement: document.getElementById("handwriting-display-seconds"),
     handwritingTogglePeekElement: document.getElementById("handwriting-toggle-peek"),
+    handwritingLimitIncorrectElement: document.getElementById("handwriting-limit-incorrect"),
     handwritingMaxIncorrectElement: document.getElementById("handwriting-max-incorrect"),
     startHandwritingTestButtonElement: document.getElementById("btn-start-handwriting-test"),
 };
@@ -46,17 +48,25 @@ async function init() {
     }
     toggleGroupSelection();
     toggleHandwritingGroupSelection();
+    staticPageElements.maxIncorrectElement.disabled = !staticPageElements.challengeLimitIncorrectElement.checked;
+    staticPageElements.handwritingMaxIncorrectElement.disabled = !staticPageElements.handwritingLimitIncorrectElement.checked;
 }
 function attachEventListeners() {
     staticPageElements.contentSelect.addEventListener("change", () => toggleGroupSelection());
     staticPageElements.groupSelection.addEventListener("change", () => {
         updateStartButtonState(staticPageElements.contentSelect, staticPageElements.groupSelection, staticPageElements.startButton);
     });
+    staticPageElements.challengeLimitIncorrectElement.addEventListener("change", () => {
+        staticPageElements.maxIncorrectElement.disabled = !staticPageElements.challengeLimitIncorrectElement.checked;
+    });
     staticPageElements.startButton.addEventListener("click", () => startChallenge());
     staticPageElements.startStrokeReviewButton.addEventListener("click", () => startStrokeReview());
     staticPageElements.handwritingContentElement.addEventListener("change", () => toggleHandwritingGroupSelection());
     staticPageElements.handwritingGroupSelectionElement.addEventListener("change", () => {
         updateStartButtonState(staticPageElements.handwritingContentElement, staticPageElements.handwritingGroupSelectionElement, staticPageElements.startHandwritingTestButtonElement);
+    });
+    staticPageElements.handwritingLimitIncorrectElement.addEventListener("change", () => {
+        staticPageElements.handwritingMaxIncorrectElement.disabled = !staticPageElements.handwritingLimitIncorrectElement.checked;
     });
     staticPageElements.startHandwritingTestButtonElement.addEventListener("click", () => startHandwritingTest());
 }
@@ -142,8 +152,10 @@ async function startChallenge() {
     const params = new URLSearchParams({
         content: content,
         component: component,
-        max_incorrect: maxIncorrect
     });
+    if (staticPageElements.challengeLimitIncorrectElement.checked) {
+        params.set("max_incorrect", maxIncorrect);
+    }
     if (groups.length) {
         params.append("groups", groups.join(","));
     }
@@ -174,8 +186,10 @@ function startHandwritingTest() {
         content,
         display_seconds: displaySeconds,
         toggle_peek: String(togglePeek),
-        max_incorrect: maxIncorrect,
     });
+    if (staticPageElements.handwritingLimitIncorrectElement.checked) {
+        params.set("max_incorrect", maxIncorrect);
+    }
     if (groups.length > 0) {
         params.set("groups", groups.join(","));
     }

@@ -61,10 +61,16 @@ async function init() {
         displayDurationMs = parsedDisplaySeconds * 1000;
     }
     togglePeek = params.get("toggle_peek") !== "false";
-    const parsedMaxIncorrect = parseInt(params.get("max_incorrect") ?? "", 10);
-    maxIncorrect = Number.isInteger(parsedMaxIncorrect) && parsedMaxIncorrect >= 1
-        ? parsedMaxIncorrect
-        : DEFAULT_MAX_INCORRECT;
+    const maxIncorrectParam = params.get("max_incorrect");
+    if (maxIncorrectParam !== null) {
+        const parsedMaxIncorrect = parseInt(maxIncorrectParam, 10);
+        maxIncorrect = Number.isInteger(parsedMaxIncorrect) && parsedMaxIncorrect >= 1
+            ? parsedMaxIncorrect
+            : DEFAULT_MAX_INCORRECT;
+    }
+    else {
+        maxIncorrect = null;
+    }
     try {
         const [allKanjiList, allStrokeDiagrams, batch] = await Promise.all([
             Database.getAllKanji(db),
@@ -192,8 +198,11 @@ function formatPrimaryReadings(kanji) {
 }
 /** Updates the progress header text with completed count and misses count. */
 function updateProgressDisplay() {
+    const missesText = maxIncorrect !== null
+        ? `Misses: ${missedLiterals.length}/${maxIncorrect}`
+        : `Misses: ${missedLiterals.length}`;
     staticPageElements.progressElement.textContent =
-        `Completed: ${completedCount}/${queue.length}; Misses: ${missedLiterals.length}/${maxIncorrect}`;
+        `Completed: ${completedCount}/${queue.length}; ${missesText}`;
 }
 /** Cancels any active reference-kanji hide timer. */
 function cancelReferenceTimer() {
@@ -515,7 +524,7 @@ function advance() {
     if (!isGraded) {
         return;
     }
-    if (missedLiterals.length >= maxIncorrect) {
+    if (maxIncorrect !== null && missedLiterals.length >= maxIncorrect) {
         navigateToResults();
         return;
     }
