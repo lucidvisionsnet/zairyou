@@ -3,7 +3,6 @@ import * as Constants from "./constants.js";
 import * as Database from "./database.js";
 import * as Loader from "./loader.js";
 import * as StatusBar from "./statusBar.js";
-import * as Types from "./types.js";
 const staticPageElements = {
     contentSelect: document.getElementById("challenge-content"),
     groupSelection: document.getElementById("group-selection"),
@@ -13,9 +12,9 @@ const staticPageElements = {
     challengeLimitIncorrectElement: document.getElementById("challenge-limit-incorrect"),
     maxIncorrectElement: document.getElementById("max-incorrect"),
     startButton: document.getElementById("btn-start-kanji-challenge"),
-    strokeSubset: document.getElementById("stroke-subset"),
-    strokeRandomize: document.getElementById("stroke-randomize"),
-    startStrokeReviewButton: document.getElementById("start-stroke-review-button"),
+    practiceContentElement: document.getElementById("practice-content"),
+    practiceRandomizeElement: document.getElementById("practice-randomize"),
+    startHandwritingPracticeButtonElement: document.getElementById("btn-start-handwriting-practice"),
     handwritingContentElement: document.getElementById("handwriting-content"),
     handwritingGroupSelectionElement: document.getElementById("handwriting-group-selection"),
     handwritingDisplaySecondsElement: document.getElementById("handwriting-display-seconds"),
@@ -40,7 +39,7 @@ async function init() {
         const hasCompleted = userKanjiStates.some((state) => state.intervalId === Constants.interval.COMPLETE ||
             state.intervalId === Constants.interval.SUSPENDED);
         updateSubsetOptions(staticPageElements.contentSelect, hasUnderway, hasCompleted);
-        updateSubsetOptions(staticPageElements.strokeSubset, hasUnderway, hasCompleted);
+        updateSubsetOptions(staticPageElements.practiceContentElement, hasUnderway, hasCompleted);
         updateSubsetOptions(staticPageElements.handwritingContentElement, hasUnderway, hasCompleted);
     }
     catch (err) {
@@ -60,7 +59,7 @@ function attachEventListeners() {
         staticPageElements.maxIncorrectElement.disabled = !staticPageElements.challengeLimitIncorrectElement.checked;
     });
     staticPageElements.startButton.addEventListener("click", () => startChallenge());
-    staticPageElements.startStrokeReviewButton.addEventListener("click", () => startStrokeReview());
+    staticPageElements.startHandwritingPracticeButtonElement.addEventListener("click", () => startHandwritingPractice());
     staticPageElements.handwritingContentElement.addEventListener("change", () => toggleHandwritingGroupSelection());
     staticPageElements.handwritingGroupSelectionElement.addEventListener("change", () => {
         updateStartButtonState(staticPageElements.handwritingContentElement, staticPageElements.handwritingGroupSelectionElement, staticPageElements.startHandwritingTestButtonElement);
@@ -87,8 +86,7 @@ function updateSubsetOptions(selectElement, hasUnderway, hasCompleted) {
         else if (optionElement.value === "completed") {
             optionElement.disabled = !hasCompleted;
         }
-        else if (optionElement.value === "underway_completed" ||
-            optionElement.value === "underway_and_completed") {
+        else if (optionElement.value === "underway_completed") {
             optionElement.disabled = !hasUnderway && !hasCompleted;
         }
     }
@@ -161,13 +159,14 @@ async function startChallenge() {
     }
     window.location.href = `review.html?mode=${Constants.reviewModeUrlParam.CHALLENGE}&${params.toString()}`;
 }
-async function startStrokeReview() {
-    const config = new Types.StrokeReviewConfig({
-        subset: staticPageElements.strokeSubset.value,
-        randomize: staticPageElements.strokeRandomize.checked,
+/** Navigates to `handwriting_test.html` in practice mode with the configured parameters. */
+function startHandwritingPractice() {
+    const params = new URLSearchParams({
+        mode: Constants.handwritingModeUrlParam.PRACTICE,
+        content: staticPageElements.practiceContentElement.value,
+        randomize: String(staticPageElements.practiceRandomizeElement.checked),
     });
-    const params = config.toURLSearchParams();
-    window.location.href = `stroke_review.html?${params.toString()}`;
+    window.location.href = `handwriting_test.html?${params.toString()}`;
 }
 /** Navigates to `handwriting_test.html` with the configured query parameters. */
 function startHandwritingTest() {

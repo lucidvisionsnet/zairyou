@@ -4,7 +4,6 @@ import * as Constants from "./constants.js";
 import * as Database  from "./database.js";
 import * as Loader    from "./loader.js";
 import * as StatusBar from "./statusBar.js";
-import * as Types     from "./types.js";
 
 const staticPageElements = {
   contentSelect: document.getElementById("challenge-content") as HTMLSelectElement,
@@ -16,9 +15,9 @@ const staticPageElements = {
   maxIncorrectElement: document.getElementById("max-incorrect") as HTMLInputElement,
   startButton: document.getElementById("btn-start-kanji-challenge") as HTMLButtonElement,
 
-  strokeSubset: document.getElementById("stroke-subset") as HTMLSelectElement,
-  strokeRandomize: document.getElementById("stroke-randomize") as HTMLInputElement,
-  startStrokeReviewButton: document.getElementById("start-stroke-review-button") as HTMLButtonElement,
+  practiceContentElement: document.getElementById("practice-content") as HTMLSelectElement,
+  practiceRandomizeElement: document.getElementById("practice-randomize") as HTMLInputElement,
+  startHandwritingPracticeButtonElement: document.getElementById("btn-start-handwriting-practice") as HTMLDivElement,
 
   handwritingContentElement: document.getElementById("handwriting-content") as HTMLSelectElement,
   handwritingGroupSelectionElement: document.getElementById("handwriting-group-selection") as HTMLFieldSetElement,
@@ -53,7 +52,7 @@ async function init(): Promise<void> {
     );
 
     updateSubsetOptions(staticPageElements.contentSelect, hasUnderway, hasCompleted);
-    updateSubsetOptions(staticPageElements.strokeSubset, hasUnderway, hasCompleted);
+    updateSubsetOptions(staticPageElements.practiceContentElement, hasUnderway, hasCompleted);
     updateSubsetOptions(staticPageElements.handwritingContentElement, hasUnderway, hasCompleted);
   } catch (err) {
     StatusBar.show_error(`Failed to check kanji subset availability: ${err}`);
@@ -78,7 +77,7 @@ function attachEventListeners() {
     staticPageElements.maxIncorrectElement.disabled = !staticPageElements.challengeLimitIncorrectElement.checked;
   });
   staticPageElements.startButton.addEventListener("click", () => startChallenge());
-  staticPageElements.startStrokeReviewButton.addEventListener("click", () => startStrokeReview());
+  staticPageElements.startHandwritingPracticeButtonElement.addEventListener("click", () => startHandwritingPractice());
   staticPageElements.handwritingContentElement.addEventListener("change", () => toggleHandwritingGroupSelection());
   staticPageElements.handwritingGroupSelectionElement.addEventListener("change", () => {
     updateStartButtonState(
@@ -112,10 +111,7 @@ function updateSubsetOptions(
       optionElement.disabled = !hasUnderway;
     } else if (optionElement.value === "completed") {
       optionElement.disabled = !hasCompleted;
-    } else if (
-      optionElement.value === "underway_completed" ||
-      optionElement.value === "underway_and_completed"
-    ) {
+    } else if (optionElement.value === "underway_completed") {
       optionElement.disabled = !hasUnderway && !hasCompleted;
     }
   }
@@ -211,13 +207,14 @@ async function startChallenge() {
   window.location.href = `review.html?mode=${Constants.reviewModeUrlParam.CHALLENGE}&${params.toString()}`;
 }
 
-async function startStrokeReview() {
-  const config = new Types.StrokeReviewConfig({
-    subset: staticPageElements.strokeSubset.value as Types.StrokeReviewSubset,
-    randomize: staticPageElements.strokeRandomize.checked,
+/** Navigates to `handwriting_test.html` in practice mode with the configured parameters. */
+function startHandwritingPractice() {
+  const params = new URLSearchParams({
+    mode: Constants.handwritingModeUrlParam.PRACTICE,
+    content: staticPageElements.practiceContentElement.value,
+    randomize: String(staticPageElements.practiceRandomizeElement.checked),
   });
-  const params = config.toURLSearchParams();
-  window.location.href = `stroke_review.html?${params.toString()}`;
+  window.location.href = `handwriting_test.html?${params.toString()}`;
 }
 
 /** Navigates to `handwriting_test.html` with the configured query parameters. */

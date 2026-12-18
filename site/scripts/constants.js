@@ -77,6 +77,11 @@ export const resultsSourceUrlParam = {
     CHALLENGE: "challenge",
     HANDWRITING: "handwriting",
 };
+/** Mode values passed to handwriting_test.html via the `mode` query parameter. */
+export const handwritingModeUrlParam = {
+    TEST: "test",
+    PRACTICE: "practice",
+};
 /** Group names. */
 export const group = {
     G1: "group_1",

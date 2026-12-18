@@ -88,21 +88,3 @@ export type UserState = {
   /** A map of kanji literal to kanji state. */
   kanji: Record<string, KanjiState>;
 };
-
-export type StrokeReviewSubset = "underway" | "completed" | "underway_and_completed" | "all";
-
-export class StrokeReviewConfig {
-  subset: StrokeReviewSubset = "all";
-  randomize: boolean = false;
-
-  constructor(props?: Partial<StrokeReviewConfig>) {
-    if (props) {
-      Object.assign(this, props);
-    }
-  }
-
-  toURLSearchParams(): URLSearchParams {
-    const filteredEntries = Object.entries(this).filter(([_, v]) => v != null);
-    return new URLSearchParams(filteredEntries);
-  }
-};

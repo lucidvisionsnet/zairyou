@@ -120,31 +120,31 @@
       <div role="button" id="btn-start-kanji-challenge">Start</div>
     </section>
     <section>
-      <h2>Kanji Stroke Review</h2>
+      <h2>Kanji Handwriting Practice</h2>
 
       <p>
-        View larger stroke diagrams for individual kanji. This feature comes in
-        handy when writing out the kanji. If using a keyboard, you can advance
-        through the kanji by pressing <kbd>Enter</kbd>. Kanji are presented in
-        curriculum order if not randomized. Configure the kanji subset below.
+        Practice writing kanji with the stroke diagram kept visible on screen.
+        Draw the kanji and select the matching suggestion to advance. Kanji are
+        presented in curriculum order if not randomized. Results do not affect
+        your SRS progress.
       </p>
 
       <label><strong>Kanji Subset</strong></label>
-      <select id="stroke-subset">
+      <select id="practice-content">
         <option value="underway">Underway</option>
         <option value="completed">Completed</option>
-        <option value="underway_and_completed">Underway and Completed</option>
+        <option value="underway_completed">Underway and Completed</option>
         <option value="all">All</option>
       </select>
 
       <fieldset>
         <label>
-          <input type="checkbox" role="switch" name="randomize" id="stroke-randomize" />
+          <input type="checkbox" role="switch" name="randomize" id="practice-randomize" />
           Randomize
         </label>
       </fieldset>
 
-      <div role="button" id="start-stroke-review-button">Start</div>
+      <div role="button" id="btn-start-handwriting-practice">Start</div>
     </section>
     <section>
       <h2>Kanji Handwriting Test</h2>

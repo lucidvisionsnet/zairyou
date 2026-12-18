@@ -24,6 +24,7 @@ let correctCount = 0;
 const missedLiterals: string[] = [];
 let maxIncorrect: number | null = DEFAULT_MAX_INCORRECT;
 let displayDurationMs = DEFAULT_DISPLAY_SECONDS * 1000;
+let isPracticeMode = false;
 let togglePeek = true;
 
 let isGraded = false;
@@ -73,8 +74,9 @@ async function init(): Promise<void> {
   }
   togglePeek = params.get("toggle_peek") !== "false";
 
+  isPracticeMode = params.get("mode") === Constants.handwritingModeUrlParam.PRACTICE;
   const maxIncorrectParam = params.get("max_incorrect");
-  if (maxIncorrectParam !== null) {
+  if (!isPracticeMode && maxIncorrectParam !== null) {
     const parsedMaxIncorrect = parseInt(maxIncorrectParam, 10);
     maxIncorrect = Number.isInteger(parsedMaxIncorrect) && parsedMaxIncorrect >= 1
       ? parsedMaxIncorrect
@@ -92,7 +94,8 @@ async function init(): Promise<void> {
 
     kanjiMap = new Map(allKanjiList.map((k) => [k.literal, k]));
     strokeDiagramMap = new Map(allStrokeDiagrams.map((record) => [record.literal, record.svg]));
-    queue = BatchBuilder.shuffle(batch);
+    const shouldShuffle = !isPracticeMode || params.get("randomize") === "true";
+    queue = shouldShuffle ? BatchBuilder.shuffle(batch) : batch;
 
     if (queue.length === 0) {
       staticPageElements.loadingElement.classList.add("not-displayed");
@@ -264,7 +267,7 @@ function cancelReferenceTimer(): void {
  * current visibility of the reference kanji.
  */
 function updateShowButtonLabel(): void {
-  if (!togglePeek) {
+  if (isPracticeMode || !togglePeek) {
     staticPageElements.showButtonElement.textContent = "Peek";
     return;
   }
@@ -311,6 +314,23 @@ function handleShowButtonClick(): void {
 }
 
 /**
+ * Displays the KanjiVG stroke diagram SVG for `literal` inside
+ * `#reference-kanji`, falling back to the plain literal if unavailable.
+ *
+ * @param {string} literal - The kanji literal to render.
+ */
+function renderReferenceStrokeDiagram(literal: string): void {
+  const strokeSvg = strokeDiagramMap.get(literal);
+  if (strokeSvg) {
+    staticPageElements.referenceKanjiElement.innerHTML = strokeSvg;
+    staticPageElements.referenceKanjiElement.setAttribute("aria-label", literal);
+  } else {
+    staticPageElements.referenceKanjiElement.textContent = literal;
+    staticPageElements.referenceKanjiElement.removeAttribute("aria-label");
+  }
+}
+
+/**
  * Renders the current kanji prompt and resets canvas and grading UI.
  * Navigates to results in the event there is no current kanji.
  */
@@ -325,13 +345,11 @@ function showCurrentKanji(): void {
   staticPageElements.nextButtonElement.disabled = true;
   staticPageElements.clearButtonElement.disabled = false;
   staticPageElements.undoButtonElement.disabled = false;
-  staticPageElements.showButtonElement.disabled = false;
+  staticPageElements.showButtonElement.disabled = isPracticeMode;
 
   updateProgressDisplay();
 
   const kanji = kanjiMap.get(literal);
-  staticPageElements.referenceKanjiElement.textContent = literal;
-  staticPageElements.referenceKanjiElement.removeAttribute("aria-label");
   setReferenceMeta(
     staticPageElements.referenceReadingsElement,
     "Primary readings:",
@@ -344,7 +362,16 @@ function showCurrentKanji(): void {
   );
 
   clearCanvas();
-  displayReferenceTemporarily();
+  if (isPracticeMode) {
+    cancelReferenceTimer();
+    renderReferenceStrokeDiagram(literal);
+    staticPageElements.referenceKanjiElement.classList.remove("handwriting-hidden");
+    updateShowButtonLabel();
+  } else {
+    staticPageElements.referenceKanjiElement.textContent = literal;
+    staticPageElements.referenceKanjiElement.removeAttribute("aria-label");
+    displayReferenceTemporarily();
+  }
 }
 
 /** Clears all strokes from the canvas and resets candidate matches. */
@@ -580,18 +607,22 @@ function handleCandidateSelected(
     return;
   }
 
+  const isCorrect = selectedLiteral === expectedLiteral;
+  if (isPracticeMode && !isCorrect) {
+    missedLiterals.push(expectedLiteral);
+    selectedButtonElement.classList.add("handwriting-incorrect");
+    selectedButtonElement.disabled = true;
+    updateProgressDisplay();
+    return;
+  }
+
   isGraded = true;
   cancelReferenceTimer();
-  const strokeSvg = strokeDiagramMap.get(expectedLiteral);
-  if (strokeSvg) {
-    staticPageElements.referenceKanjiElement.innerHTML = strokeSvg;
-    staticPageElements.referenceKanjiElement.setAttribute("aria-label", expectedLiteral);
-  }
+  renderReferenceStrokeDiagram(expectedLiteral);
   staticPageElements.referenceKanjiElement.classList.remove("handwriting-hidden");
   updateShowButtonLabel();
 
   completedCount++;
-  const isCorrect = selectedLiteral === expectedLiteral;
 
   if (isCorrect) {
     correctCount++;
@@ -643,9 +674,16 @@ function advance(): void {
   showCurrentKanji();
 }
 
-/** Navigates to `results.html` with stroke-diagram display enabled. */
+/**
+ * Navigates to `results.html` with stroke-diagram display enabled, or directly
+ * to `index.html` when in practice mode.
+ */
 function navigateToResults(): void {
   cancelReferenceTimer();
+  if (isPracticeMode) {
+    window.location.href = "index.html";
+    return;
+  }
 
   const params = new URLSearchParams({
     correct: `${correctCount}`,

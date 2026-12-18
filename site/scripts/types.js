@@ -28,18 +28,4 @@ export class ApplicationSettings {
     }
 }
 ;
-export class StrokeReviewConfig {
-    subset = "all";
-    randomize = false;
-    constructor(props) {
-        if (props) {
-            Object.assign(this, props);
-        }
-    }
-    toURLSearchParams() {
-        const filteredEntries = Object.entries(this).filter(([_, v]) => v != null);
-        return new URLSearchParams(filteredEntries);
-    }
-}
-;
 //# sourceMappingURL=types.js.map
