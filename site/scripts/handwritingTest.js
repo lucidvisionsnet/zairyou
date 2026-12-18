@@ -196,15 +196,32 @@ function attachEventListeners() {
     });
 }
 /**
- * Formats a kanji's primary readings (onyomi followed by kunyomi) prefixed
- * with "Primary readings: ".
+ * Formats a kanji's primary readings (onyomi followed by kunyomi) as a
+ * comma-separated string.
  *
  * @param {Types.Kanji} kanji - Kanji record from IndexedDB.
  * @return {string} Formatted primary readings string.
  */
 function formatPrimaryReadings(kanji) {
     const primary = [...(kanji.primary_onyomi || []), ...(kanji.primary_kunyomi || [])];
-    return `Primary readings: ${primary.join(", ")}`;
+    return primary.join(", ");
+}
+/**
+ * Renders a `<strong>label</strong> value` pair into `targetElement`, or clears
+ * it when `value` is `null`.
+ *
+ * @param {HTMLElement} targetElement - Element to populate.
+ * @param {string} label - Bold prefix label (e.g., `"Meanings:"`).
+ * @param {string | null} value - Text value to append after the label.
+ */
+function setReferenceMeta(targetElement, label, value) {
+    if (value === null) {
+        targetElement.replaceChildren();
+        return;
+    }
+    const labelElement = document.createElement("strong");
+    labelElement.textContent = label;
+    targetElement.replaceChildren(labelElement, ` ${value}`);
 }
 /** Updates the progress header text with completed count and misses count. */
 function updateProgressDisplay() {
@@ -288,8 +305,8 @@ function showCurrentKanji() {
     const kanji = kanjiMap.get(literal);
     staticPageElements.referenceKanjiElement.textContent = literal;
     staticPageElements.referenceKanjiElement.removeAttribute("aria-label");
-    staticPageElements.referenceReadingsElement.textContent = kanji ? formatPrimaryReadings(kanji) : "";
-    staticPageElements.referenceMeaningsElement.textContent = kanji ? `Meanings: ${kanji.meanings.join(", ")}` : "";
+    setReferenceMeta(staticPageElements.referenceReadingsElement, "Primary readings:", kanji ? formatPrimaryReadings(kanji) : null);
+    setReferenceMeta(staticPageElements.referenceMeaningsElement, "Meanings:", kanji ? kanji.meanings.join(", ") : null);
     clearCanvas();
     displayReferenceTemporarily();
 }
