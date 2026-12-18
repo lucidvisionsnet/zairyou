@@ -1,4 +1,5 @@
 /* Populates the review results summary and missed kanji table in results.html. */
+import * as Constants from "./constants.js";
 import * as Database from "./database.js";
 import * as Loader from "./loader.js";
 import * as StatusBar from "./statusBar.js";
@@ -8,6 +9,7 @@ const staticPageElements = {
     noMissedMessageElement: document.getElementById("no-missed-message"),
     missedSectionElement: document.getElementById("missed-section"),
     missedTableBodyElement: document.getElementById("missed-table-body"),
+    retryMissedLinkElement: document.getElementById("btn-retry-missed"),
 };
 /**
  * Parses and validates review result query parameters (`correct`, `total`,
@@ -36,6 +38,10 @@ function parseResultsParams(params) {
         total: parseInt(totalRaw, 10),
         missedLiterals,
         showStrokeDiagrams: params.get("display") === "strokes",
+        source: params.get("source"),
+        component: params.get("component"),
+        displaySeconds: params.get("display_seconds"),
+        togglePeek: params.get("toggle_peek"),
     };
 }
 /**
@@ -141,25 +147,43 @@ async function renderMissedKanjiTable(missedLiterals, showStrokeDiagrams) {
     staticPageElements.missedSectionElement.classList.remove("not-displayed");
 }
 /**
- * Attaches keyboard shortcut handling so pressing `Enter` returns to
- * `index.html` unless a link or button currently has focus.
+ * Builds the URL to retry only the missed kanji for supported source modes
+ * (challenge and handwriting), with no cap on misses. Returns `null` when
+ * there are no missed kanji or the source mode does not support retrying.
+ *
+ * @param {ParsedResults} results - Parsed review results from URL parameters.
+ * @return {string | null} Target retry URL, or `null` if unavailable.
  */
-function attachEventListeners() {
-    document.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter") {
-            return;
+function buildRetryUrl(results) {
+    if (results.missedLiterals.length === 0) {
+        return null;
+    }
+    if (results.source === Constants.resultsSourceUrlParam.HANDWRITING) {
+        const params = new URLSearchParams({
+            content: "custom",
+            literals: results.missedLiterals.join(","),
+        });
+        if (results.displaySeconds !== null) {
+            params.set("display_seconds", results.displaySeconds);
         }
-        const activeElement = document.activeElement;
-        if (activeElement instanceof HTMLAnchorElement || activeElement instanceof HTMLButtonElement) {
-            return;
+        if (results.togglePeek !== null) {
+            params.set("toggle_peek", results.togglePeek);
         }
-        event.preventDefault();
-        window.location.href = "index.html";
-    });
+        return `handwriting_test.html?${params.toString()}`;
+    }
+    if (results.source === Constants.resultsSourceUrlParam.CHALLENGE) {
+        const params = new URLSearchParams({
+            mode: Constants.reviewModeUrlParam.CHALLENGE,
+            content: "custom",
+            literals: results.missedLiterals.join(","),
+            component: results.component ?? "both",
+        });
+        return `review.html?${params.toString()}`;
+    }
+    return null;
 }
 /** Initializes the review results page from URL query parameters. */
 async function init() {
-    attachEventListeners();
     for (const [key, element] of Object.entries(staticPageElements)) {
         if (!element) {
             StatusBar.show_error(`Initialization failed: required page element ${key} was not found.`);
@@ -179,6 +203,11 @@ async function init() {
     const percentage = Math.round((results.correct / results.total) * 100);
     staticPageElements.summaryElement.textContent =
         `Grade: ${percentage}% (${results.correct} / ${results.total} correct)`;
+    const retryUrl = buildRetryUrl(results);
+    if (retryUrl) {
+        staticPageElements.retryMissedLinkElement.href = retryUrl;
+        staticPageElements.retryMissedLinkElement.classList.remove("not-displayed");
+    }
     if (results.missedLiterals.length > 0) {
         try {
             await renderMissedKanjiTable(results.missedLiterals, results.showStrokeDiagrams);

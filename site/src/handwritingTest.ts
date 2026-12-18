@@ -2,6 +2,7 @@
 
 import * as BatchBuilder      from "./batchBuilder.js";
 import * as ChamferRecognizer from "./chamferRecognizer.js";
+import * as Constants         from "./constants.js";
 import * as Database          from "./database.js";
 import * as Loader            from "./loader.js";
 import * as StatusBar         from "./statusBar.js";
@@ -130,6 +131,7 @@ async function init(): Promise<void> {
 async function loadHandwritingBatch(params: URLSearchParams): Promise<string[]> {
   const content = params.get("content") ?? "all";
   const groupsParam = params.get("groups");
+  const literalsParam = params.get("literals");
 
   let literals: string[] = [];
   if (content === "all") {
@@ -150,6 +152,11 @@ async function loadHandwritingBatch(params: URLSearchParams): Promise<string[]> 
         StatusBar.show_error(`Invalid curriculum group key: ${groupKey}.`);
       }
     }
+  } else if (content === "custom" && literalsParam) {
+    literals = literalsParam
+      .split(",")
+      .map(literal => literal.trim())
+      .filter(literal => literal.length > 0);
   } else {
     throw new Error(`Unexpected kanji subset: ${content}.`);
   }
@@ -610,6 +617,9 @@ function navigateToResults(): void {
     correct: `${correctCount}`,
     total: `${completedCount}`,
     display: "strokes",
+    source: Constants.resultsSourceUrlParam.HANDWRITING,
+    display_seconds: `${displayDurationMs / 1000}`,
+    toggle_peek: String(togglePeek),
   });
   if (missedLiterals.length > 0) {
     params.set("missed", missedLiterals.join(","));

@@ -624,10 +624,20 @@ function buildResultsUrl(finalMissedItem?: ItemState): string {
   const total = completedItems.length;
   const correct = total - missedLiterals.length;
 
+  const source = config.saveReviewResult
+    ? Constants.resultsSourceUrlParam.REVIEW
+    : Constants.resultsSourceUrlParam.CHALLENGE;
   const params = new URLSearchParams({
     correct: `${correct}`,
     total: `${total}`,
+    source,
   });
+  if (source === Constants.resultsSourceUrlParam.CHALLENGE) {
+    const component = new URLSearchParams(window.location.search).get("component");
+    if (component) {
+      params.set("component", component);
+    }
+  }
   if (missedLiterals.length > 0) {
     params.set("missed", missedLiterals.join(","));
   }
@@ -926,7 +936,8 @@ async function loadChallengeBatch(): Promise<ItemState[]> {
   const params = new URLSearchParams(window.location.search);
   const content = params.get("content");
   const components = params.get("component");
-  const groupsStr = params.get("groups")
+  const groupsStr = params.get("groups");
+  const literalsStr = params.get("literals");
 
   const allKanjiArray = await Database.getAllKanji(db);
   const allKanji = new Map(allKanjiArray.map(k => [k.literal, k]));
@@ -964,6 +975,11 @@ async function loadChallengeBatch(): Promise<ItemState[]> {
         StatusBar.show("When loading challenge batch: invalid curriculum group key; see web console.", "error");
       }
     });
+  } else if (content === "custom" && literalsStr) {
+    literals = literalsStr
+      .split(",")
+      .map(literal => literal.trim())
+      .filter(literal => literal.length > 0 && allKanji.has(literal));
   } else {
     StatusBar.show(`Cannot load challenge batch: unexpected content state: ${content}.`, "error");
     return [];

@@ -71,6 +71,12 @@ export const reviewModeUrlParam = {
     NORMAL: "normal",
     CHALLENGE: "challenge",
 };
+/** Source modes passed to results.html via the `source` query parameter. */
+export const resultsSourceUrlParam = {
+    REVIEW: "review",
+    CHALLENGE: "challenge",
+    HANDWRITING: "handwriting",
+};
 /** Group names. */
 export const group = {
     G1: "group_1",
