@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>材料</title>
+  <link rel="stylesheet" href="css/pico.slate.min.css">
+  <link rel="stylesheet" href="css/zairyou.css">
+  <!-- Temporal polyfill for Safari. -->
+  <script src="scripts/vendor/temporal-polyfill.min.js"></script>
+  <!--
+    Applied synchronously before first paint (rather than in a deferred module
+    script) so a saved device-local theme takes effect immediately without
+    flashing the default system theme.
+  -->
+  <script>
+    (function() {
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="custom-header">
+    <div class="container">
+      <nav>
+        <ul>
+          <li><a href="index.html"><strong title="Home">材料</strong></a></li>
+        </ul>
+
+        <ul>
+          <li>
+            <a href="materials.html" title="Materials">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M16 13h2"/><path d="M16 9h2"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/><path d="M6 13h2"/><path d="M6 9h2"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="settings.html" title="Settings">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="#" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon-moon"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="about.html" title="About">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></svg>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1>Settings</h1>
+
+    <hr />
+
+    <section>
+      <h2>Learning Preferences</h2>
+      <form id="learning-preferences-form">
+        <fieldset>
+          <label>
+            Default Learning Batch Size
+            <input type="number" id="default-batch-size" min="1" max="2136" value="5">
+            <small id="default-batch-size-status" class="setting-feedback" aria-live="polite"></small>
+          </label>
+
+          <!-- @todo(orphen): Populate the options via script so that values are
+            always consistent with the backing type. -->
+          <label>
+            On Incorrect Review
+            <select id="incorrect-behavior">
+              <option value="previous">Move to previous interval</option>
+              <option value="reset">Reset to 6 hours</option>
+            </select>
+            <small id="incorrect-behavior-status" class="setting-feedback" aria-live="polite"></small>
+          </label>
+        </fieldset>
+      </form>
+    </section>
+
+    <hr />
+
+    <section>
+      <h2>GitHub Import/Export</h2>
+      <form id="github-sync-form">
+        <fieldset>
+          <label>
+            Username
+            <input type="text" id="remote-username" placeholder="your-github-username">
+            <small id="remote-username-status" class="setting-feedback" aria-live="polite"></small>
+          </label>
+          <label>
+            Repository Name
+            <input type="text" id="remote-repo" placeholder="kanji-study-data">
+            <small id="remote-repo-status" class="setting-feedback" aria-live="polite"></small>
+          </label>
+          <label>
+            Personal Access Token (API Key)
+            <input type="password" id="remote-token" placeholder="PAT">
+            <small>Token is only stored in memory while this page is open.</small>
+          </label>
+
+          <label>
+            <input type="checkbox" role="switch" id="force-import-remote" />
+            Allow importing state older than local state
+          </label>
+        </fieldset>
+
+        <div class="grid">
+          <div role="button" id="btn-push">Push to GitHub</div>
+          <div role="button" id="btn-pull">Pull from GitHub</div>
+        </div>
+      </form>
+    </section>
+
+    <hr />
+
+    <section>
+      <h2>Local Import/Export</h2>
+      <form>
+        <fieldset>
+          <label>
+            <input type="checkbox" role="switch" id="force-import-local" />
+            Allow importing state older than local state
+          </label>
+        </fieldset>
+      </form>
+      <div class="grid">
+        <div role="button" id="btn-import">Import</div>
+        <div role="button" id="btn-export">Export</div>
+      </div>
+    </section>
+
+    <hr />
+
+    <section>
+      <h2>Destructive Actions</h2>
+      <div>
+        <p>
+          <strong>Warning:</strong> This will delete all local application data,
+          including your progress and user state. Make sure to back up any state
+          you want to save.
+        </p>
+        <button id="btn-delete">Delete All App Data</button>
+      </div>
+    </section>
+
+    <dialog id="delete-confirm-dialog">
+      <article>
+        <header>
+          <button aria-label="Close" rel="prev" id="delete-dialog-close"></button>
+          <p><strong>Delete All App Data</strong></p>
+        </header>
+        <p>
+          Are you sure you want to delete all local app data, progress, and user
+          state? This action cannot be undone.
+        </p>
+        <footer>
+          <button class="secondary" id="delete-cancel-button">Cancel</button>
+          <button id="delete-confirm-button">Delete All App Data</button>
+        </footer>
+      </article>
+    </dialog>
+  </main>
+
+  <script type="module" src="scripts/theme.js"></script>
+  <script type="module" src="scripts/appUpdate.js"></script>
+  <script type="module" src="scripts/onboarding.js"></script>
+  <script type="module" src="scripts/settings.js"></script>
+</body>
+</html>

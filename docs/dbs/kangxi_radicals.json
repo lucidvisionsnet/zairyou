@@ -1,0 +1,2262 @@
+[
+  {
+    "glyph": "一",
+    "variants": [],
+    "meanings": [
+      "one"
+    ],
+    "reading": "いち",
+    "number": 1
+  },
+  {
+    "glyph": "丨",
+    "variants": [],
+    "meanings": [
+      "line"
+    ],
+    "reading": "たてぼう",
+    "number": 2
+  },
+  {
+    "glyph": "丶",
+    "variants": [],
+    "meanings": [
+      "dot"
+    ],
+    "reading": "てん",
+    "number": 3
+  },
+  {
+    "glyph": "丿",
+    "variants": [
+      {
+        "glyph": "乀",
+        "reading": "の"
+      }
+    ],
+    "meanings": [
+      "slash"
+    ],
+    "reading": "の",
+    "number": 4
+  },
+  {
+    "glyph": "乙",
+    "variants": [
+      {
+        "glyph": "乚",
+        "reading": "つりばり"
+      },
+      {
+        "glyph": "乛",
+        "reading": "つりばり"
+      },
+      {
+        "glyph": "⺄",
+        "reading": "つりばり"
+      }
+    ],
+    "meanings": [
+      "second"
+    ],
+    "reading": "おつ",
+    "number": 5
+  },
+  {
+    "glyph": "亅",
+    "variants": [],
+    "meanings": [
+      "hook"
+    ],
+    "reading": "はねぼう",
+    "number": 6
+  },
+  {
+    "glyph": "二",
+    "variants": [],
+    "meanings": [
+      "two"
+    ],
+    "reading": "に",
+    "number": 7
+  },
+  {
+    "glyph": "亠",
+    "variants": [],
+    "meanings": [
+      "lid"
+    ],
+    "reading": "なべぶた",
+    "number": 8
+  },
+  {
+    "glyph": "人",
+    "variants": [
+      {
+        "glyph": "亻",
+        "reading": "にんべん"
+      }
+    ],
+    "meanings": [
+      "man"
+    ],
+    "reading": "ひと",
+    "number": 9
+  },
+  {
+    "glyph": "儿",
+    "variants": [],
+    "meanings": [
+      "legs"
+    ],
+    "reading": "ひとあし",
+    "number": 10
+  },
+  {
+    "glyph": "入",
+    "variants": [],
+    "meanings": [
+      "enter"
+    ],
+    "reading": "いる",
+    "number": 11
+  },
+  {
+    "glyph": "八",
+    "variants": [
+      {
+        "glyph": "丷",
+        "reading": "はち"
+      }
+    ],
+    "meanings": [
+      "eight"
+    ],
+    "reading": "はち",
+    "number": 12
+  },
+  {
+    "glyph": "冂",
+    "variants": [],
+    "meanings": [
+      "top enclosure"
+    ],
+    "reading": "どうがまえ",
+    "number": 13
+  },
+  {
+    "glyph": "冖",
+    "variants": [],
+    "meanings": [
+      "cloth cover"
+    ],
+    "reading": "わかんむり",
+    "number": 14
+  },
+  {
+    "glyph": "冫",
+    "variants": [],
+    "meanings": [
+      "ice"
+    ],
+    "reading": "にすい",
+    "number": 15
+  },
+  {
+    "glyph": "几",
+    "variants": [],
+    "meanings": [
+      "table"
+    ],
+    "reading": "つくえ",
+    "number": 16
+  },
+  {
+    "glyph": "凵",
+    "variants": [],
+    "meanings": [
+      "container"
+    ],
+    "reading": "うけばこ",
+    "number": 17
+  },
+  {
+    "glyph": "刀",
+    "variants": [
+      {
+        "glyph": "刂",
+        "reading": "りっとう"
+      },
+      {
+        "glyph": "⺈",
+        "reading": "しょうとう"
+      }
+    ],
+    "meanings": [
+      "knife"
+    ],
+    "reading": "かたな",
+    "number": 18
+  },
+  {
+    "glyph": "力",
+    "variants": [],
+    "meanings": [
+      "power"
+    ],
+    "reading": "ちから",
+    "number": 19
+  },
+  {
+    "glyph": "勹",
+    "variants": [],
+    "meanings": [
+      "wrap"
+    ],
+    "reading": "つつみがまえ",
+    "number": 20
+  },
+  {
+    "glyph": "匕",
+    "variants": [],
+    "meanings": [
+      "spoon"
+    ],
+    "reading": "さじ",
+    "number": 21
+  },
+  {
+    "glyph": "匚",
+    "variants": [],
+    "meanings": [
+      "box"
+    ],
+    "reading": "はこがまえ",
+    "number": 22
+  },
+  {
+    "glyph": "匸",
+    "variants": [],
+    "meanings": [
+      "hiding enclosure"
+    ],
+    "reading": "かくしがまえ",
+    "number": 23
+  },
+  {
+    "glyph": "十",
+    "variants": [],
+    "meanings": [
+      "ten"
+    ],
+    "reading": "じゅう",
+    "number": 24
+  },
+  {
+    "glyph": "卜",
+    "variants": [],
+    "meanings": [
+      "divination"
+    ],
+    "reading": "ぼく",
+    "number": 25
+  },
+  {
+    "glyph": "卩",
+    "variants": [
+      {
+        "glyph": "㔾",
+        "reading": "ふしづくり"
+      }
+    ],
+    "meanings": [
+      "kneeling person, stamp frame"
+    ],
+    "reading": "ふし",
+    "number": 26
+  },
+  {
+    "glyph": "厂",
+    "variants": [],
+    "meanings": [
+      "cliff"
+    ],
+    "reading": "がんだれ",
+    "number": 27
+  },
+  {
+    "glyph": "厶",
+    "variants": [],
+    "meanings": [
+      "private"
+    ],
+    "reading": "む",
+    "number": 28
+  },
+  {
+    "glyph": "又",
+    "variants": [],
+    "meanings": [
+      "again"
+    ],
+    "reading": "また",
+    "number": 29
+  },
+  {
+    "glyph": "口",
+    "variants": [],
+    "meanings": [
+      "mouth"
+    ],
+    "reading": "くち",
+    "number": 30
+  },
+  {
+    "glyph": "囗",
+    "variants": [],
+    "meanings": [
+      "enclosure"
+    ],
+    "reading": "くにがまえ",
+    "number": 31
+  },
+  {
+    "glyph": "土",
+    "variants": [],
+    "meanings": [
+      "earth"
+    ],
+    "reading": "つち",
+    "number": 32
+  },
+  {
+    "glyph": "士",
+    "variants": [],
+    "meanings": [
+      "scholar"
+    ],
+    "reading": "さむらい",
+    "number": 33
+  },
+  {
+    "glyph": "夂",
+    "variants": [],
+    "meanings": [
+      "go"
+    ],
+    "reading": "のまた",
+    "number": 34
+  },
+  {
+    "glyph": "夊",
+    "variants": [],
+    "meanings": [
+      "go slowly"
+    ],
+    "reading": "なつあし",
+    "number": 35
+  },
+  {
+    "glyph": "夕",
+    "variants": [],
+    "meanings": [
+      "evening"
+    ],
+    "reading": "ゆう",
+    "number": 36
+  },
+  {
+    "glyph": "大",
+    "variants": [],
+    "meanings": [
+      "big"
+    ],
+    "reading": "だい",
+    "number": 37
+  },
+  {
+    "glyph": "女",
+    "variants": [],
+    "meanings": [
+      "woman"
+    ],
+    "reading": "おんな",
+    "number": 38
+  },
+  {
+    "glyph": "子",
+    "variants": [],
+    "meanings": [
+      "child"
+    ],
+    "reading": "こ",
+    "number": 39
+  },
+  {
+    "glyph": "宀",
+    "variants": [],
+    "meanings": [
+      "roof"
+    ],
+    "reading": "うかんむり",
+    "number": 40
+  },
+  {
+    "glyph": "寸",
+    "variants": [],
+    "meanings": [
+      "inch"
+    ],
+    "reading": "すん",
+    "number": 41
+  },
+  {
+    "glyph": "小",
+    "variants": [
+      {
+        "glyph": "⺌",
+        "reading": "しょうかんむり"
+      },
+      {
+        "glyph": "⺍",
+        "reading": "つかんむり"
+      }
+    ],
+    "meanings": [
+      "small"
+    ],
+    "reading": "しょう",
+    "number": 42
+  },
+  {
+    "glyph": "尢",
+    "variants": [
+      {
+        "glyph": "尣",
+        "reading": "だいのまげあし"
+      }
+    ],
+    "meanings": [
+      "crooked leg"
+    ],
+    "reading": "だいのまげあし",
+    "number": 43
+  },
+  {
+    "glyph": "尸",
+    "variants": [],
+    "meanings": [
+      "corpse"
+    ],
+    "reading": "しかばね",
+    "number": 44
+  },
+  {
+    "glyph": "屮",
+    "variants": [],
+    "meanings": [
+      "sprout"
+    ],
+    "reading": "くさのめ",
+    "number": 45
+  },
+  {
+    "glyph": "山",
+    "variants": [],
+    "meanings": [
+      "mountain"
+    ],
+    "reading": "やま",
+    "number": 46
+  },
+  {
+    "glyph": "巛",
+    "variants": [
+      {
+        "glyph": "川",
+        "reading": "さんぼんがわ"
+      }
+    ],
+    "meanings": [
+      "river"
+    ],
+    "reading": "まがりがわ",
+    "number": 47
+  },
+  {
+    "glyph": "工",
+    "variants": [],
+    "meanings": [
+      "work"
+    ],
+    "reading": "たくみ",
+    "number": 48
+  },
+  {
+    "glyph": "己",
+    "variants": [],
+    "meanings": [
+      "oneself"
+    ],
+    "reading": "おのれ",
+    "number": 49
+  },
+  {
+    "glyph": "巾",
+    "variants": [],
+    "meanings": [
+      "cloth"
+    ],
+    "reading": "はば",
+    "number": 50
+  },
+  {
+    "glyph": "干",
+    "variants": [],
+    "meanings": [
+      "dry"
+    ],
+    "reading": "かん",
+    "number": 51
+  },
+  {
+    "glyph": "幺",
+    "variants": [],
+    "meanings": [
+      "short thread"
+    ],
+    "reading": "いとがしら",
+    "number": 52
+  },
+  {
+    "glyph": "广",
+    "variants": [],
+    "meanings": [
+      "dotted cliff"
+    ],
+    "reading": "まだれ",
+    "number": 53
+  },
+  {
+    "glyph": "廴",
+    "variants": [],
+    "meanings": [
+      "long stride"
+    ],
+    "reading": "えんにょう",
+    "number": 54
+  },
+  {
+    "glyph": "廾",
+    "variants": [],
+    "meanings": [
+      "arch"
+    ],
+    "reading": "にじゅうあし",
+    "number": 55
+  },
+  {
+    "glyph": "弋",
+    "variants": [],
+    "meanings": [
+      "shoot"
+    ],
+    "reading": "いぐるみ",
+    "number": 56
+  },
+  {
+    "glyph": "弓",
+    "variants": [],
+    "meanings": [
+      "bow"
+    ],
+    "reading": "ゆみ",
+    "number": 57
+  },
+  {
+    "glyph": "彐",
+    "variants": [
+      {
+        "glyph": "彑",
+        "reading": "けいがしら"
+      }
+    ],
+    "meanings": [
+      "claw",
+      "snout"
+    ],
+    "reading": "よこため",
+    "number": 58
+  },
+  {
+    "glyph": "彡",
+    "variants": [],
+    "meanings": [
+      "hair"
+    ],
+    "reading": "さんづくり",
+    "number": 59
+  },
+  {
+    "glyph": "彳",
+    "variants": [],
+    "meanings": [
+      "step"
+    ],
+    "reading": "ぎょうにんべん",
+    "number": 60
+  },
+  {
+    "glyph": "心",
+    "variants": [
+      {
+        "glyph": "忄",
+        "reading": "りっしんべん"
+      },
+      {
+        "glyph": "⺗",
+        "reading": "したごころ"
+      }
+    ],
+    "meanings": [
+      "heart"
+    ],
+    "reading": "こころ",
+    "number": 61
+  },
+  {
+    "glyph": "戈",
+    "variants": [],
+    "meanings": [
+      "spear"
+    ],
+    "reading": "ほこ",
+    "number": 62
+  },
+  {
+    "glyph": "戶",
+    "variants": [
+      {
+        "glyph": "户",
+        "reading": "とだれ"
+      },
+      {
+        "glyph": "戸",
+        "reading": "と"
+      }
+    ],
+    "meanings": [
+      "door"
+    ],
+    "reading": "とだれ",
+    "number": 63
+  },
+  {
+    "glyph": "手",
+    "variants": [
+      {
+        "glyph": "扌",
+        "reading": "てへん"
+      },
+      {
+        "glyph": "龵",
+        "reading": "て"
+      }
+    ],
+    "meanings": [
+      "hand"
+    ],
+    "reading": "て",
+    "number": 64
+  },
+  {
+    "glyph": "支",
+    "variants": [],
+    "meanings": [
+      "branch"
+    ],
+    "reading": "しぶん",
+    "number": 65
+  },
+  {
+    "glyph": "攴",
+    "variants": [
+      {
+        "glyph": "攵",
+        "reading": "ぼくづくり"
+      }
+    ],
+    "meanings": [
+      "rap",
+      "tap"
+    ],
+    "reading": "ぼくづくり",
+    "number": 66
+  },
+  {
+    "glyph": "文",
+    "variants": [],
+    "meanings": [
+      "letters"
+    ],
+    "reading": "ぶん",
+    "number": 67
+  },
+  {
+    "glyph": "斗",
+    "variants": [],
+    "meanings": [
+      "ladle"
+    ],
+    "reading": "ますづくり",
+    "number": 68
+  },
+  {
+    "glyph": "斤",
+    "variants": [],
+    "meanings": [
+      "axe"
+    ],
+    "reading": "おのづくり",
+    "number": 69
+  },
+  {
+    "glyph": "方",
+    "variants": [],
+    "meanings": [
+      "square"
+    ],
+    "reading": "ほう",
+    "number": 70
+  },
+  {
+    "glyph": "无",
+    "variants": [
+      {
+        "glyph": "旡",
+        "reading": "むにょう"
+      }
+    ],
+    "meanings": [
+      "not",
+      "already"
+    ],
+    "reading": "むにょう",
+    "number": 71
+  },
+  {
+    "glyph": "日",
+    "variants": [],
+    "meanings": [
+      "sun"
+    ],
+    "reading": "ひ",
+    "number": 72
+  },
+  {
+    "glyph": "曰",
+    "variants": [],
+    "meanings": [
+      "say"
+    ],
+    "reading": "ひらび",
+    "number": 73
+  },
+  {
+    "glyph": "月",
+    "variants": [],
+    "meanings": [
+      "moon"
+    ],
+    "reading": "つき",
+    "number": 74
+  },
+  {
+    "glyph": "木",
+    "variants": [],
+    "meanings": [
+      "tree"
+    ],
+    "reading": "き",
+    "number": 75
+  },
+  {
+    "glyph": "欠",
+    "variants": [],
+    "meanings": [
+      "lack"
+    ],
+    "reading": "あくび",
+    "number": 76
+  },
+  {
+    "glyph": "止",
+    "variants": [],
+    "meanings": [
+      "stop"
+    ],
+    "reading": "とめる",
+    "number": 77
+  },
+  {
+    "glyph": "歹",
+    "variants": [
+      {
+        "glyph": "歺",
+        "reading": "がつへん"
+      }
+    ],
+    "meanings": [
+      "death"
+    ],
+    "reading": "がつへん",
+    "number": 78
+  },
+  {
+    "glyph": "殳",
+    "variants": [],
+    "meanings": [
+      "weapon"
+    ],
+    "reading": "るまた",
+    "number": 79
+  },
+  {
+    "glyph": "毋",
+    "variants": [
+      {
+        "glyph": "母",
+        "reading": "なかて"
+      }
+    ],
+    "meanings": [
+      "mother"
+    ],
+    "reading": "なかて",
+    "number": 80
+  },
+  {
+    "glyph": "比",
+    "variants": [],
+    "meanings": [
+      "compare"
+    ],
+    "reading": "くらべる",
+    "number": 81
+  },
+  {
+    "glyph": "毛",
+    "variants": [],
+    "meanings": [
+      "fur"
+    ],
+    "reading": "け",
+    "number": 82
+  },
+  {
+    "glyph": "氏",
+    "variants": [],
+    "meanings": [
+      "clan"
+    ],
+    "reading": "うじ",
+    "number": 83
+  },
+  {
+    "glyph": "气",
+    "variants": [],
+    "meanings": [
+      "steam",
+      "air"
+    ],
+    "reading": "きがまえ",
+    "number": 84
+  },
+  {
+    "glyph": "水",
+    "variants": [
+      {
+        "glyph": "氵",
+        "reading": "さんずい"
+      },
+      {
+        "glyph": "氺",
+        "reading": "したみず"
+      }
+    ],
+    "meanings": [
+      "water"
+    ],
+    "reading": "みず",
+    "number": 85
+  },
+  {
+    "glyph": "火",
+    "variants": [
+      {
+        "glyph": "灬",
+        "reading": "れっか"
+      }
+    ],
+    "meanings": [
+      "fire"
+    ],
+    "reading": "ひ",
+    "number": 86
+  },
+  {
+    "glyph": "爪",
+    "variants": [
+      {
+        "glyph": "爫",
+        "reading": "つめかんむり"
+      }
+    ],
+    "meanings": [
+      "claw"
+    ],
+    "reading": "つめ",
+    "number": 87
+  },
+  {
+    "glyph": "父",
+    "variants": [],
+    "meanings": [
+      "father"
+    ],
+    "reading": "ちち",
+    "number": 88
+  },
+  {
+    "glyph": "爻",
+    "variants": [],
+    "meanings": [
+      "mix"
+    ],
+    "reading": "まじわり",
+    "number": 89
+  },
+  {
+    "glyph": "爿",
+    "variants": [
+      {
+        "glyph": "丬",
+        "reading": "しょうへん"
+      }
+    ],
+    "meanings": [
+      "split wood"
+    ],
+    "reading": "しょうへん",
+    "number": 90
+  },
+  {
+    "glyph": "片",
+    "variants": [],
+    "meanings": [
+      "slice"
+    ],
+    "reading": "かた",
+    "number": 91
+  },
+  {
+    "glyph": "牙",
+    "variants": [],
+    "meanings": [
+      "fang"
+    ],
+    "reading": "きば",
+    "number": 92
+  },
+  {
+    "glyph": "牛",
+    "variants": [
+      {
+        "glyph": "牜",
+        "reading": "うしへん"
+      },
+      {
+        "glyph": "⺧",
+        "reading": "うし"
+      }
+    ],
+    "meanings": [
+      "cow"
+    ],
+    "reading": "うし",
+    "number": 93
+  },
+  {
+    "glyph": "犬",
+    "variants": [
+      {
+        "glyph": "犭",
+        "reading": "けものへん"
+      }
+    ],
+    "meanings": [
+      "dog"
+    ],
+    "reading": "いぬ",
+    "number": 94
+  },
+  {
+    "glyph": "玄",
+    "variants": [],
+    "meanings": [
+      "profound"
+    ],
+    "reading": "げん",
+    "number": 95
+  },
+  {
+    "glyph": "玉",
+    "variants": [
+      {
+        "glyph": "王",
+        "reading": "おうへん"
+      },
+      {
+        "glyph": "玊",
+        "reading": "きずたま"
+      }
+    ],
+    "meanings": [
+      "jade"
+    ],
+    "reading": "たま",
+    "number": 96
+  },
+  {
+    "glyph": "瓜",
+    "variants": [],
+    "meanings": [
+      "melon"
+    ],
+    "reading": "うり",
+    "number": 97
+  },
+  {
+    "glyph": "瓦",
+    "variants": [],
+    "meanings": [
+      "tile"
+    ],
+    "reading": "かわら",
+    "number": 98
+  },
+  {
+    "glyph": "甘",
+    "variants": [],
+    "meanings": [
+      "sweet"
+    ],
+    "reading": "あまい",
+    "number": 99
+  },
+  {
+    "glyph": "生",
+    "variants": [],
+    "meanings": [
+      "life"
+    ],
+    "reading": "うまれる",
+    "number": 100
+  },
+  {
+    "glyph": "用",
+    "variants": [],
+    "meanings": [
+      "use"
+    ],
+    "reading": "もちいる",
+    "number": 101
+  },
+  {
+    "glyph": "田",
+    "variants": [],
+    "meanings": [
+      "field"
+    ],
+    "reading": "た",
+    "number": 102
+  },
+  {
+    "glyph": "疋",
+    "variants": [
+      {
+        "glyph": "⺪",
+        "reading": "ひきへん"
+      }
+    ],
+    "meanings": [
+      "bolt of cloth"
+    ],
+    "reading": "ひき",
+    "number": 103
+  },
+  {
+    "glyph": "疒",
+    "variants": [],
+    "meanings": [
+      "sickness"
+    ],
+    "reading": "やまいだれ",
+    "number": 104
+  },
+  {
+    "glyph": "癶",
+    "variants": [],
+    "meanings": [
+      "footsteps"
+    ],
+    "reading": "はつがしら",
+    "number": 105
+  },
+  {
+    "glyph": "白",
+    "variants": [],
+    "meanings": [
+      "white"
+    ],
+    "reading": "しろ",
+    "number": 106
+  },
+  {
+    "glyph": "皮",
+    "variants": [],
+    "meanings": [
+      "skin"
+    ],
+    "reading": "かわ",
+    "number": 107
+  },
+  {
+    "glyph": "皿",
+    "variants": [],
+    "meanings": [
+      "dish"
+    ],
+    "reading": "さら",
+    "number": 108
+  },
+  {
+    "glyph": "目",
+    "variants": [
+      {
+        "glyph": "⺫",
+        "reading": "よこめ"
+      }
+    ],
+    "meanings": [
+      "eye"
+    ],
+    "reading": "め",
+    "number": 109
+  },
+  {
+    "glyph": "矛",
+    "variants": [],
+    "meanings": [
+      "spear"
+    ],
+    "reading": "ほこ",
+    "number": 110
+  },
+  {
+    "glyph": "矢",
+    "variants": [],
+    "meanings": [
+      "arrow"
+    ],
+    "reading": "や",
+    "number": 111
+  },
+  {
+    "glyph": "石",
+    "variants": [],
+    "meanings": [
+      "stone"
+    ],
+    "reading": "いし",
+    "number": 112
+  },
+  {
+    "glyph": "示",
+    "variants": [
+      {
+        "glyph": "礻",
+        "reading": "しめすへん"
+      }
+    ],
+    "meanings": [
+      "sacred"
+    ],
+    "reading": "しめす",
+    "number": 113
+  },
+  {
+    "glyph": "禸",
+    "variants": [],
+    "meanings": [
+      "footprint"
+    ],
+    "reading": "じゅうのあし",
+    "number": 114
+  },
+  {
+    "glyph": "禾",
+    "variants": [],
+    "meanings": [
+      "grain"
+    ],
+    "reading": "のぎへん",
+    "number": 115
+  },
+  {
+    "glyph": "穴",
+    "variants": [],
+    "meanings": [
+      "cave"
+    ],
+    "reading": "あな",
+    "number": 116
+  },
+  {
+    "glyph": "立",
+    "variants": [],
+    "meanings": [
+      "(to) stand"
+    ],
+    "reading": "たつ",
+    "number": 117
+  },
+  {
+    "glyph": "竹",
+    "variants": [
+      {
+        "glyph": "⺮",
+        "reading": "たけかんむり"
+      }
+    ],
+    "meanings": [
+      "bamboo"
+    ],
+    "reading": "たけ",
+    "number": 118
+  },
+  {
+    "glyph": "米",
+    "variants": [],
+    "meanings": [
+      "rice"
+    ],
+    "reading": "こめ",
+    "number": 119
+  },
+  {
+    "glyph": "糸",
+    "variants": [
+      {
+        "glyph": "糹",
+        "reading": "いとへん"
+      }
+    ],
+    "meanings": [
+      "thread"
+    ],
+    "reading": "いと",
+    "number": 120
+  },
+  {
+    "glyph": "缶",
+    "variants": [],
+    "meanings": [
+      "jar"
+    ],
+    "reading": "かん",
+    "number": 121
+  },
+  {
+    "glyph": "网",
+    "variants": [
+      {
+        "glyph": "⺲",
+        "reading": "あみがしら"
+      },
+      {
+        "glyph": "罓",
+        "reading": "あみがしら"
+      },
+      {
+        "glyph": "⺳",
+        "reading": "あみがしら"
+      }
+    ],
+    "meanings": [
+      "net"
+    ],
+    "reading": "あみがしら",
+    "number": 122
+  },
+  {
+    "glyph": "羊",
+    "variants": [
+      {
+        "glyph": "⺶",
+        "reading": "ひつじ"
+      },
+      {
+        "glyph": "⺷",
+        "reading": "ひつじ"
+      }
+    ],
+    "meanings": [
+      "sheep"
+    ],
+    "reading": "ひつじ",
+    "number": 123
+  },
+  {
+    "glyph": "羽",
+    "variants": [],
+    "meanings": [
+      "feather"
+    ],
+    "reading": "はね",
+    "number": 124
+  },
+  {
+    "glyph": "老",
+    "variants": [
+      {
+        "glyph": "耂",
+        "reading": "おいかんむり"
+      }
+    ],
+    "meanings": [
+      "old"
+    ],
+    "reading": "おいかんむり",
+    "number": 125
+  },
+  {
+    "glyph": "而",
+    "variants": [],
+    "meanings": [
+      "and"
+    ],
+    "reading": "しかして",
+    "number": 126
+  },
+  {
+    "glyph": "耒",
+    "variants": [],
+    "meanings": [
+      "plow"
+    ],
+    "reading": "らいすき",
+    "number": 127
+  },
+  {
+    "glyph": "耳",
+    "variants": [],
+    "meanings": [
+      "ear"
+    ],
+    "reading": "みみ",
+    "number": 128
+  },
+  {
+    "glyph": "聿",
+    "variants": [
+      {
+        "glyph": "⺺",
+        "reading": "ふでづくり"
+      },
+      {
+        "glyph": "⺻",
+        "reading": "ふでづくり"
+      }
+    ],
+    "meanings": [
+      "brush"
+    ],
+    "reading": "ふでづくり",
+    "number": 129
+  },
+  {
+    "glyph": "肉",
+    "variants": [
+      {
+        "glyph": "⺼",
+        "reading": "にくづき"
+      }
+    ],
+    "meanings": [
+      "meat"
+    ],
+    "reading": "にく",
+    "number": 130
+  },
+  {
+    "glyph": "臣",
+    "variants": [],
+    "meanings": [
+      "minister"
+    ],
+    "reading": "しん",
+    "number": 131
+  },
+  {
+    "glyph": "自",
+    "variants": [],
+    "meanings": [
+      "self"
+    ],
+    "reading": "みずから",
+    "number": 132
+  },
+  {
+    "glyph": "至",
+    "variants": [],
+    "meanings": [
+      "arrive"
+    ],
+    "reading": "いたる",
+    "number": 133
+  },
+  {
+    "glyph": "臼",
+    "variants": [],
+    "meanings": [
+      "mortar"
+    ],
+    "reading": "うす",
+    "number": 134
+  },
+  {
+    "glyph": "舌",
+    "variants": [],
+    "meanings": [
+      "tongue"
+    ],
+    "reading": "した",
+    "number": 135
+  },
+  {
+    "glyph": "舛",
+    "variants": [],
+    "meanings": [
+      "oppose"
+    ],
+    "reading": "まいあし",
+    "number": 136
+  },
+  {
+    "glyph": "舟",
+    "variants": [],
+    "meanings": [
+      "boat"
+    ],
+    "reading": "ふね",
+    "number": 137
+  },
+  {
+    "glyph": "艮",
+    "variants": [],
+    "meanings": [
+      "stopping"
+    ],
+    "reading": "こんづくり",
+    "number": 138
+  },
+  {
+    "glyph": "色",
+    "variants": [],
+    "meanings": [
+      "color"
+    ],
+    "reading": "いろ",
+    "number": 139
+  },
+  {
+    "glyph": "艸",
+    "variants": [
+      {
+        "glyph": "⺿",
+        "reading": "くさかんむり"
+      }
+    ],
+    "meanings": [
+      "grass"
+    ],
+    "reading": "くさ",
+    "number": 140
+  },
+  {
+    "glyph": "虍",
+    "variants": [],
+    "meanings": [
+      "tiger"
+    ],
+    "reading": "とらかんむり",
+    "number": 141
+  },
+  {
+    "glyph": "虫",
+    "variants": [],
+    "meanings": [
+      "insect"
+    ],
+    "reading": "むし",
+    "number": 142
+  },
+  {
+    "glyph": "血",
+    "variants": [],
+    "meanings": [
+      "blood"
+    ],
+    "reading": "ち",
+    "number": 143
+  },
+  {
+    "glyph": "行",
+    "variants": [],
+    "meanings": [
+      "going"
+    ],
+    "reading": "ぎょうがまえ",
+    "number": 144
+  },
+  {
+    "glyph": "衣",
+    "variants": [
+      {
+        "glyph": "⻂",
+        "reading": "ころもへん"
+      }
+    ],
+    "meanings": [
+      "clothes"
+    ],
+    "reading": "ころも",
+    "number": 145
+  },
+  {
+    "glyph": "襾",
+    "variants": [
+      {
+        "glyph": "西",
+        "reading": "おおいかんむり"
+      },
+      {
+        "glyph": "覀",
+        "reading": "おおいかんむり"
+      }
+    ],
+    "meanings": [
+      "cover"
+    ],
+    "reading": "おおいかんむり",
+    "number": 146
+  },
+  {
+    "glyph": "見",
+    "variants": [],
+    "meanings": [
+      "see"
+    ],
+    "reading": "みる",
+    "number": 147
+  },
+  {
+    "glyph": "角",
+    "variants": [
+      {
+        "glyph": "⻇",
+        "reading": "つのへん"
+      }
+    ],
+    "meanings": [
+      "horn (of an animal)"
+    ],
+    "reading": "つの",
+    "number": 148
+  },
+  {
+    "glyph": "言",
+    "variants": [
+      {
+        "glyph": "訁",
+        "reading": "ごんべん"
+      }
+    ],
+    "meanings": [
+      "speech"
+    ],
+    "reading": "げん",
+    "number": 149
+  },
+  {
+    "glyph": "谷",
+    "variants": [],
+    "meanings": [
+      "valley"
+    ],
+    "reading": "たに",
+    "number": 150
+  },
+  {
+    "glyph": "豆",
+    "variants": [],
+    "meanings": [
+      "bean"
+    ],
+    "reading": "まめ",
+    "number": 151
+  },
+  {
+    "glyph": "豕",
+    "variants": [],
+    "meanings": [
+      "pig"
+    ],
+    "reading": "いのこ",
+    "number": 152
+  },
+  {
+    "glyph": "豸",
+    "variants": [],
+    "meanings": [
+      "badger"
+    ],
+    "reading": "むじなへん",
+    "number": 153
+  },
+  {
+    "glyph": "貝",
+    "variants": [],
+    "meanings": [
+      "shell"
+    ],
+    "reading": "かい",
+    "number": 154
+  },
+  {
+    "glyph": "赤",
+    "variants": [],
+    "meanings": [
+      "red"
+    ],
+    "reading": "あか",
+    "number": 155
+  },
+  {
+    "glyph": "走",
+    "variants": [],
+    "meanings": [
+      "run"
+    ],
+    "reading": "はしる",
+    "number": 156
+  },
+  {
+    "glyph": "足",
+    "variants": [
+      {
+        "glyph": "⻊",
+        "reading": "あしへん"
+      }
+    ],
+    "meanings": [
+      "foot"
+    ],
+    "reading": "あし",
+    "number": 157
+  },
+  {
+    "glyph": "身",
+    "variants": [],
+    "meanings": [
+      "body"
+    ],
+    "reading": "み",
+    "number": 158
+  },
+  {
+    "glyph": "車",
+    "variants": [],
+    "meanings": [
+      "cart"
+    ],
+    "reading": "くるま",
+    "number": 159
+  },
+  {
+    "glyph": "辛",
+    "variants": [],
+    "meanings": [
+      "spicy"
+    ],
+    "reading": "からい",
+    "number": 160
+  },
+  {
+    "glyph": "辰",
+    "variants": [],
+    "meanings": [
+      "Zodiac dragon"
+    ],
+    "reading": "たつ",
+    "number": 161
+  },
+  {
+    "glyph": "辵",
+    "variants": [
+      {
+        "glyph": "⻌",
+        "reading": "しんにょう"
+      },
+      {
+        "glyph": "⻍",
+        "reading": "しんにょう"
+      },
+      {
+        "glyph": "⻎",
+        "reading": "しんにょう"
+      }
+    ],
+    "meanings": [
+      "walk"
+    ],
+    "reading": "しんにょう",
+    "number": 162
+  },
+  {
+    "glyph": "邑",
+    "variants": [
+      {
+        "glyph": "⻏",
+        "reading": "おおざと"
+      }
+    ],
+    "meanings": [
+      "city"
+    ],
+    "reading": "むら",
+    "number": 163
+  },
+  {
+    "glyph": "酉",
+    "variants": [],
+    "meanings": [
+      "wine vessel"
+    ],
+    "reading": "さけのとり",
+    "number": 164
+  },
+  {
+    "glyph": "釆",
+    "variants": [],
+    "meanings": [
+      "distinguish"
+    ],
+    "reading": "のごめ",
+    "number": 165
+  },
+  {
+    "glyph": "里",
+    "variants": [],
+    "meanings": [
+      "village"
+    ],
+    "reading": "さと",
+    "number": 166
+  },
+  {
+    "glyph": "金",
+    "variants": [
+      {
+        "glyph": "釒",
+        "reading": "かねへん"
+      }
+    ],
+    "meanings": [
+      "gold"
+    ],
+    "reading": "かねへん",
+    "number": 167
+  },
+  {
+    "glyph": "長",
+    "variants": [
+      {
+        "glyph": "镸",
+        "reading": "かみのながいひと"
+      }
+    ],
+    "meanings": [
+      "long"
+    ],
+    "reading": "ながい",
+    "number": 168
+  },
+  {
+    "glyph": "門",
+    "variants": [],
+    "meanings": [
+      "gate"
+    ],
+    "reading": "もんがまえ",
+    "number": 169
+  },
+  {
+    "glyph": "阜",
+    "variants": [
+      {
+        "glyph": "⻖",
+        "reading": "こざとへん"
+      }
+    ],
+    "meanings": [
+      "hill"
+    ],
+    "reading": "おか",
+    "number": 170
+  },
+  {
+    "glyph": "隶",
+    "variants": [],
+    "meanings": [
+      "capture"
+    ],
+    "reading": "れいづくり",
+    "number": 171
+  },
+  {
+    "glyph": "隹",
+    "variants": [],
+    "meanings": [
+      "small bird"
+    ],
+    "reading": "ふるとり",
+    "number": 172
+  },
+  {
+    "glyph": "雨",
+    "variants": [],
+    "meanings": [
+      "rain"
+    ],
+    "reading": "あめ",
+    "number": 173
+  },
+  {
+    "glyph": "靑",
+    "variants": [
+      {
+        "glyph": "青",
+        "reading": "あお"
+      }
+    ],
+    "meanings": [
+      "blue",
+      "green"
+    ],
+    "reading": "あお",
+    "number": 174
+  },
+  {
+    "glyph": "非",
+    "variants": [],
+    "meanings": [
+      "wrong"
+    ],
+    "reading": "あらず",
+    "number": 175
+  },
+  {
+    "glyph": "面",
+    "variants": [
+      {
+        "glyph": "靣",
+        "reading": "めん"
+      }
+    ],
+    "meanings": [
+      "face"
+    ],
+    "reading": "めん",
+    "number": 176
+  },
+  {
+    "glyph": "革",
+    "variants": [],
+    "meanings": [
+      "leather"
+    ],
+    "reading": "つくりがわ",
+    "number": 177
+  },
+  {
+    "glyph": "韋",
+    "variants": [],
+    "meanings": [
+      "tanned leather"
+    ],
+    "reading": "なめしがわ",
+    "number": 178
+  },
+  {
+    "glyph": "韭",
+    "variants": [],
+    "meanings": [
+      "leek"
+    ],
+    "reading": "にら",
+    "number": 179
+  },
+  {
+    "glyph": "音",
+    "variants": [],
+    "meanings": [
+      "sound"
+    ],
+    "reading": "おと",
+    "number": 180
+  },
+  {
+    "glyph": "頁",
+    "variants": [],
+    "meanings": [
+      "page",
+      "head"
+    ],
+    "reading": "おおがい",
+    "number": 181
+  },
+  {
+    "glyph": "風",
+    "variants": [],
+    "meanings": [
+      "wind"
+    ],
+    "reading": "かぜ",
+    "number": 182
+  },
+  {
+    "glyph": "飛",
+    "variants": [],
+    "meanings": [
+      "(to) fly"
+    ],
+    "reading": "とぶ",
+    "number": 183
+  },
+  {
+    "glyph": "食",
+    "variants": [
+      {
+        "glyph": "飠",
+        "reading": "しょくへん"
+      }
+    ],
+    "meanings": [
+      "eat"
+    ],
+    "reading": "しょく",
+    "number": 184
+  },
+  {
+    "glyph": "首",
+    "variants": [],
+    "meanings": [
+      "head"
+    ],
+    "reading": "くび",
+    "number": 185
+  },
+  {
+    "glyph": "香",
+    "variants": [],
+    "meanings": [
+      "fragrant"
+    ],
+    "reading": "かおり",
+    "number": 186
+  },
+  {
+    "glyph": "馬",
+    "variants": [],
+    "meanings": [
+      "horse"
+    ],
+    "reading": "うま",
+    "number": 187
+  },
+  {
+    "glyph": "骨",
+    "variants": [],
+    "meanings": [
+      "bone"
+    ],
+    "reading": "ほね",
+    "number": 188
+  },
+  {
+    "glyph": "高",
+    "variants": [
+      {
+        "glyph": "髙",
+        "reading": "はしごだか"
+      }
+    ],
+    "meanings": [
+      "tall"
+    ],
+    "reading": "たかい",
+    "number": 189
+  },
+  {
+    "glyph": "髟",
+    "variants": [],
+    "meanings": [
+      "long hair"
+    ],
+    "reading": "かみがしら",
+    "number": 190
+  },
+  {
+    "glyph": "鬥",
+    "variants": [],
+    "meanings": [
+      "fight"
+    ],
+    "reading": "たたかいがまえ",
+    "number": 191
+  },
+  {
+    "glyph": "鬯",
+    "variants": [],
+    "meanings": [
+      "sacrificial wine"
+    ],
+    "reading": "においざけ",
+    "number": 192
+  },
+  {
+    "glyph": "鬲",
+    "variants": [],
+    "meanings": [
+      "cooking cauldron"
+    ],
+    "reading": "れき",
+    "number": 193
+  },
+  {
+    "glyph": "鬼",
+    "variants": [],
+    "meanings": [
+      "demon"
+    ],
+    "reading": "おに",
+    "number": 194
+  },
+  {
+    "glyph": "魚",
+    "variants": [],
+    "meanings": [
+      "fish"
+    ],
+    "reading": "さかな",
+    "number": 195
+  },
+  {
+    "glyph": "鳥",
+    "variants": [],
+    "meanings": [
+      "bird"
+    ],
+    "reading": "とり",
+    "number": 196
+  },
+  {
+    "glyph": "鹵",
+    "variants": [],
+    "meanings": [
+      "salt"
+    ],
+    "reading": "ろ",
+    "number": 197
+  },
+  {
+    "glyph": "鹿",
+    "variants": [],
+    "meanings": [
+      "deer"
+    ],
+    "reading": "しか",
+    "number": 198
+  },
+  {
+    "glyph": "麦",
+    "variants": [
+      {
+        "glyph": "麦",
+        "reading": "むぎ"
+      }
+    ],
+    "meanings": [
+      "wheat"
+    ],
+    "reading": "むぎ",
+    "number": 199
+  },
+  {
+    "glyph": "麻",
+    "variants": [],
+    "meanings": [
+      "hemp"
+    ],
+    "reading": "あさ",
+    "number": 200
+  },
+  {
+    "glyph": "黃",
+    "variants": [],
+    "meanings": [
+      "yellow"
+    ],
+    "reading": "き",
+    "number": 201
+  },
+  {
+    "glyph": "黍",
+    "variants": [],
+    "meanings": [
+      "millet"
+    ],
+    "reading": "きび",
+    "number": 202
+  },
+  {
+    "glyph": "黑",
+    "variants": [],
+    "meanings": [
+      "black"
+    ],
+    "reading": "くろ",
+    "number": 203
+  },
+  {
+    "glyph": "黹",
+    "variants": [],
+    "meanings": [
+      "embroidery"
+    ],
+    "reading": "ぬいとり",
+    "number": 204
+  },
+  {
+    "glyph": "黽",
+    "variants": [],
+    "meanings": [
+      "frog"
+    ],
+    "reading": "あおがえる",
+    "number": 205
+  },
+  {
+    "glyph": "鼎",
+    "variants": [],
+    "meanings": [
+      "royal cauldron"
+    ],
+    "reading": "かなえ",
+    "number": 206
+  },
+  {
+    "glyph": "鼓",
+    "variants": [],
+    "meanings": [
+      "drum"
+    ],
+    "reading": "つづみ",
+    "number": 207
+  },
+  {
+    "glyph": "鼠",
+    "variants": [],
+    "meanings": [
+      "rat"
+    ],
+    "reading": "ねずみ",
+    "number": 208
+  },
+  {
+    "glyph": "鼻",
+    "variants": [],
+    "meanings": [
+      "nose"
+    ],
+    "reading": "はな",
+    "number": 209
+  },
+  {
+    "glyph": "齊",
+    "variants": [
+      {
+        "glyph": "斉",
+        "reading": "せい"
+      }
+    ],
+    "meanings": [
+      "equal"
+    ],
+    "reading": "せい",
+    "number": 210
+  },
+  {
+    "glyph": "歯",
+    "variants": [
+      {
+        "glyph": "齒",
+        "reading": "は"
+      }
+    ],
+    "meanings": [
+      "tooth"
+    ],
+    "reading": "は",
+    "number": 211
+  },
+  {
+    "glyph": "龍",
+    "variants": [],
+    "meanings": [
+      "dragon"
+    ],
+    "reading": "りゅう",
+    "number": 212
+  },
+  {
+    "glyph": "龜",
+    "variants": [],
+    "meanings": [
+      "turtle"
+    ],
+    "reading": "かめ",
+    "number": 213
+  },
+  {
+    "glyph": "龠",
+    "variants": [],
+    "meanings": [
+      "flute"
+    ],
+    "reading": "やく",
+    "number": 214
+  }
+]

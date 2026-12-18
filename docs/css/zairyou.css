@@ -1,0 +1,507 @@
+.custom-header {
+  width: 100%;
+
+  padding-top:    calc(var(--pico-spacing) * 0);
+  padding-bottom: calc(var(--pico-spacing) * 0);
+
+  background-color: var(--pico-card-background-color);
+  border-bottom: 1px solid var(--pico-muted-border-color);
+}
+
+/* Kanji glyph boxing ------------------------------------------------------- */
+
+.kanji-box {
+  aspect-ratio: 1/1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 1.5em;
+  height: 1.5em;
+
+  border: 1px solid;
+  border-radius: 12px;
+  font-size: 1.5rem;
+
+  vertical-align: middle;
+
+  margin: 0.5rem 0.5rem 0 0;
+}
+
+.unlearned .kanji-box:hover {
+  border: 2px solid;
+  cursor: pointer;
+}
+
+.unlearned .kanji-box.selected {
+  background: var(--pico-secondary-background);
+}
+
+.kbd-badge-cloud kbd {
+  display: inline-block;
+  margin: 0.2rem;
+  font-size: 1.2rem;
+  font-weight: normal;
+}
+
+/* End kanji glyph boxing --------------------------------------------------- */
+
+/* Kanji glyph review ------------------------------------------------------- */
+
+.large-centered-kanji {
+  text-align: center;
+  font-size: 6rem;
+  font-family:
+  /* Apple ecosystem. */
+  "Hiragino Mincho ProN", "Hiragino Mincho Pro",
+  /* Windows ecosystem. */
+  "Yu Mincho", "MS PMincho",
+  /* Linux and Android ecosystems. */
+  "Noto Serif JP",
+  /* Generic fallback. */
+  serif;
+}
+
+input.not-okay {
+  border-width: 2px;
+  border-color: var(--pico-form-element-invalid-border-color) !important;
+}
+input.not-okay:focus {
+  --pico-form-element-focus-color: var(--pico-form-element-invalid-active-border-color);
+  box-shadow: var(--pico-box-shadow), 0 0 0 var(--pico-outline-width) var(--pico-form-element-focus-color) !important;
+}
+
+input.okay {
+  border-width: 2px;
+  border-color: var(--pico-form-element-valid-border-color) !important;
+}
+input.okay:focus {
+  --pico-form-element-focus-color: var(--pico-form-element-valid-active-border-color);
+  box-shadow: var(--pico-box-shadow), 0 0 0 var(--pico-outline-width) var(--pico-form-element-focus-color) !important;
+}
+
+.centered-text {
+  text-align: center;
+}
+
+/* End kanji glyph review --------------------------------------------------- */
+
+/* Review controls ---------------------------------------------------------- */
+
+.review-header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* On narrow displays (<= 768px, matching Pico's grid breakpoint), stack the
+ * two button groups vertically into 2 rows: [override | submit] on top and
+ * [suspend | info] below. */
+@media (max-width: 768px) {
+  .review-controls-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pico-spacing);
+  }
+
+  .review-button-group {
+    margin-bottom: 0;
+  }
+
+  /* Equal 50/50 split regardless of label length so the center divider aligns
+   * across both rows (a single visible button still expands to 100%). */
+  .review-button-group > [role="button"] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* Subtle divider between adjacent joined buttons in a group. */
+  .review-button-group > [role="button"]:not(:first-child) {
+    border-left-color: color-mix(in srgb, var(--pico-primary-inverse) 25%, transparent);
+  }
+
+  /* When one button in a 2-button group is hidden via `style="display: none"`,
+   * restore full rounded corners on the remaining visible button. */
+  .review-button-group > [style*="display: none"] + [role="button"] {
+    border-top-left-radius: var(--pico-border-radius);
+    border-bottom-left-radius: var(--pico-border-radius);
+    border-left-color: var(--pico-primary-border);
+    margin-left: 0;
+  }
+  .review-button-group > [role="button"]:has(+ [style*="display: none"]) {
+    border-top-right-radius: var(--pico-border-radius);
+    border-bottom-right-radius: var(--pico-border-radius);
+  }
+}
+
+/* On wide displays (> 768px), dissolve the group wrappers with
+ * `display: contents` so all visible buttons participate directly in a single
+ * equal-width grid row in the original desktop order. */
+@media (min-width: 769px) {
+  .review-controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0%, 1fr));
+    grid-column-gap: var(--pico-grid-column-gap);
+  }
+
+  .review-button-group {
+    display: contents;
+  }
+
+  .review-button-group > [role="button"] {
+    border-radius: var(--pico-border-radius);
+    margin-left: 0;
+  }
+
+  #btn-suspend   { order: 1; }
+  #btn-override  { order: 2; }
+  #btn-show-info { order: 3; }
+  #btn-submit    { order: 4; }
+}
+
+/* End review controls ------------------------------------------------------ */
+
+/* Material presentation ---------------------------------------------------- */
+
+/* Useful with `.classList.toggle("not-displayed", ...)` as a performance
+ * optimization over directly changing `style.display`. `!important` ensures
+ * this utility hides elements even when another class sets `display: flex`,
+ * `display: grid`, etc. later in the stylesheet. */
+.not-displayed {
+  display: none !important;
+}
+
+/* Useful when organizing buttons in groups inside a grid. Without this, if
+ * the groups stack vertically when the display width shrinks, there is a large
+ * gap between the groups caused by the bottom margin of the top group and the
+ * top margin of the bottom group.
+ */
+.button-group-in-grid {
+  margin-bottom: 0;
+}
+
+.button-group-in-grid > [role="button"] {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.button-group-in-grid > [role="button"]:not(:first-child) {
+  border-left-color: color-mix(in srgb, var(--pico-primary-inverse) 25%, transparent);
+}
+
+/* Undo Pico's anchor overrides (--pico-color: primary, --pico-background-color:
+ * transparent, underline) so linked KanjiVG stroke diagrams match kanji info. */
+.stroke-diagram-link {
+  display: inline-block;
+  --pico-color: inherit;
+  --pico-background-color: inherit;
+  background-color: transparent;
+  color: var(--pico-color);
+  text-decoration: none;
+}
+
+.stroke-diagram-link:is(:hover, :active, :focus) {
+  --pico-color: inherit;
+  text-decoration: none;
+}
+
+.stroke-diagram-container svg {
+  width: 200px;
+  height: 200px;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.stroke-diagram-container text {
+  fill: var(--pico-primary);
+  font-size: 0.6rem;
+  opacity: 0.9;
+  /* Draw a different-colored outline around the text. */
+  stroke: var(--pico-background-color);
+  stroke-width: 2px;
+  /* Draw numbers over their outline. */
+  paint-order: stroke fill;
+}
+
+.centered-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+/* End material presentation ------------------------------------------------ */
+
+/* Status banner ------------------------------------------------------------ */
+
+.status-banner {
+  position: sticky;
+  top: 1rem;
+  z-index: 1000;
+  width: 100%;
+
+  background-color: var(--pico-card-background-color);
+  border: 1px solid var(--pico-primary-border);
+  border-radius: calc(var(--pico-border-radius) *4);
+
+  margin-bottom: var(--pico-block-spacing-vertical);
+
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transition: all 0.2s ease-in-out;
+}
+
+.status-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(var(--pico-spacing) * 0.4) calc(var(--pico-spacing) * 0.8);
+}
+
+#status-close {
+  padding: 4px 8px;
+  margin-bottom: 0;
+  border: none;
+}
+
+.status-banner.success #status-text {
+  color: var(--pico-ins-color);
+}
+
+.status-banner.error #status-text {
+  color: var(--pico-del-color);
+  color: #b71c1c;
+}
+
+/* End status banner -------------------------------------------------------- */
+
+/* Theme toggle ------------------------------------------------------------- */
+
+/* Default (light mode): show moon, hide sun. */
+.theme-icon-sun {
+  display: none;
+}
+
+/* Explicit dark mode: show sun, hide moon. */
+:root[data-theme="dark"] .theme-icon-sun {
+  display: inline;
+}
+:root[data-theme="dark"] .theme-icon-moon {
+  display: none;
+}
+
+/* System dark mode when the user has not explicitly chosen a theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .theme-icon-sun {
+    display: inline;
+  }
+  :root:not([data-theme]) .theme-icon-moon {
+    display: none;
+  }
+}
+
+/* End theme toggle --------------------------------------------------------- */
+
+/* Settings feedback -------------------------------------------------------- */
+
+.setting-feedback {
+  min-height: 1.5em;
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.setting-feedback.visible {
+  opacity: 1;
+}
+
+/* End settings feedback ---------------------------------------------------- */
+
+/* Materials rescheduler ---------------------------------------------------- */
+
+.filter-footer-row,
+.reschedule-bar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: calc(var(--pico-spacing) * 0.5);
+}
+
+#kanji-table:not(.reschedule-mode) .select-col {
+  display: none;
+}
+
+#kanji-table .select-col {
+  width: 1%;
+  white-space: nowrap;
+}
+
+#kanji-table .select-col input[type="checkbox"] {
+  margin-inline-end: 0;
+}
+
+.kanji-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: calc(var(--pico-spacing) * 0.75);
+}
+
+.kanji-pagination button {
+  width: auto;
+  margin-bottom: 0;
+  padding: 0.35rem 0.75rem;
+}
+
+/* End materials rescheduler ------------------------------------------------ */
+
+/* Handwriting test --------------------------------------------------------- */
+
+#handwriting-quiz {
+  max-width: calc(24rem + 2 * var(--pico-block-spacing-horizontal));
+  margin: 0 auto;
+}
+
+#handwriting-quiz .review-header-bar {
+  width: min(100%, 24rem);
+  margin: 0 auto;
+}
+
+.handwriting-reference {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(100%, 24rem);
+  margin: calc(var(--pico-spacing) * 0.5) auto calc(var(--pico-spacing) * 0.75);
+}
+
+.handwriting-reference-meta-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+.handwriting-reference-glyph {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 10rem;
+  aspect-ratio: 1 / 1;
+  font-size: clamp(5rem, 20vw, 7.5rem);
+  line-height: 1;
+}
+
+.handwriting-reference-glyph svg {
+  width: 100%;
+  height: 100%;
+}
+
+.handwriting-reference-glyph text {
+  stroke: var(--pico-card-background-color);
+}
+
+.handwriting-hidden {
+  visibility: hidden;
+}
+
+.handwriting-reference-meta {
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--pico-muted-color);
+}
+
+.handwriting-candidates-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: min(100%, 24rem);
+  margin: 0 auto calc(var(--pico-spacing) * 0.75);
+}
+
+.handwriting-candidates {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  align-items: center;
+}
+
+.handwriting-candidate-btn {
+  flex: 0 1 2.35rem;
+  min-width: 0;
+  padding: 0.3rem 0.4rem;
+  margin-bottom: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  /* Prevent double-tap zoom and text selection on mobile touch devices. */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.handwriting-candidate-btn.handwriting-correct {
+  border-color: var(--pico-ins-color);
+  color: var(--pico-ins-color);
+  opacity: 1;
+}
+
+.handwriting-candidate-btn.handwriting-incorrect {
+  border-color: var(--pico-del-color);
+  color: var(--pico-del-color);
+  opacity: 1;
+}
+
+.handwriting-next-btn {
+  flex: 0 0 auto;
+  width: auto;
+  margin-bottom: 0;
+  padding: 0.45rem 0.9rem;
+}
+
+.handwriting-workspace {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0;
+}
+
+.handwriting-controls {
+  display: flex;
+  flex-direction: row;
+  gap: 0.5rem;
+  width: min(100%, 24rem);
+}
+
+.handwriting-controls button {
+  flex: 1 1 0;
+  margin-bottom: 0;
+  padding: 0.45rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.handwriting-canvas {
+  display: block;
+  width: min(100%, 24rem);
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--pico-form-element-border-color);
+  border-radius: var(--pico-border-radius);
+  background-color: var(--pico-card-background-color);
+  /* Prevent scrolling, long-press text selection, and copy callouts on iOS Safari while drawing. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: crosshair;
+}
+
+/* End handwriting test ----------------------------------------------------- */
