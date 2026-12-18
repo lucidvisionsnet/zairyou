@@ -15,6 +15,7 @@ const TOP_K_MATCHES = 5;
 let db: IDBDatabase;
 let recognizer = new ChamferRecognizer.ChamferRecognizer();
 let kanjiMap = new Map<string, Types.Kanji>();
+let strokeDiagramMap = new Map<string, string>();
 
 let queue: string[] = [];
 let currentIndex = 0;
@@ -90,6 +91,7 @@ async function init(): Promise<void> {
     ]);
 
     kanjiMap = new Map(allKanjiList.map((k) => [k.literal, k]));
+    strokeDiagramMap = new Map(allStrokeDiagrams.map((record) => [record.literal, record.svg]));
     queue = BatchBuilder.shuffle(batch);
 
     if (queue.length === 0) {
@@ -311,6 +313,7 @@ function showCurrentKanji(): void {
 
   const kanji = kanjiMap.get(literal);
   staticPageElements.referenceKanjiElement.textContent = literal;
+  staticPageElements.referenceKanjiElement.removeAttribute("aria-label");
   staticPageElements.referenceReadingsElement.textContent = kanji ? formatPrimaryReadings(kanji) : "";
   staticPageElements.referenceMeaningsElement.textContent = kanji ? `Meanings: ${kanji.meanings.join(", ")}` : "";
 
@@ -553,6 +556,11 @@ function handleCandidateSelected(
 
   isGraded = true;
   cancelReferenceTimer();
+  const strokeSvg = strokeDiagramMap.get(expectedLiteral);
+  if (strokeSvg) {
+    staticPageElements.referenceKanjiElement.innerHTML = strokeSvg;
+    staticPageElements.referenceKanjiElement.setAttribute("aria-label", expectedLiteral);
+  }
   staticPageElements.referenceKanjiElement.classList.remove("handwriting-hidden");
   updateShowButtonLabel();
 

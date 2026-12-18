@@ -391,9 +391,21 @@ input.okay:focus {
 }
 
 .handwriting-reference-glyph {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   line-height: 1.1;
-  min-height: 1.1em;
+  height: 6.6rem;
   margin-bottom: calc(var(--pico-spacing) * 0.75);
+}
+
+.handwriting-reference-glyph svg {
+  width: 6.6rem;
+  height: 6.6rem;
+}
+
+.handwriting-reference-glyph text {
+  stroke: var(--pico-card-background-color);
 }
 
 .handwriting-hidden {
