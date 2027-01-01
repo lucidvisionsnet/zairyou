@@ -352,24 +352,18 @@ export async function updateUserStateLastUpdateTime(db: IDBDatabase): Promise<st
  * default value if the user has never configured the batch size.
  */
 export async function getUserConfiguredBatchSize(db: IDBDatabase): Promise<number> {
-  return new Promise<number>((resolve) => {
-    const tx = getTransaction(db, ["settings"]);
-    const req = tx.objectStore("settings").get("defaultBatchSize");
-    req.onsuccess = () => resolve(req.result ? req.result.value as number : Constants.defaultBatchSize);
-  });
+  const settings = await getApplicationSettings(db);
+  return settings.defaultBatchSize ?? Constants.defaultBatchSize;
 }
 
 /**
- * @return {Promise<string>} The user-configured interval adjustment behavior
- * when the user gets a review incorrect, or a default value if the user has
- * never configured such.
+ * @return {Promise<Constants.IncorrectBehavior>} The user-configured interval
+ * adjustment behavior when the user gets a review incorrect, or a default value
+ * if the user has never configured such.
  */
-export async function getUserConfiguredIncorrectBehavior(db: IDBDatabase): Promise<string> {
-  return new Promise<string>((resolve) => {
-    const tx = getTransaction(db, ["settings"]);
-    const req = tx.objectStore("settings").get("incorrectBehavior");
-    req.onsuccess = () => resolve(req.result ? req.result.value as string : Constants.defaultIncorrectBehavior);
-  });
+export async function getUserConfiguredIncorrectBehavior(db: IDBDatabase): Promise<Constants.IncorrectBehavior> {
+  const settings = await getApplicationSettings(db);
+  return settings.incorrectBehavior ?? Constants.defaultIncorrectBehavior;
 }
 
 /**
