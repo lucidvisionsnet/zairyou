@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>材料</title>
+  <script type="importmap">{ "imports": { "wanakana": "./scripts/vendor/wanakana.esm.js" } }</script>
+  <link rel="stylesheet" href="css/pico.slate.min.css">
+  <link rel="stylesheet" href="css/zairyou.css">
+  <!-- Temporal polyfill for Safari. -->
+  <script src="scripts/vendor/temporal-polyfill.min.js"></script>
+  <!--
+    Applied synchronously before first paint (rather than in a deferred module
+    script) so a saved device-local theme takes effect immediately without
+    flashing the default system theme.
+  -->
+  <script>
+    (function() {
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="custom-header">
+    <div class="container">
+      <nav>
+        <ul>
+          <li><a href="index.html"><strong title="Home">材料</strong></a></li>
+        </ul>
+
+        <ul>
+          <li>
+            <a href="materials.html" title="Materials">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M16 13h2"/><path d="M16 9h2"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/><path d="M6 13h2"/><path d="M6 9h2"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="settings.html" title="Settings">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="#" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon-moon"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="about.html" title="About">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></svg>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1>Materials</h1>
+
+    <hr />
+
+    <h2 id="kanji-anchor">Kanji</h2>
+
+    <section>
+      <a href="#radicals-anchor" id="jump-to-radicals-button">Jump to Radicals</a>
+    </section>
+
+    <!-- Kanji list. -->
+    <section id="kanji-list-section">
+      <article>
+        <div class="grid">
+          <label>
+            <strong>Curriculum Group</strong>
+            <select id="filter-group">
+              <option value="">All Groups</option>
+            </select>
+          </label>
+          <label>
+            <strong>Current Interval</strong>
+            <select id="filter-interval">
+              <option value="">All Intervals</option>
+            </select>
+          </label>
+        </div>
+
+        <label><strong>Filter Fields</strong></label>
+        <select id="filter-field">
+          <option value="literal">Kanji</option>
+          <option value="radical">Radical (Non-Variant)</option>
+          <option value="meanings">Meanings</option>
+          <option value="readings">All Readings</option>
+          <option value="onyomi">Onyomi</option>
+          <option value="kunyomi">Kunyomi</option>
+        </select>
+
+        <label><strong>Filter Criteria</strong></label>
+        <div role="group">
+          <input type="text" id="kanji-search" placeholder="criteria">
+          <div role="button" id="filter-button">Filter</div>
+        </div>
+
+        <div class="filter-footer-row">
+          <small id="filter-status" class="not-displayed"></small>
+          <a href="#" id="clear-filters-link" class="not-displayed">Clear filters</a>
+        </div>
+
+        <hr />
+
+        <label>
+          <input type="checkbox" role="switch" id="reschedule-mode-toggle" />
+          Reschedule Mode
+        </label>
+      </article>
+
+      <article id="reschedule-bar" class="not-displayed">
+        <div class="reschedule-bar-header">
+          <strong id="selected-count">0 selected</strong>
+          <a href="#" id="clear-selection-link" class="not-displayed">Clear selection</a>
+        </div>
+
+        <label>
+          <strong>Target Interval</strong>
+          <select id="reschedule-interval"></select>
+        </label>
+
+        <label>
+          <input type="checkbox" role="switch" id="reschedule-due-now" />
+          Make due immediately
+        </label>
+
+        <button id="reschedule-button" disabled>Reschedule</button>
+      </article>
+
+      <article aria-busy="true" id="kanji-table-placeholder">loading results...</article>
+      <div id="kanji-pagination-top" class="kanji-pagination not-displayed">
+        <button type="button" class="secondary outline" id="pagination-prev-top">Prev</button>
+        <small id="pagination-info-top"></small>
+        <button type="button" class="secondary outline" id="pagination-next-top">Next</button>
+      </div>
+      <table id="kanji-table" class="not-displayed">
+        <thead>
+          <tr>
+            <th class="select-col">
+              <input type="checkbox" id="select-all-visible" aria-label="Select all visible kanji" />
+            </th>
+            <th>Kanji</th>
+            <th>Interval</th>
+          </tr>
+        </thead>
+        <tbody id="kanji-table-body"></tbody>
+      </table>
+      <div id="kanji-pagination-bottom" class="kanji-pagination not-displayed">
+        <button type="button" class="secondary outline" id="pagination-prev-bottom">Prev</button>
+        <small id="pagination-info-bottom"></small>
+        <button type="button" class="secondary outline" id="pagination-next-bottom">Next</button>
+      </div>
+    </section>
+
+    <dialog id="reschedule-confirm-dialog">
+      <article>
+        <header>
+          <button aria-label="Close" rel="prev" id="reschedule-dialog-close"></button>
+          <p><strong>Confirm Reschedule</strong></p>
+        </header>
+        <p id="reschedule-confirm-summary"></p>
+        <div id="reschedule-confirm-preview" class="kbd-badge-cloud"></div>
+        <footer>
+          <button class="secondary" id="reschedule-cancel-button">Cancel</button>
+          <button id="reschedule-confirm-button">Confirm Reschedule</button>
+        </footer>
+      </article>
+    </dialog>
+
+    <h2 id="radicals-anchor">Radicals</h2>
+
+    <section>
+      <a href="#kanji-anchor" id="jump-to-kanji-button">Jump to Kanji</a>
+    </section>
+
+    <!-- Radicals list. -->
+    <section id="radicals-list-section">
+      <table id="radicals-table" class="striped">
+        <thead>
+          <tr>
+            <th>Radical</th>
+            <th>Variants</th>
+            <th>Kangxi #</th>
+          </tr>
+        </thead>
+        <tbody id="radicals-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module" src="scripts/theme.js"></script>
+  <script type="module" src="scripts/appUpdate.js"></script>
+  <script type="module" src="scripts/onboarding.js"></script>
+  <script type="module" src="scripts/materials.js"></script>
+</body>
+</html>

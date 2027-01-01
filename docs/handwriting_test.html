@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>材料</title>
+  <link rel="stylesheet" href="css/pico.slate.min.css">
+  <link rel="stylesheet" href="css/zairyou.css">
+  <!-- Temporal polyfill for Safari. -->
+  <script src="scripts/vendor/temporal-polyfill.min.js"></script>
+  <!--
+    Applied synchronously before first paint (rather than in a deferred module
+    script) so a saved device-local theme takes effect immediately without
+    flashing the default system theme.
+  -->
+  <script>
+    (function() {
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="custom-header">
+    <div class="container">
+      <nav>
+        <ul>
+          <li><a href="index.html"><strong title="Home">材料</strong></a></li>
+        </ul>
+
+        <ul>
+          <li>
+            <a href="materials.html" title="Materials">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M16 13h2"/><path d="M16 9h2"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/><path d="M6 13h2"/><path d="M6 9h2"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="settings.html" title="Settings">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="#" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon-moon"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="about.html" title="About">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></svg>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <article aria-busy="true" id="handwriting-loading">Loading recognizer...</article>
+
+    <article id="handwriting-quiz" class="not-displayed">
+      <div class="review-header-bar">
+        <div id="progress"></div>
+        <a href="#" id="btn-finish">Finish</a>
+      </div>
+
+      <section class="handwriting-reference">
+        <div class="handwriting-reference-meta-col">
+          <div id="reference-meanings" class="handwriting-reference-meta"></div>
+          <div id="reference-readings" class="handwriting-reference-meta"></div>
+        </div>
+        <div id="reference-kanji" class="large-centered-kanji stroke-diagram-container handwriting-reference-glyph"></div>
+      </section>
+
+      <section class="handwriting-candidates-bar">
+        <div id="candidates-row" class="handwriting-candidates" aria-label="Candidate kanji matches"></div>
+        <button id="btn-next" class="handwriting-next-btn" disabled>Next</button>
+      </section>
+
+      <section class="handwriting-workspace">
+        <div class="handwriting-controls">
+          <button id="btn-clear" class="secondary outline" type="button">Clear</button>
+          <button id="btn-undo" class="secondary outline" type="button">Undo</button>
+          <button id="btn-show" class="secondary outline" type="button">Show</button>
+        </div>
+        <canvas id="handwriting-canvas" class="handwriting-canvas" aria-label="Kanji handwriting area"></canvas>
+      </section>
+    </article>
+  </main>
+
+  <script type="module" src="scripts/theme.js"></script>
+  <script type="module" src="scripts/appUpdate.js"></script>
+  <script type="module" src="scripts/onboarding.js"></script>
+  <script type="module" src="scripts/handwritingTest.js"></script>
+</body>
+</html>
